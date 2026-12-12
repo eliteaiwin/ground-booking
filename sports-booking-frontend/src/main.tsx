@@ -2,6 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { initColorMode } from './lib/colorMode'
+
+initColorMode()
 
 // Shrink the page header once the page is scrolled; the gap between on/off stops it flickering as the header resizes.
 let compact = false

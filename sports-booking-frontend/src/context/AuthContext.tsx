@@ -91,6 +91,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const ACTIVE_ACCOUNT_KEY = 'active_account_id';
 const ACTIVE_ROLE_KEY = 'active_role';
+// Each account remembers its own last role, so switching back from an impersonated user restores it.
+const roleKeyFor = (userId: number) => `active_role_${userId}`;
 
 // Per-user account storage: each user has their own list of added accounts
 function accountsKeyFor(userId: number): string {
@@ -164,7 +166,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = async () => {
     try {
+      const prevAccountId = localStorage.getItem(ACTIVE_ACCOUNT_KEY);
       const profile = await api.getProfile();
+      const saved = localStorage.getItem(roleKeyFor(profile.id))
+        ?? (prevAccountId === String(profile.id) ? localStorage.getItem(ACTIVE_ROLE_KEY) : null);
+      const role = saved && profile.roles.includes(saved) ? saved : (profile.roles[0] || 'user');
+      setActiveRole(role);
+      localStorage.setItem(ACTIVE_ROLE_KEY, role);
+      localStorage.setItem(roleKeyFor(profile.id), role);
       setUser(profile);
       localStorage.setItem(ACTIVE_ACCOUNT_KEY, String(profile.id));
 
@@ -345,6 +354,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const defaultRole = user.roles[0] || 'user';
       setActiveRole(defaultRole);
       localStorage.setItem(ACTIVE_ROLE_KEY, defaultRole);
+      localStorage.setItem(roleKeyFor(user.id), defaultRole);
     }
   }, [user]);
 
@@ -352,6 +362,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user?.roles.includes(role)) {
       setActiveRole(role);
       localStorage.setItem(ACTIVE_ROLE_KEY, role);
+      localStorage.setItem(roleKeyFor(user.id), role);
     }
   };
 

@@ -12,7 +12,7 @@ workflows:
         APP_STORE_APPLE_ID: 6795659906
         BUNDLE_ID: "com.elitedev.turfbooking"
       node: 22
-      xcode: latest
+      xcode: 26.6  # Xcode 27 (iOS 27 SDK) needs UIScene lifecycle, which Capacitor 8 lacks: build 47 crashed on launch
     cache:
       cache_paths:
         - sports-booking-frontend/node_modules

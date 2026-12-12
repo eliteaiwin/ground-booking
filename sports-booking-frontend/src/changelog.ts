@@ -2,6 +2,12 @@
 export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '1.67', date: '2026-12-13', changes: [
+    'Switching back from an impersonated user restores your own role (e.g. Admin) instead of keeping theirs',
+    'On a computer, the payment and info popups stay open when the mouse moves onto them; a click keeps them open until you click elsewhere',
+    'Dark mode: My Profile → Appearance lets you pick Light, Dark or Same as device',
+    'iPhone: fixed the app crashing on launch in build 1.0.47',
+  ] },
   { version: '1.66', date: '2026-11-25', changes: [
     'A draft whose time is over now shows Confirm Game (it was played), Cancel Game and Delete Game, so it never stays stuck',
     'Notifications always name the game and its date, e.g. Payment confirmed for Sunday Game (Sun 22-Nov); no more blank names or Pay to ()',

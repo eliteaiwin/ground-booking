@@ -12,8 +12,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, User, MapPin, MessageCircle, MessageSquare, ShieldCheck, Camera, Trophy, Target, Award, Plus, X, Trash2, ImageIcon, Wallet, ChevronDown } from 'lucide-react';
+import { ArrowLeft, User, MapPin, MessageCircle, MessageSquare, ShieldCheck, Camera, Trophy, Target, Award, Plus, X, Trash2, ImageIcon, Wallet, ChevronDown, Sun, Moon, Smartphone } from 'lucide-react';
 import { currencySymbol } from '@/lib/currency';
+import { getColorMode, setColorMode, type ColorMode } from '@/lib/colorMode';
 
 const ALL_SPORTS = ['Soccer', 'Cricket', 'Badminton', 'Basketball', 'Hockey'];
 const canonSport = (s: string) => ALL_SPORTS.find(a => a.toLowerCase() === s.toLowerCase()) || s;
@@ -67,6 +68,7 @@ interface PersonaData {
 
 export default function ProfilePage({ onBack }: Props) {
   const { user, refreshUser, logout } = useAuth();
+  const [colorMode, setColorModeState] = useState<ColorMode>(getColorMode());
   const [firstName, setFirstName] = useState(user?.first_name || '');
   const [lastName, setLastName] = useState(user?.last_name || '');
   const [displayName, setDisplayName] = useState(user?.display_name || '');
@@ -420,6 +422,21 @@ export default function ProfilePage({ onBack }: Props) {
             )}
           </CardContent>
         </Card>
+        <Card data-testid="appearance-section">
+          <CardHeader><CardTitle className="text-lg">Appearance</CardTitle></CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-2">
+              {([['light', 'Light', Sun], ['dark', 'Dark', Moon], ['system', 'Same as device', Smartphone]] as const).map(([mode, label, Icon]) => (
+                <button key={mode} type="button" data-testid={`color-mode-${mode}`}
+                  onClick={() => { setColorMode(mode); setColorModeState(mode); }}
+                  className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 text-xs ${colorMode === mode ? 'border-green-600 bg-green-50 text-green-700 font-semibold' : 'border-gray-200 text-gray-600'}`}>
+                  <Icon size={18} />{label}
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader><CardTitle className="text-lg">Edit Profile</CardTitle></CardHeader>
           <CardContent className="space-y-4">

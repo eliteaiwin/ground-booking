@@ -105,22 +105,15 @@ function nomination(player: Player): { tone: keyof typeof NOMINATION_COLOR; text
 // green = self-nominated, blue = nominated by a moderator.
 function PlayerInfoButton({ player }: { player: Player }) {
   const { tone, text: info } = nomination(player);
-  const [tip, setTip] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!tip) return;
-    const close = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setTip(false); };
-    document.addEventListener('pointerdown', close);
-    return () => document.removeEventListener('pointerdown', close);
-  }, [tip]);
+  const [tip, , ref, hover, toggle] = useTip();
   return (
-    <span ref={ref} className="relative inline-flex" onPointerEnter={e => e.pointerType === 'mouse' && setTip(true)} onPointerLeave={e => e.pointerType === 'mouse' && setTip(false)}>
+    <span ref={ref} className="relative inline-flex" {...hover}>
       <button
         type="button"
         data-testid="player-info"
         aria-label="Nomination details"
         className={`transition-colors ${NOMINATION_COLOR[tone]}`}
-        onClick={() => setTip(t => !t)}
+        onClick={toggle}
       >
         <Info size={14} />
       </button>
@@ -171,23 +164,50 @@ const shortDateTime = (iso?: string | null): string => {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
-// Tap tooltip: only one open at a time, closes on a tap anywhere outside it.
+// Tooltip: opens on hover (desktop) or tap; a click keeps it open so its links can be clicked.
+// Only one open at a time; closes on a click/tap anywhere outside it. Hover waits briefly so
+// passing over another icon on the way to a tooltip's link doesn't swap tooltips.
 let tipSeq = 0;
 function useTip() {
   const [tip, setTipState] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const id = useRef(0);
+  const pinned = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
   if (!id.current) id.current = ++tipSeq;
+  const setTip = (v: boolean | ((t: boolean) => boolean)) => { clearTimeout(timer.current); setTipState(v); };
   useEffect(() => {
-    if (!tip) return;
-    window.dispatchEvent(new CustomEvent('tip-open', { detail: id.current }));
-    const onOther = (e: Event) => { if ((e as CustomEvent).detail !== id.current) setTipState(false); };
+    if (!tip) { pinned.current = false; return; }
+    window.dispatchEvent(new CustomEvent('tip-open', { detail: { id: id.current, pinned: pinned.current } }));
+    const onOther = (e: Event) => {
+      const d = (e as CustomEvent<{ id: number; pinned: boolean }>).detail;
+      if (d.id !== id.current && (d.pinned || !pinned.current)) setTipState(false);
+    };
     const onDown = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setTipState(false); };
     window.addEventListener('tip-open', onOther);
     document.addEventListener('pointerdown', onDown);
     return () => { window.removeEventListener('tip-open', onOther); document.removeEventListener('pointerdown', onDown); };
   }, [tip]);
-  return [tip, setTipState, ref] as const;
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const hover = {
+    onPointerEnter: (e: { pointerType: string }) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(timer.current);
+      if (!tip) timer.current = setTimeout(() => setTipState(true), 200);
+    },
+    onPointerLeave: (e: { pointerType: string }) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(timer.current);
+      if (!pinned.current) timer.current = setTimeout(() => setTipState(false), 400);
+    },
+  };
+  const toggle = () => {
+    clearTimeout(timer.current);
+    if (tip && pinned.current) setTipState(false);
+    else if (tip) { pinned.current = true; window.dispatchEvent(new CustomEvent('tip-open', { detail: { id: id.current, pinned: true } })); }
+    else { pinned.current = true; setTipState(true); }
+  };
+  return [tip, setTip, ref, hover, toggle] as const;
 }
 
 // Cash icon beside a player: red = due, green = paid, amber = paid too little or too much.
@@ -196,7 +216,7 @@ function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProo
   pd?: PaymentDetail; share: number; confirmed: boolean; due: boolean; currency: string; onSettle?: (amount: string) => void; onViewProof?: () => void;
   hasReceiver?: boolean; onReceived?: (ok: boolean) => void;
 }) {
-  const [tip, setTip, tipRef] = useTip();
+  const [tip, setTip, tipRef, tipHover, toggleTip] = useTip();
   const paid = pd?.paid_amount || 0;
   const online = pd?.paid_via === 'online';
   const received = hasReceiver && paid > 0 && (online || (pd?.received_amount || 0) >= paid - 0.001);
@@ -225,8 +245,8 @@ function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProo
     else text = pd ? `Paid ${rs(paid)}${when ? ` on ${when}` : ''}` : 'Paid';
   }
   return (
-    <span ref={tipRef} className="relative inline-flex" onPointerEnter={(e) => { if (e.pointerType === 'mouse') setTip(true); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setTip(false); }}>
-      <button type="button" className={color} data-testid="payment-icon" aria-label={text} onClick={() => setTip(t => !t)}>
+    <span ref={tipRef} className="relative inline-flex" {...tipHover}>
+      <button type="button" className={color} data-testid="payment-icon" aria-label={text} onClick={toggleTip}>
         <span className="relative inline-flex">
           {refund ? <Undo2 size={16} data-testid="refund-icon" /> : <Banknote size={16} />}
           {received && !refund && (
@@ -275,12 +295,12 @@ const PREF_LABEL = ['', '1st', '2nd', '3rd'];
 // POTD points badge; hover (desktop) or tap (phone) shows how the points add up.
 // Lists every voter with their preference and points.
 function PotdPointsBadge({ result }: { result: POTDResult }) {
-  const [tip, setTip, tipRef] = useTip();
+  const [tip, setTip, tipRef, tipHover, toggleTip] = useTip();
   const counts = ([[1, result.first_pref, 3], [2, result.second_pref, 2], [3, result.third_pref, 1]] as const)
     .filter(([, n]) => n > 0);
   return (
-    <span ref={tipRef} className="relative inline-flex" onPointerEnter={(e) => { if (e.pointerType === 'mouse') setTip(true); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setTip(false); }}>
-      <button type="button" data-testid="potd-points" onClick={() => setTip(t => !t)}>
+    <span ref={tipRef} className="relative inline-flex" {...tipHover}>
+      <button type="button" data-testid="potd-points" onClick={toggleTip}>
         <Badge variant="outline" className="text-xs text-yellow-700 border-yellow-300">
           <Star size={10} className="mr-0.5" />{result.points} pts
         </Badge>
