@@ -1,3 +1,4 @@
+import { cleanPhoneInput, phoneError } from '@/lib/phone';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -84,6 +85,7 @@ export default function OnboardingProfile({ onComplete }: Props) {
 
     if (!firstName.trim()) return setError('First name is required');
     if (!phone.trim()) return setError('Phone number is required');
+    if (phoneError(phone)) return setError(phoneError(phone));
     if (sports.length === 0) return setError('Select at least one sport');
     if (locations.length === 0) return setError('Select at least one location');
     if (!newPassword.trim()) return setError('Please set a new password to continue');
@@ -179,7 +181,8 @@ export default function OnboardingProfile({ onComplete }: Props) {
 
               <div className="space-y-1">
                 <Label htmlFor="phone" className="flex items-center gap-1"><Phone size={14} /> Mobile Number</Label>
-                <Input id="phone" value={phone} onChange={e => setPhone(e.target.value)} required />
+                <Input id="phone" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(cleanPhoneInput(e.target.value))} required />
+                {phoneError(phone) && <p className="text-xs text-red-600">{phoneError(phone)}</p>}
               </div>
 
               <div className="space-y-1">

@@ -1,3 +1,4 @@
+import { cleanPhoneInput, phoneError } from '@/lib/phone';
 import { useState } from 'react';
 import AppLogo from '../components/AppLogo';
 import { useAuth } from '../context/AuthContext';
@@ -121,6 +122,10 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
       setError('Phone number is required');
       return;
     }
+    if (phoneError(phone)) {
+      setError(phoneError(phone));
+      return;
+    }
 
     // If phone not verified, send OTP first
     if (!otpVerified) {
@@ -187,7 +192,7 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
                   type="tel"
                   placeholder="Your mobile number"
                   value={phone}
-                  onChange={(e) => { setPhone(e.target.value); setOtpVerified(false); setOtpSent(false); setOtpStep(false); }}
+                  onChange={(e) => { setPhone(cleanPhoneInput(e.target.value)); setOtpVerified(false); setOtpSent(false); setOtpStep(false); }}
                   required
                   disabled={otpVerified}
                   className="flex-1"
@@ -200,7 +205,7 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
                     variant="outline"
                     className="shrink-0 border-green-300 text-green-600 hover:bg-green-50"
                     onClick={handleSendOtp}
-                    disabled={loading || !phone}
+                    disabled={loading || !phone || !!phoneError(phone)}
                   >
                     {otpSent ? 'Resend' : 'Verify'}
                   </Button>

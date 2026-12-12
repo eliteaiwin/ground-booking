@@ -1,3 +1,4 @@
+import { cleanPhoneInput } from '@/lib/phone';
 import { useState } from 'react';
 import AppLogo from '../components/AppLogo';
 import { api } from '../services/api';
@@ -84,7 +85,7 @@ export default function DeleteAccount() {
                   <input
                     type="tel"
                     value={phone}
-                    onChange={(e) => { setPhone(e.target.value); setConfirmStep(false); }}
+                    onChange={(e) => { setPhone(cleanPhoneInput(e.target.value)); setConfirmStep(false); }}
                     className="w-full border rounded-lg px-3 py-2 text-sm"
                     placeholder="Enter your registered phone number"
                     required

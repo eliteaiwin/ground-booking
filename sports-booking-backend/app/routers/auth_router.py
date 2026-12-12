@@ -15,7 +15,7 @@ from pathlib import Path
 from ..database import get_db
 from ..auth import hash_password, verify_password, create_access_token, get_current_user_id
 from ..otp_service import send_otp, check_otp, is_email, normalize_identifier
-from ..phone_utils import split_phone, e164
+from ..phone_utils import split_phone, e164, validate_phone
 
 # Profile pictures upload directory
 UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", "/data/uploads" if os.path.exists("/data") else "./uploads"))
@@ -158,6 +158,10 @@ async def _assign_roles(db: aiosqlite.Connection, user_id: int):
 
 @router.post("/register")
 async def register(req: RegisterRequest, db: aiosqlite.Connection = Depends(get_db)):
+    try:
+        validate_phone(req.phone)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     # Check if phone already exists
     cursor = await db.execute("SELECT id FROM users WHERE phone = ?", (req.phone,))
     existing = await cursor.fetchone()
@@ -253,6 +257,10 @@ async def login(req: LoginRequest, db: aiosqlite.Connection = Depends(get_db)):
 @router.post("/otp/request-registration")
 async def request_registration_otp(req: OTPRequestModel, db: aiosqlite.Connection = Depends(get_db)):
     """Send OTP to verify phone number during registration (before account exists)."""
+    try:
+        validate_phone(req.phone)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     # Check if phone is already registered
     cursor = await db.execute("SELECT id FROM users WHERE phone = ?", (req.phone,))
     existing = await cursor.fetchone()
@@ -774,8 +782,11 @@ async def update_profile(
         params.append(upi)
     if req.phone is not None or req.country_code is not None:
         current = await (await db.execute("SELECT phone, country_code FROM users WHERE id = ?", (user_id,))).fetchone()
-        cc, national = split_phone(req.phone if req.phone is not None else current["phone"],
-                                   req.country_code or current["country_code"])
+        try:
+            cc, national = validate_phone(req.phone if req.phone is not None else current["phone"],
+                                          req.country_code or current["country_code"])
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
         cursor = await db.execute(
             "SELECT id FROM users WHERE phone = ? AND country_code = ? AND id != ?", (national, cc, user_id)
         )

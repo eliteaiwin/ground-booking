@@ -14,7 +14,7 @@ from ..database import get_db, get_app_setting, set_app_setting, DATABASE_PATH
 from ..auth import get_current_user_id, hash_password
 from ..routers.auth_router import generate_user_code, _assign_roles, UPLOAD_DIR
 from .games_router import payment_fee_settings
-from ..phone_utils import split_phone
+from ..phone_utils import split_phone, validate_phone
 from ..user_merge import merge_duplicate_phone_users, delete_unplayed_user, _has_played
 
 router = APIRouter(prefix="/api/users", tags=["users"])
@@ -45,6 +45,7 @@ class AdminUpdateUserRequest(BaseModel):
     last_name: Optional[str] = None
     email: Optional[str] = None
     phone: Optional[str] = None
+    country_code: Optional[str] = None
     notification_preference: Optional[str] = None
     sports: Optional[List[str]] = None
     locations: Optional[List[str]] = None
@@ -284,7 +285,7 @@ async def list_users(
         result.append({
             "id": uid, "user_code": user_code,
             "first_name": first_name, "last_name": last_name,
-            "name": display_name, "phone": u["phone"],
+            "name": display_name, "phone": u["phone"], "country_code": u["country_code"] or "91",
             "display_name": u["display_name"] or "",
             "always_prepay": bool(u["always_prepay"]),
             "email": u["email"],
@@ -314,11 +315,12 @@ async def quick_add_user(
     """Admin / Ground Admin adds a player with just a nick name and mobile number (they sign in by OTP)."""
     scope = await admin_ground_scope(user_id, db)
     nick = req.nick_name.strip()
-    cc, phone = split_phone(req.phone, req.country_code)
     if not nick:
         raise HTTPException(status_code=400, detail="Nick Name is required")
-    if not phone.isdigit() or len(phone) < 6:
-        raise HTTPException(status_code=400, detail="Enter a valid mobile number")
+    try:
+        cc, phone = validate_phone(req.phone, req.country_code)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     ground_id = req.ground_id
     if scope is not None:
         if ground_id is None and len(scope) == 1:
@@ -403,9 +405,10 @@ async def bulk_import_users(
     skipped = 0
 
     for item in req.users:
-        phone = split_phone(item.phone)[1] if item.phone.strip() else ""
-        if not phone:
-            results.append({"phone": phone, "status": "skipped", "reason": "Empty phone number"})
+        try:
+            phone = validate_phone(item.phone)[1]
+        except ValueError as e:
+            results.append({"phone": item.phone, "status": "skipped", "reason": str(e)})
             skipped += 1
             continue
 
@@ -582,11 +585,21 @@ async def admin_update_user(
         updates.append("email = ?")
         params.append(req.email)
     if req.phone is not None:
-        cursor = await db.execute("SELECT id FROM users WHERE phone = ? AND id != ?", (req.phone, target_user_id))
+        try:
+            cc, national = validate_phone(req.phone, req.country_code)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        cursor = await db.execute("SELECT id FROM users WHERE phone = ? AND country_code = ? AND id != ?",
+                                  (national, cc, target_user_id))
         if await cursor.fetchone():
             raise HTTPException(status_code=400, detail="Phone number already in use")
+        cur = await (await db.execute("SELECT phone, country_code FROM users WHERE id = ?", (target_user_id,))).fetchone()
         updates.append("phone = ?")
-        params.append(req.phone)
+        params.append(national)
+        updates.append("country_code = ?")
+        params.append(cc)
+        if (cur["phone"], cur["country_code"] or "91") != (national, cc):
+            updates.append("phone_verified = 0")
     if req.notification_preference is not None:
         updates.append("notification_preference = ?")
         params.append(req.notification_preference)

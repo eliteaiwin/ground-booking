@@ -1,3 +1,4 @@
+import { cleanPhoneInput } from '@/lib/phone';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/services/api';
 import { COUNTRY_CODES } from '@/lib/phone';
@@ -129,7 +130,7 @@ function SportDetailEditor({ sport, detail, onChange }: { sport: string; detail:
         <p className="text-xs font-medium text-gray-500">Contact for {sportLabel(sport)} (optional)</p>
         <div className="grid grid-cols-2 gap-2">
           <Input placeholder="Name" value={detail.contact_name} onChange={e => set('contact_name', e.target.value)} />
-          <Input placeholder="Phone" inputMode="tel" value={detail.contact_phone} onChange={e => set('contact_phone', e.target.value)} />
+          <Input placeholder="Phone" inputMode="tel" value={detail.contact_phone} onChange={e => set('contact_phone', cleanPhoneInput(e.target.value))} />
         </div>
       </div>
       <Textarea rows={2} placeholder="Notes, e.g. rules, booking advance, age groups" value={detail.notes} onChange={e => set('notes', e.target.value)} />
@@ -261,7 +262,7 @@ export default function GroundDetailsForm({ initial, submitLabel, saving, onSubm
       <section className="space-y-2">
         <h3 className="text-sm font-semibold text-gray-700">Owner contact</h3>
         <Input placeholder="Owner name" value={values.owner_name} onChange={e => set('owner_name', e.target.value)} />
-        <Input placeholder="Owner phone" inputMode="tel" value={values.owner_phone} onChange={e => set('owner_phone', e.target.value)} />
+        <Input placeholder="Owner phone" inputMode="tel" value={values.owner_phone} onChange={e => set('owner_phone', cleanPhoneInput(e.target.value))} />
         <Input placeholder="Owner email" type="email" value={values.owner_email} onChange={e => set('owner_email', e.target.value)} />
         <label className="flex items-center gap-2 text-sm text-gray-700">
           <input type="checkbox" checked={values.contact_public} onChange={e => set('contact_public', e.target.checked)} />

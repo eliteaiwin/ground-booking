@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { formatPhone } from '@/lib/phone';
+import { formatPhone, cleanPhoneInput, phoneError, COUNTRY_CODES } from '@/lib/phone';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
@@ -36,6 +36,7 @@ interface UserItem {
   first_name: string;
   last_name: string;
   phone: string;
+  country_code?: string;
   email: string | null;
   notification_preference: string;
   roles: string[];
@@ -75,7 +76,7 @@ export default function ManageUsers({ onBack }: Props) {
   // Edit modal state
   const [editUser, setEditUser] = useState<UserItem | null>(null);
   const [editForm, setEditForm] = useState({
-    first_name: '', last_name: '', email: '', phone: '',
+    first_name: '', last_name: '', email: '', phone: '', country_code: '91',
     notification_preference: 'whatsapp', sports: [] as string[], locations: [] as string[],
   });
   const [editLoading, setEditLoading] = useState(false);
@@ -138,7 +139,7 @@ export default function ManageUsers({ onBack }: Props) {
       const first = names[0] || '';
       const last = names.slice(1).join(' ') || '';
       const digits = phonePart.replace(/\D/g, '');
-      return { first_name: first, last_name: last, phone: phonePart.replace(/\s/g, ''), valid: first.length > 0 && digits.length >= 8 };
+      return { first_name: first, last_name: last, phone: phonePart.replace(/\s/g, ''), valid: first.length > 0 && digits.length > 0 && !phoneError(phonePart) };
     });
     setBulkParsed(parsed);
   };
@@ -150,7 +151,7 @@ export default function ManageUsers({ onBack }: Props) {
     try {
       const users = bulkParsed.filter(p => p.valid).map(({ first_name, last_name, phone }) => ({ first_name, last_name, phone }));
       if (users.length === 0) {
-        setBulkImportError('No valid entries to import. Each line must have a name and a phone number with at least 8 digits.');
+        setBulkImportError('No valid entries to import. Each line must have a name and a valid mobile number (10 digits for India).');
         setBulkImportLoading(false);
         return;
       }
@@ -208,6 +209,7 @@ export default function ManageUsers({ onBack }: Props) {
       last_name: user.last_name,
       email: user.email || '',
       phone: user.phone,
+      country_code: user.country_code || '91',
       notification_preference: user.notification_preference,
       sports: [...user.sports],
       locations: [...user.locations],
@@ -225,6 +227,7 @@ export default function ManageUsers({ onBack }: Props) {
         last_name: editForm.last_name,
         email: editForm.email || undefined,
         phone: editForm.phone,
+        country_code: editForm.country_code,
         notification_preference: editForm.notification_preference,
         sports: editForm.sports,
         locations: editForm.locations,
@@ -304,7 +307,7 @@ export default function ManageUsers({ onBack }: Props) {
   const pastePhone = async () => {
     try {
       const t = await navigator.clipboard.readText();
-      setAddForm(f => ({ ...f, phone: t.replace(/[^\d+]/g, '') }));
+      setAddForm(f => ({ ...f, phone: cleanPhoneInput(t) }));
     } catch {
       setAddMsg('Paste blocked: long-press the box and choose Paste');
     }
@@ -611,9 +614,16 @@ export default function ManageUsers({ onBack }: Props) {
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Phone</label>
-                <input type="text" value={editForm.phone}
-                  onChange={e => setEditForm({ ...editForm, phone: e.target.value })}
-                  className="w-full border rounded px-3 py-1.5 text-sm" />
+                <div className="flex gap-2">
+                  <select aria-label="Country code" value={editForm.country_code} onChange={e => setEditForm({ ...editForm, country_code: e.target.value })}
+                    className="border rounded px-2 text-sm w-24 shrink-0">
+                    {COUNTRY_CODES.map(c => <option key={c.code} value={c.code}>+{c.code} {c.name}</option>)}
+                  </select>
+                  <input type="tel" inputMode="tel" value={editForm.phone} data-testid="edit-phone"
+                    onChange={e => setEditForm({ ...editForm, phone: cleanPhoneInput(e.target.value) })}
+                    className="flex-1 min-w-0 border rounded px-3 py-1.5 text-sm" />
+                </div>
+                {phoneError(editForm.phone, editForm.country_code) && <p className="text-xs text-red-600 mt-1" data-testid="edit-phone-error">{phoneError(editForm.phone, editForm.country_code)}</p>}
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Notification Preference</label>
@@ -674,7 +684,7 @@ export default function ManageUsers({ onBack }: Props) {
               <ImpersonationGrants userId={editUser.id} />
               {editError && <p className="text-red-500 text-sm">{editError}</p>}
               <div className="flex gap-2">
-                <Button onClick={saveEdit} disabled={editLoading} className="flex-1">
+                <Button onClick={saveEdit} disabled={editLoading || !editForm.phone.trim() || !!phoneError(editForm.phone, editForm.country_code)} className="flex-1">
                   {editLoading ? 'Saving...' : 'Save Changes'}
                 </Button>
                 <Button onClick={() => setEditUser(null)} variant="outline" className="flex-1">Cancel</Button>
@@ -734,10 +744,11 @@ export default function ManageUsers({ onBack }: Props) {
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1">Mobile Number</label>
                 <div className="flex gap-2">
-                  <input value={addForm.phone} onChange={e => setAddForm(f => ({ ...f, phone: e.target.value }))} inputMode="tel"
+                  <input value={addForm.phone} onChange={e => setAddForm(f => ({ ...f, phone: cleanPhoneInput(e.target.value) }))} type="tel" inputMode="tel"
                     className="flex-1 border rounded px-3 py-2 text-sm" placeholder="98xxxxxxxx" data-testid="add-phone" />
                   <Button size="sm" variant="outline" onClick={pastePhone} className="h-9">Paste</Button>
                 </div>
+                {phoneError(addForm.phone) && <p className="text-xs text-red-600 mt-1" data-testid="add-phone-error">{phoneError(addForm.phone)}</p>}
               </div>
               {grounds.length > 0 && (
                 <div>
@@ -750,7 +761,7 @@ export default function ManageUsers({ onBack }: Props) {
                 </div>
               )}
               {addMsg && <p className="text-sm text-gray-700">{addMsg}</p>}
-              <Button onClick={quickAdd} disabled={addLoading || !addForm.nick.trim() || addForm.phone.replace(/\D/g, '').length < 6} className="w-full" data-testid="add-submit">
+              <Button onClick={quickAdd} disabled={addLoading || !addForm.nick.trim() || !addForm.phone.trim() || !!phoneError(addForm.phone)} className="w-full" data-testid="add-submit">
                 {addLoading ? 'Adding...' : 'Add User'}
               </Button>
               <p className="text-xs text-gray-400">They sign in with this mobile number by OTP. Add the next one straight away.</p>

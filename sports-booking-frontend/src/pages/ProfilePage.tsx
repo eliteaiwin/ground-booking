@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { formatPhone, COUNTRY_CODES } from '@/lib/phone';
+import { formatPhone, COUNTRY_CODES, cleanPhoneInput, phoneError } from '@/lib/phone';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { ImageCropDialog } from '../components/ImageCropDialog';
@@ -301,6 +301,7 @@ export default function ProfilePage({ onBack }: Props) {
   };
 
   const handleSave = async () => {
+    if ((phone !== user?.phone || countryCode !== (user?.country_code || '91')) && phoneError(phone, countryCode)) { alert(phoneError(phone, countryCode)); return; }
     setSaving(true);
     setSuccess(false);
     try {
@@ -469,7 +470,7 @@ export default function ProfilePage({ onBack }: Props) {
                   className="border rounded-md px-2 text-sm bg-white w-24 shrink-0">
                   {COUNTRY_CODES.map(c => <option key={c.code} value={c.code}>+{c.code} {c.name}</option>)}
                 </select>
-                <Input id="prof-phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="flex-1 min-w-0" />
+                <Input id="prof-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(cleanPhoneInput(e.target.value))} className="flex-1 min-w-0" />
                 {!(user?.phone_verified && phone === user?.phone) && (
                   <Button type="button" size="sm" variant="outline" onClick={handleVerifyPhone} disabled={verifyBusy} data-testid="verify-phone"
                     className="text-green-600 border-green-300 hover:bg-green-50 shrink-0">
@@ -477,6 +478,7 @@ export default function ProfilePage({ onBack }: Props) {
                   </Button>
                 )}
               </div>
+              {phoneError(phone, countryCode) && <p className="text-xs text-red-600">{phoneError(phone, countryCode)}</p>}
               {otpSent && (
                 <div className="flex gap-2">
                   <Input data-testid="verify-otp" inputMode="numeric" maxLength={6} placeholder="Enter the code from SMS"

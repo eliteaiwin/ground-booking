@@ -33,3 +33,32 @@ export const formatPhone = (phone?: string | null): string => {
   else return raw;
   return code === homeCode ? local : `+${code}\u2011${local}`;
 };
+
+// Phone input: only digits, spaces and hyphens, plus one leading + for a country code. Letters are dropped as you type.
+export const cleanPhoneInput = (v: string): string => {
+  const t = v.replace(/[^\d+\s-]/g, '');
+  return (t.trimStart().startsWith('+') ? '+' : '') + t.replace(/\+/g, '').trimStart();
+};
+
+const KNOWN_CODES = ['971', '966', '974', '977', '91', '44', '65', '61', '64', '49', '94', '1'];
+
+// Same rules as the server: India needs exactly 10 digits, other countries 6-12. '' means valid.
+export const phoneError = (v: string, countryCode = '91'): string => {
+  const s = v.trim();
+  if (!s) return '';
+  if (!/^\+?[\d\s\-()]+$/.test(s)) return 'Only digits, with + before a country code';
+  const intl = s.startsWith('+') || s.startsWith('00');
+  let digits = s.replace(/\D/g, '');
+  if (s.startsWith('00')) digits = digits.slice(2);
+  let cc = countryCode.replace(/\D/g, '') || '91';
+  let national = digits;
+  const known = intl ? KNOWN_CODES.find(c => digits.startsWith(c) && digits.length - c.length >= 6) : undefined;
+  if (known) { cc = known; national = digits.slice(known.length); }
+  else {
+    if (!intl && digits.length === 10 + cc.length && digits.startsWith(cc)) national = digits.slice(cc.length);
+    if (national.length === 11 && national.startsWith('0')) national = national.slice(1);
+  }
+  if (cc === '91' && national.length !== 10) return `Enter a 10-digit Indian mobile number (${national.length} digits now)`;
+  if (national.length < 6 || national.length > 12) return 'Enter a valid mobile number';
+  return '';
+};

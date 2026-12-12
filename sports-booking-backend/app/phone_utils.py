@@ -25,3 +25,19 @@ def split_phone(raw: str, country_code: Optional[str] = None) -> tuple[str, str]
 
 def e164(country_code: str, national: str) -> str:
     return f"+{re.sub(r'[^0-9]', '', country_code or '91') or '91'}{national}"
+
+
+_PHONE_CHARS = re.compile(r"\+?[\d\s\-()]+")
+
+
+def validate_phone(raw: str, country_code: Optional[str] = None) -> tuple[str, str]:
+    """split_phone, but rejects letters/symbols and wrong lengths (India: exactly 10 digits) with ValueError."""
+    s = (raw or "").strip()
+    if not s or not _PHONE_CHARS.fullmatch(s):
+        raise ValueError("Mobile number can only have digits, with + before a country code")
+    cc, national = split_phone(s, country_code)
+    if cc == "91" and len(national) != 10:
+        raise ValueError("Enter a 10-digit Indian mobile number")
+    if not 6 <= len(national) <= 12:
+        raise ValueError("Enter a valid mobile number")
+    return cc, national
