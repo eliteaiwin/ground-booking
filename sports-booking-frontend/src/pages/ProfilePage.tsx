@@ -360,7 +360,7 @@ export default function ProfilePage({ onBack }: Props) {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
-              <div className="relative">
+              <div className="relative shrink-0">
                 <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center overflow-hidden">
                   {profilePic ? (
                     <img src={api.getProfilePicUrl(profilePic)} alt="Profile" className="w-full h-full object-cover" />
@@ -378,17 +378,17 @@ export default function ProfilePage({ onBack }: Props) {
                 <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleUploadPic} />
                 <ImageCropDialog file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadPic} />
               </div>
-              <div>
-                <CardTitle className="text-lg flex items-center gap-1">
+              <div className="min-w-0 flex-1">
+                <CardTitle className="text-lg flex items-center gap-1 break-words">
                   {user?.first_name} {user?.last_name}
                   {user?.phone_verified ? <ShieldCheck size={16} className="text-green-600" aria-label="Mobile verified" data-testid="name-verified" /> : null}
                 </CardTitle>
                 {user?.user_code && (
                   <p className="text-xs text-gray-500 font-mono">{user.user_code}</p>
                 )}
-                <div className="flex gap-1 mt-1">
+                <div className="flex flex-wrap gap-1 mt-1" data-testid="profile-roles">
                   {user?.roles.map(role => (
-                    <Badge key={role} variant="secondary" className="text-xs capitalize">{role}</Badge>
+                    <Badge key={role} variant="secondary" className="text-xs capitalize">{role.replace(/_/g, ' ')}</Badge>
                   ))}
                 </div>
               </div>

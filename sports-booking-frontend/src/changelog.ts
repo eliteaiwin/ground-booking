@@ -8,6 +8,7 @@ export const CHANGELOG: Release[] = [
     'Dark mode: My Profile → Appearance lets you pick Light, Dark or Same as device',
     'iPhone: fixed the app crashing on launch in build 1.0.47',
     'Mobile number boxes accept only digits (and + before a country code); letters are blocked, and Indian numbers need exactly 10 digits before you can save',
+    'My Profile: role badges wrap inside the card instead of running past its edge',
     'Edit User has a country code box, so +91 or +44 is kept as the country instead of being dropped',
   ] },
   { version: '1.66', date: '2026-11-25', changes: [
