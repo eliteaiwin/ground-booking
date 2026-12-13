@@ -234,7 +234,7 @@ export default function Dashboard({ onNavigate }: Props) {
               <h1 className="text-lg font-bold whitespace-nowrap"><span className="text-red-600">Elite</span> Turf Booking<sup className="ml-0.5 align-super"><WhatsNew /></sup></h1>
               {who?.user && (
                 <div className="text-[11px] opacity-90 truncate" data-testid="header-who">
-                  <span className="font-semibold">{who.user.name.split(' ')[0]} ({who.user.role})</span>
+                  <span className="font-semibold">{who.user.name.split(' ')[0]} ({activeRole ? (activeRole === 'admin' && who.user.role === 'Super Admin' ? 'Super Admin' : roleDisplayNames[activeRole] || activeRole) : who.user.role})</span>
                   {who.impersonator && <span> by {who.impersonator.name.split(' ')[0]} ({who.impersonator.role})</span>}
                 </div>
               )}
