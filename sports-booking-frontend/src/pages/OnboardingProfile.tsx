@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { User, Phone, Mail, MapPin, Trophy, Camera } from 'lucide-react';
 import { useSports } from '../lib/sports';
+import { ImageCropDialog } from '@/components/ImageCropDialog';
 
 
 const ALL_LOCATIONS = ['Bangalore', 'Chennai', 'Delhi', 'Gurgaon', 'Noida', 'Hyderabad', 'Cochin', 'Pune'];
@@ -64,9 +65,18 @@ export default function OnboardingProfile({ onComplete }: Props) {
     setLocations(prev => prev.includes(loc) ? prev.filter(l => l !== loc) : [...prev, loc]);
   };
 
-  const handleProfilePicChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const handleProfilePicChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('image/')) { setError('Only image files allowed'); return; }
+    if (file.size > 5 * 1024 * 1024) { setError('Max 5MB file size'); return; }
+    setCropFile(file);
+  };
+
+  const uploadPic = async (file: File) => {
+    setCropFile(null);
     setUploadingPic(true);
     setError('');
     try {
@@ -151,6 +161,7 @@ export default function OnboardingProfile({ onComplete }: Props) {
                   onChange={handleProfilePicChange}
                   className="hidden"
                 />
+                <ImageCropDialog file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadPic} />
                 <Button
                   type="button"
                   variant="outline"

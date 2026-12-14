@@ -179,7 +179,8 @@ async def build_log(db: aiosqlite.Connection, game, viewer_id: int, see_all_paym
                    FROM potd_votes WHERE game_id = ? GROUP BY player_id ORDER BY pts DESC, firsts DESC LIMIT 1""",
                 (game_id,),
             )).fetchone()
-            events.append({"kind": "potd_final", "user_id": top["player_id"] if top else None, "actor_id": None,
+            pick = game["potd_player_id"] if "potd_player_id" in game.keys() else None
+            events.append({"kind": "potd_final", "user_id": pick or (top["player_id"] if top else None), "actor_id": None,
                            "amount": None, "note": "", "created_at": _utc_iso(deadline)})
 
     if not see_all_payments:

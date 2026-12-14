@@ -419,6 +419,7 @@ interface Game {
   payment_summary: { total: number; paid: number; pending: number };
   payment_details: PaymentDetail[];
   player_of_the_day: { player_id: number; name: string; votes: number } | null;
+  potd_player_id?: number | null;
   game_score: {
     team_a_id: number | null; team_a_name: string; team_a_score: number;
     team_b_id: number | null; team_b_name: string; team_b_score: number;
@@ -614,6 +615,15 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
     loadGame();
   }, [gameId]);
 
+  useEffect(() => {
+    if (!game || sessionStorage.getItem('open_cancel_game') !== String(game.id)) return;
+    sessionStorage.removeItem('open_cancel_game');
+    if (!(isModerator || isAdmin)) return;
+    api.cancelGamePreview(game.id)
+      .then(preview => { setCancelPreview(preview); setCancelReason(''); setShowCancelPreview(true); })
+      .catch(() => {});
+  }, [game?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const loadGame = async () => {
     try {
       const [gameData, usersData] = await Promise.all([
@@ -708,6 +718,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
     team_scores?: { team_id: number; score: number }[];
     team_assignments?: Record<number, number | null>;
     goal_scorers?: { user_id: number; goals: number; own_goals: number; goal_times?: string[]; own_goal_times?: string[] }[];
+    potd_user_id?: number | null;
   }) => {
     await handleAction('edit-result', () => api.editCompletedGame(game!.id, payload));
     setShowEditResultDialog(false);
@@ -1860,6 +1871,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
             loading={actionLoading === 'edit-result'}
             gameTime={game.game_time}
             durationMinutes={game.duration_minutes}
+            potdUserId={game.potd_player_id ?? null}
           />
 
           {/* Pay-first player: added to the list only once paid */}
@@ -2504,7 +2516,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     if (v && v === potdSecondPref) setPotdSecondPref('');
                     if (v && v === potdThirdPref) setPotdThirdPref('');
                   }}
-                  options={game.selected_players.filter(p => p.user_id !== user?.id).map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name), search: `${p.name} ${p.display_name ?? ''} ${p.phone}` }))} />
+                  options={game.selected_players.filter(p => p.user_id !== user?.id).map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name), search: `${p.name} ${p.display_name ?? ''} ${p.phone}`, photo: p.photo || null, gender: p.gender }))} />
               </div>
               {/* 2nd Preference (Optional) */}
               <div>
@@ -2516,7 +2528,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                   }}
                   options={game.selected_players
                     .filter(p => p.user_id !== user?.id && String(p.user_id) !== potdFirstPref)
-                    .map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name), search: `${p.name} ${p.display_name ?? ''} ${p.phone}` }))} />
+                    .map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name), search: `${p.name} ${p.display_name ?? ''} ${p.phone}`, photo: p.photo || null, gender: p.gender }))} />
               </div>
               {/* 3rd Preference (Optional, requires 2nd) */}
               <div>
@@ -2525,7 +2537,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                   placeholder={potdSecondPref ? 'Optional - type 3rd best...' : 'Pick 2nd first'}
                   options={game.selected_players
                     .filter(p => p.user_id !== user?.id && String(p.user_id) !== potdFirstPref && String(p.user_id) !== potdSecondPref)
-                    .map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name), search: `${p.name} ${p.display_name ?? ''} ${p.phone}` }))} />
+                    .map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name), search: `${p.name} ${p.display_name ?? ''} ${p.phone}`, photo: p.photo || null, gender: p.gender }))} />
               </div>
               <Button className="w-full bg-yellow-600 hover:bg-yellow-700"
                 disabled={!potdFirstPref || actionLoading === 'potd'}

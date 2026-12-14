@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, Fragment, type ReactNode } from 'react';
 import AppLogo from '../components/AppLogo';
 import { SportTile } from '@/components/SportTile';
 import { maskedPhoneText } from '@/lib/player';
@@ -40,8 +40,20 @@ interface Game {
   payment_summary: { total: number; paid: number; pending: number };
 }
 
+/** Shows game names inside a notification in light-blue italics. */
+function highlightGameNames(text: string, names?: string[]): ReactNode {
+  const list = (names || []).filter(Boolean);
+  if (!list.length) return text;
+  const esc = list.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return text.split(new RegExp(`(${esc.join('|')})`, 'g')).map((part, i) =>
+    list.includes(part)
+      ? <em key={i} className="italic text-sky-600" data-testid="notif-game-name">{part}</em>
+      : <Fragment key={i}>{part}</Fragment>);
+}
+
 interface Notification {
   id: number;
+  game_names?: string[];
   type: string;
   message: string;
   is_read: boolean;
@@ -161,7 +173,13 @@ export default function Dashboard({ onNavigate }: Props) {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [activeRole]);
+
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const showNotifications = () => {
+    setActiveTab('notifications');
+    requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
 
   const loadData = async () => {
     try {
@@ -243,7 +261,7 @@ export default function Dashboard({ onNavigate }: Props) {
           </div>
           <div className="flex flex-col items-center shrink-0" data-testid="header-icons">
             <button
-              onClick={() => setActiveTab('notifications')}
+              onClick={showNotifications}
               className="relative flex items-center gap-1 p-1.5 rounded-full hover:opacity-80"
             >
               <Bell size={22} />
@@ -666,7 +684,7 @@ export default function Dashboard({ onNavigate }: Props) {
         )}
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <Tabs ref={tabsRef} value={activeTab} onValueChange={setActiveTab} className="scroll-mt-2">
           <TabsList className="w-full">
             <TabsTrigger value="games" className="flex-1">Games</TabsTrigger>
             <TabsTrigger value="archived" className="flex-1">
@@ -819,20 +837,24 @@ export default function Dashboard({ onNavigate }: Props) {
                   <div className="flex items-start gap-2">
                     {notif.sport_type && sportIcon(notif.sport_type)}
                     <div className="flex-1">
-                      {notif.game_id && /(Join now!?|Confirm now|Open game)$/.test(notif.message) ? (
+                      {notif.game_id && /(Join now!?|Confirm now|Open game|Cancel game\?)$/.test(notif.message) ? (
                         <p className="text-sm text-gray-800">
-                          {notif.message.replace(/(Join now!?|Confirm now|Open game)$/, '')}
+                          {highlightGameNames(notif.message.replace(/(Join now!?|Confirm now|Open game|Cancel game\?)$/, ''), notif.game_names)}
                           <button
                             type="button"
                             className="font-semibold text-green-700 underline hover:text-green-800"
-                            onClick={(e) => { e.stopPropagation(); markOneRead(notif); openFromNotification(notif); }}
+                            onClick={(e) => {
+                              e.stopPropagation(); markOneRead(notif);
+                              if (/Cancel game\?$/.test(notif.message) && notif.game_id) { sessionStorage.setItem('open_cancel_game', String(notif.game_id)); onNavigate('game-detail', notif.game_id); }
+                              else openFromNotification(notif);
+                            }}
                             data-testid="notif-join"
                           >
-                            {/Confirm now$/.test(notif.message) ? 'Confirm now' : /Open game$/.test(notif.message) ? 'Open game' : 'Join now!'}
+                            {/Confirm now$/.test(notif.message) ? 'Confirm now' : /Open game$/.test(notif.message) ? 'Open game' : /Cancel game\?$/.test(notif.message) ? 'Cancel game?' : 'Join now!'}
                           </button>
                         </p>
                       ) : (
-                        <p className="text-sm text-gray-800">{notif.message}</p>
+                        <p className="text-sm text-gray-800">{highlightGameNames(notif.message, notif.game_names)}</p>
                       )}
                       <p className="text-xs text-gray-400 mt-1">
                         {new Date(notif.created_at).toLocaleString()}

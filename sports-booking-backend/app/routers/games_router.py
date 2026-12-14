@@ -189,6 +189,7 @@ class EditCompletedGameRequest(BaseModel):
     team_scores: Optional[List[TeamScore]] = None
     team_assignments: Optional[Dict[str, Optional[int]]] = None
     goal_scorers: Optional[List[GoalScorerEntry]] = None
+    potd_user_id: Optional[int] = None
 
 
 class MarkPaymentRequest(BaseModel):
@@ -413,6 +414,13 @@ async def _hidden_group_game_ids(db: aiosqlite.Connection, user_id: int) -> set[
     return {r["id"] for r in rows if r["moderator_group_id"] not in groups}
 
 
+async def _moderator_potd(db: aiosqlite.Connection, game_id: int):
+    """Player of the Day picked by the moderator in Edit who played (overrides the votes)."""
+    return await (await db.execute(
+        "SELECT u.id, u.name, u.first_name FROM games g JOIN users u ON u.id = g.potd_player_id WHERE g.id = ?", (game_id,)
+    )).fetchone()
+
+
 async def _potd_win_counts(db: aiosqlite.Connection, where: str = "g.status = 'completed'", params: Optional[list] = None) -> Dict[int, int]:
     """Number of games each player was chosen Player of the Day (same tie-break as the game view)."""
     cursor = await db.execute(
@@ -432,6 +440,10 @@ async def _potd_win_counts(db: aiosqlite.Connection, where: str = "g.status = 'c
         key = (-(r["points"] or 0), -r["total_votes"], r["player_id"])
         if r["game_id"] not in best or key < best[r["game_id"]]:
             best[r["game_id"]] = key
+    for r in await (await db.execute(
+        f"SELECT g.id, g.potd_player_id FROM games g WHERE ({where}) AND g.potd_player_id IS NOT NULL", params or []
+    )).fetchall():
+        best[r["id"]] = (0, 0, r["potd_player_id"])
     wins: Dict[int, int] = {}
     for key in best.values():
         wins[key[2]] = wins.get(key[2], 0) + 1
@@ -1088,6 +1100,10 @@ async def get_game_dict(db: aiosqlite.Connection, game_id: int) -> dict:
     potd_info = None
     if potd:
         potd_info = {"player_id": potd["player_id"], "name": potd["name"], "votes": potd["points"] or potd["total_votes"]}
+    pick = await _moderator_potd(db, game_id)
+    if pick:
+        potd_info = {"player_id": pick["id"], "name": pick["name"], "votes": potd["points"] if potd and potd["player_id"] == pick["id"] else 0,
+                     "chosen_by_moderator": True}
 
     # Get creator info
     cursor = await db.execute("SELECT name FROM users WHERE id = ?", (game["created_by"],))
@@ -1245,6 +1261,7 @@ async def get_game_dict(db: aiosqlite.Connection, game_id: int) -> dict:
         },
         "payment_details": payment_details,
         "player_of_the_day": potd_info,
+        "potd_player_id": game["potd_player_id"],
         "game_score": None,
         "goal_scorers": [],
         "note_before_players": game["note_before_players"] if "note_before_players" in game.keys() else "",
@@ -2277,7 +2294,16 @@ async def send_low_turnout_alerts(db: aiosqlite.Connection) -> int:
             mods |= {r["user_id"] for r in await (await db.execute(
                 "SELECT user_id FROM moderator_group_members WHERE group_id = ?", (g["moderator_group_id"],)
             )).fetchall()}
+        very_low = n < math.ceil(mx * 0.7)
         for uid in mods:
+            if very_low:
+                await create_notification(
+                    db, uid, g["id"], "low_turnout",
+                    f"{g['title'] or 'Your game'} at {start.strftime('%-I:%M %p')}: only {n} of {mx} players have confirmed. "
+                    f"It will be auto-cancelled at start time unless you reduce Expected players to {math.floor(n / 0.8)} or fewer. "
+                    "Cancel game?"
+                )
+                continue
             await create_notification(
                 db, uid, g["id"], "low_turnout",
                 f"{g['title'] or 'Your game'} at {start.strftime('%-I:%M %p')}: only {n} of {mx} players have joined. "
@@ -2975,6 +3001,10 @@ async def edit_completed_game_result(
                 await save_goal_times(db, game, gs.user_id, gs.goal_times, False, gs.goals)
                 await save_goal_times(db, game, gs.user_id, gs.own_goal_times, True, gs.own_goals)
 
+    if "potd_user_id" in req.model_fields_set:
+        await db.execute("UPDATE games SET potd_player_id = ? WHERE id = ?",
+                         (req.potd_user_id if req.potd_user_id in played_user_ids else None, game_id))
+
     current_played = {r["user_id"] for r in await (await db.execute(
         "SELECT user_id FROM game_players WHERE game_id = ? AND played = 1", (game_id,)
     )).fetchall()}
@@ -3602,6 +3632,11 @@ async def get_potd_results(
             winner = {"tied": True, "players": tied_winners}
         else:
             winner["tied"] = False
+    pick = await _moderator_potd(db, game_id)
+    if pick:
+        voted = next((r for r in result_list if r["player_id"] == pick["id"]), None)
+        winner = {"player_id": pick["id"], "name": pick["name"], "first_name": pick["first_name"],
+                  "points": voted["points"] if voted else 0, "tied": False, "chosen_by_moderator": True}
 
     # Check if current user has already voted
     cursor = await db.execute(

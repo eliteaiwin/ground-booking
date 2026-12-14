@@ -129,6 +129,7 @@ async def get_notifications(
     db: aiosqlite.Connection = Depends(get_db)
 ):
     from .games_router import game_label
+    from ..game_names import game_name
     await _cleanup_notifications(db, user_id)
     decimals = (await get_app_setting(db, "show_decimal_amounts", "false")) == "true"
     cursor = await db.execute(
@@ -156,6 +157,10 @@ async def get_notifications(
             "game_id": n["game_id"],
             "link": link(n),
             "game_title": n["game_title"],
+            "game_names": sorted({x for x in (
+                label(n), (n["game_title"] or "").strip(), (n["ground_name"] or "").strip(),
+                game_name({"title": n["game_title"], "ground_name": n["ground_name"]}) if n["existing_game_id"] else "",
+            ) if x and x not in ("the game", "Your game")}, key=len, reverse=True),
             "sport_type": n["sport_type"],
             "game_status": n["game_status"] or "",
             "game_date": n["game_date"] or "",

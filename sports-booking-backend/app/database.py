@@ -602,6 +602,7 @@ async def init_db():
         "ALTER TABLE game_players ADD COLUMN tentative INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE game_players ADD COLUMN tentative_reminded INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE games ADD COLUMN low_turnout_alerted INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE games ADD COLUMN potd_player_id INTEGER",
         "ALTER TABLE games ADD COLUMN tentative_alert_at TEXT",
         "ALTER TABLE games ADD COLUMN cancel_reason TEXT",
         "ALTER TABLE game_players ADD COLUMN tentative_nudged_at TEXT",

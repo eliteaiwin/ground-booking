@@ -12,6 +12,7 @@ export function ImageCropDialog({ file, onCancel, onDone }: {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [center, setCenter] = useState({ x: 0.5, y: 0.5 });
+  const pinch = useRef<{ dist: number; zoom: number } | null>(null);
   const drag = useRef<{ px: number; py: number; cx: number; cy: number } | null>(null);
 
   useEffect(() => {
@@ -45,7 +46,7 @@ export function ImageCropDialog({ file, onCancel, onDone }: {
     <Dialog open={!!file} onOpenChange={o => { if (!o) onCancel(); }}>
       <DialogContent className="max-w-sm">
         <DialogHeader><DialogTitle>Crop profile photo</DialogTitle></DialogHeader>
-        <p className="text-xs text-gray-500">Drag to move, use the slider to zoom. The circle is your thumbnail.</p>
+        <p className="text-xs text-gray-500">Drag to move. Zoom with the slider, the − / + buttons, pinch or the mouse wheel. The circle is your thumbnail.</p>
         <div
           className="relative mx-auto overflow-hidden bg-gray-100 touch-none cursor-move select-none"
           style={{ width: VIEW, height: VIEW }}
@@ -56,6 +57,14 @@ export function ImageCropDialog({ file, onCancel, onDone }: {
             if (d) setCenter(clamp({ x: d.cx - (e.clientX - d.px) / w, y: d.cy - (e.clientY - d.py) / h }));
           }}
           onPointerUp={() => { drag.current = null; }}
+          onWheel={e => setZoom(z => Math.min(4, Math.max(1, z - e.deltaY * 0.002)))}
+          onTouchMove={e => {
+            if (e.touches.length !== 2) { pinch.current = null; return; }
+            const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            if (pinch.current) setZoom(Math.min(4, Math.max(1, pinch.current.zoom * dist / pinch.current.dist)));
+            else { pinch.current = { dist, zoom }; drag.current = null; }
+          }}
+          onTouchEnd={() => { pinch.current = null; }}
         >
           {img && (
             <img src={img.src} alt="" draggable={false} className="absolute max-w-none pointer-events-none"
@@ -63,8 +72,14 @@ export function ImageCropDialog({ file, onCancel, onDone }: {
           )}
           <div className="absolute inset-0 rounded-full pointer-events-none" style={{ boxShadow: '0 0 0 999px rgba(0,0,0,0.45)' }} />
         </div>
-        <input type="range" min={1} max={4} step={0.01} value={zoom} aria-label="Zoom" data-testid="crop-zoom"
-          onChange={e => setZoom(parseFloat(e.target.value))} className="w-full accent-green-600" />
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" size="sm" aria-label="Zoom out" data-testid="crop-zoom-out"
+            onClick={() => setZoom(z => Math.max(1, z - 0.25))}>−</Button>
+          <input type="range" min={1} max={4} step={0.01} value={zoom} aria-label="Zoom" data-testid="crop-zoom"
+            onChange={e => setZoom(parseFloat(e.target.value))} className="w-full accent-green-600" />
+          <Button type="button" variant="outline" size="sm" aria-label="Zoom in" data-testid="crop-zoom-in"
+            onClick={() => setZoom(z => Math.min(4, z + 0.25))}>+</Button>
+        </div>
         <DialogFooter className="flex-row gap-2 sm:justify-between">
           <Button variant="outline" onClick={() => file && onDone(file)}>Use whole photo</Button>
           <Button className="bg-green-600 hover:bg-green-700" onClick={save} data-testid="crop-save">Save thumbnail</Button>

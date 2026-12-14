@@ -311,6 +311,7 @@ export const api = {
     team_scores?: { team_id: number; score: number }[];
     team_assignments?: Record<number, number | null>;
     goal_scorers?: { user_id: number; goals: number; own_goals: number; goal_times?: string[]; own_goal_times?: string[] }[];
+    potd_user_id?: number | null;
   }) =>
     request(`/api/games/${id}/edit-result`, {
       method: 'POST',

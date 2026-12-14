@@ -10,6 +10,7 @@ import { Player, formatPlayerDisplay } from '@/lib/player';
 import { formatMoney, shareChangeText } from '@/lib/currency';
 import CurrencyIcon from '@/components/CurrencyIcon';
 import GoalTimeInputs, { goalWindow, inGoalWindow } from '@/components/GoalTimeInputs';
+import { PersonSearch } from '@/components/PersonSearch';
 
 interface Team {
   id: number;
@@ -40,6 +41,7 @@ interface Props {
     team_scores?: { team_id: number; score: number }[];
     team_assignments?: Record<number, number | null>;
     goal_scorers?: { user_id: number; goals: number; own_goals: number; goal_times?: string[]; own_goal_times?: string[] }[];
+    potd_user_id?: number | null;
   }) => Promise<void>;
   allPlayers: Player[];
   teams: Team[];
@@ -52,9 +54,10 @@ interface Props {
   loading?: boolean;
   gameTime?: string;
   durationMinutes?: number;
+  potdUserId?: number | null;
 }
 
-type Step = 'players' | 'teams' | 'score' | 'scorers' | 'summary';
+type Step = 'players' | 'teams' | 'score' | 'potd' | 'scorers' | 'summary';
 
 export default function EditCompletedGameDialog({
   open,
@@ -71,10 +74,12 @@ export default function EditCompletedGameDialog({
   loading,
   gameTime = '',
   durationMinutes = 90,
+  potdUserId = null,
 }: Props) {
   const win = goalWindow(gameTime, durationMinutes);
   const [scorerTimes, setScorerTimes] = useState<Record<number, { goals: string[]; own: string[] }>>({});
   const [step, setStep] = useState<Step>('players');
+  const [potd, setPotd] = useState('');
   const [playedIds, setPlayedIds] = useState<Set<number>>(new Set());
   const [teamAssignments, setTeamAssignments] = useState<Record<number, number | null>>({});
   const [teamScores, setTeamScores] = useState<Record<number, number>>({});
@@ -85,6 +90,7 @@ export default function EditCompletedGameDialog({
   useEffect(() => {
     if (open) {
       setStep('players');
+      setPotd(potdUserId ? String(potdUserId) : '');
       setPlayedIds(new Set(allPlayers.filter(p => p.played).map(p => p.user_id)));
       const ta: Record<number, number | null> = {};
       allPlayers.forEach(p => { ta[p.user_id] = p.team_id ?? null; });
@@ -108,7 +114,7 @@ export default function EditCompletedGameDialog({
       goalScorers.forEach(s => { st[s.user_id] = { goals: s.goal_times || [], own: s.own_goal_times || [] }; });
       setScorerTimes(st);
     }
-  }, [open, allPlayers, teams, gameScore, goalScorers]);
+  }, [open, allPlayers, teams, gameScore, goalScorers, potdUserId]);
 
   const playedPlayers = useMemo(() => allPlayers.filter(p => playedIds.has(p.user_id)), [allPlayers, playedIds]);
 
@@ -166,24 +172,14 @@ export default function EditCompletedGameDialog({
       return playedPlayers.every(p => teamAssignments[p.user_id] !== undefined && teamAssignments[p.user_id] !== null);
     }
     if (step === 'score') return true;
-    if (step === 'scorers') return totalRegularGoals <= totalTeamScore
+    if (step === 'scorers') return (!hasTeams || totalRegularGoals <= totalTeamScore)
       && Object.values(scorerTimes).every(t => [...t.goals, ...t.own].every(v => inGoalWindow(v, win)));
     return true;
   };
 
-  const handleNext = () => {
-    if (step === 'players') setStep(hasTeams ? 'teams' : 'score');
-    else if (step === 'teams') setStep('score');
-    else if (step === 'score') setStep('scorers');
-    else if (step === 'scorers') setStep('summary');
-  };
-
-  const handleBack = () => {
-    if (step === 'summary') setStep('scorers');
-    else if (step === 'scorers') setStep('score');
-    else if (step === 'score') setStep(hasTeams ? 'teams' : 'players');
-    else if (step === 'teams') setStep('players');
-  };
+  const stepIndex = () => steps.findIndex(s => s.key === step);
+  const handleNext = () => setStep(steps[Math.min(steps.length - 1, stepIndex() + 1)].key);
+  const handleBack = () => setStep(steps[Math.max(0, stepIndex() - 1)].key);
 
   const handleSave = async () => {
     if (shareWarning && !window.confirm(`${shareWarning} Continue?`)) return;
@@ -204,6 +200,7 @@ export default function EditCompletedGameDialog({
       team_scores: teams.length > 0 ? scores : undefined,
       team_assignments: assignments,
       goal_scorers: scorers,
+      potd_user_id: potd && playedIds.has(Number(potd)) ? Number(potd) : null,
     });
   };
 
@@ -295,14 +292,28 @@ export default function EditCompletedGameDialog({
     </>
   );
 
+  const potdPlayer = playedPlayers.find(p => String(p.user_id) === potd);
+  const renderPotdStep = () => (
+    <>
+      <DialogDescription>
+        Pick the Player of the Day. Leave it empty to let the players' votes decide.
+      </DialogDescription>
+      <div className="mt-3" data-testid="edit-potd">
+        <PersonSearch value={potd} onChange={setPotd} testId="edit-potd-search" placeholder="Type the player's name..."
+          options={playedPlayers.map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name),
+            search: `${p.name} ${p.display_name ?? ''} ${p.phone}`, photo: p.photo || null, gender: p.gender }))} />
+      </div>
+    </>
+  );
+
   const renderScorersStep = () => (
     <>
       <DialogDescription>
         Record goals and own goals. Own goals count against the scorer's team.
       </DialogDescription>
       <p className="text-xs text-purple-600 my-2">
-        Team goals: {totalTeamScore} | Regular goals: {totalRegularGoals} | Own goals: {totalOwnGoals}
-        {totalRegularGoals > totalTeamScore && (
+        {hasTeams ? `Team goals: ${totalTeamScore} | ` : ''}Regular goals: {totalRegularGoals} | Own goals: {totalOwnGoals}
+        {hasTeams && totalRegularGoals > totalTeamScore && (
           <span className="text-red-600 ml-2">Regular goals cannot exceed team goals.</span>
         )}
       </p>
@@ -368,6 +379,16 @@ export default function EditCompletedGameDialog({
           <span className="font-bold text-green-700">{formatMoney(perPerson.toFixed(0), currency)}</span>
         </div>
         {shareWarning && <p className="text-xs text-amber-700">{shareWarning}</p>}
+        <div className="flex justify-between text-gray-600 pt-2 border-t border-gray-200">
+          <span>Player of the Day</span>
+          <span>{potdPlayer ? formatPlayerDisplay(potdPlayer.name, potdPlayer.phone, undefined, potdPlayer.display_name) : 'From votes'}</span>
+        </div>
+        {totalRegularGoals + totalOwnGoals > 0 && !hasTeams && (
+          <div className="flex justify-between text-gray-600">
+            <span>Goals / own goals</span>
+            <span>{totalRegularGoals} / {totalOwnGoals}</span>
+          </div>
+        )}
         {hasTeams && (
           <>
             <div className="flex justify-between text-gray-600 pt-2 border-t border-gray-200">
@@ -386,9 +407,9 @@ export default function EditCompletedGameDialog({
 
   const steps: { key: Step; label: string }[] = [
     { key: 'players', label: 'Players' },
-    ...(hasTeams ? [{ key: 'teams' as Step, label: 'Teams' }] : []),
-    { key: 'score', label: 'Score' },
-    { key: 'scorers', label: 'Scorers' },
+    ...(hasTeams ? [{ key: 'teams' as Step, label: 'Teams' }, { key: 'score' as Step, label: 'Score' }] : []),
+    { key: 'potd', label: 'POTD' },
+    { key: 'scorers', label: 'Goals' },
     { key: 'summary', label: 'Summary' },
   ];
 
@@ -413,6 +434,7 @@ export default function EditCompletedGameDialog({
           {step === 'players' && renderPlayersStep()}
           {step === 'teams' && renderTeamsStep()}
           {step === 'score' && renderScoreStep()}
+          {step === 'potd' && renderPotdStep()}
           {step === 'scorers' && renderScorersStep()}
           {step === 'summary' && renderSummaryStep()}
         </div>

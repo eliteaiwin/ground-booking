@@ -2,6 +2,15 @@
 export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '1.69', date: '2026-12-15', changes: [
+    'Tapping the notification bell scrolls straight down to your notifications',
+    'Player of the Day and Hall of Fame name pickers show each player\'s photo',
+    'When fewer than 70% of players have confirmed close to kickoff, moderators get a "Cancel game?" notification that opens the cancel screen',
+    'Game names in notifications are shown in light-blue italics',
+    'Edit who played now has a Player of the Day step and a Goals step, also for games without teams',
+    'Switching to User mode reloads the games list, so draft games disappear straight away',
+    'Profile photo upload (also on first sign-up) lets you crop, drag and zoom with the slider, − / + buttons, pinch or mouse wheel',
+  ] },
   { version: '1.68', date: '2026-12-14', changes: [
     'Players joining at the same moment can no longer overbook a game',
     'The waiting list refills in order when someone quits, is removed or max players goes up, and new joiners wait while anyone is already waiting',

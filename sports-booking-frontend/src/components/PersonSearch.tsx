@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { PlayerAvatar } from '@/components/PlayerAvatar';
 
-export interface PersonOption { id: number | string; label: string; search?: string }
+export interface PersonOption { id: number | string; label: string; search?: string; photo?: string | null; gender?: string | null }
+
+const Avatar = ({ o }: { o: PersonOption }) =>
+  o.photo !== undefined ? <PlayerAvatar photo={o.photo} gender={o.gender} alt={o.label} /> : null;
 
 /** Type-to-search picker for choosing one person, replacing long dropdowns. */
 export function PersonSearch({ options, value, onChange, placeholder = 'Type first few characters...', disabled, testId }: {
@@ -18,7 +22,7 @@ export function PersonSearch({ options, value, onChange, placeholder = 'Type fir
   if (picked) {
     return (
       <div className="flex items-center justify-between border rounded-md px-3 py-2 text-sm bg-green-50" data-testid={testId && `${testId}-picked`}>
-        <span>{picked.label}</span>
+        <span className="flex items-center gap-2"><Avatar o={picked} />{picked.label}</span>
         {!disabled && (
           <button type="button" aria-label="Clear" onClick={() => { onChange(''); setQ(''); }} className="text-gray-500 hover:text-gray-800">
             <X size={14} />
@@ -40,7 +44,7 @@ export function PersonSearch({ options, value, onChange, placeholder = 'Type fir
         <div className="border rounded-md divide-y max-h-48 overflow-y-auto bg-white">
           {matches.map(o => (
             <button key={o.id} type="button" onClick={() => { onChange(String(o.id)); setQ(''); }}
-              className="w-full text-left px-3 py-2 text-sm hover:bg-green-50">{o.label}</button>
+              className="w-full text-left px-3 py-2 text-sm hover:bg-green-50 flex items-center gap-2"><Avatar o={o} />{o.label}</button>
           ))}
           {matches.length === 0 && <p className="px-3 py-2 text-xs text-gray-500">No match</p>}
         </div>
