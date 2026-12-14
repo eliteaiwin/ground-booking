@@ -400,11 +400,11 @@ export default function ManageUsers({ onBack }: Props) {
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
           </button>
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-xl font-bold flex items-center gap-2">
-              <Users size={20} /> {isAdmin ? 'Admin User Management' : 'Ground Admin: Users'}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-xl font-bold flex items-center gap-2 min-w-0">
+              <Users size={20} className="shrink-0" /> {isAdmin ? 'Admin User Management' : 'Ground Admin: Users'}
             </h1>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
             <Button size="sm" data-testid="quick-add-user" onClick={() => { setAddOpen(true); setAddMsg(''); setAddForm({ nick: '', phone: '', ground: filterGround || (grounds.length === 1 ? String(grounds[0].id) : '') }); }}
               className="bg-white text-green-700 hover:bg-green-50 border-0">
               <Plus size={14} className="mr-1" /> Add User
