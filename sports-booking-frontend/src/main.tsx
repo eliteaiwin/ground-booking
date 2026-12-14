@@ -6,6 +6,13 @@ import { initColorMode } from './lib/colorMode'
 
 initColorMode()
 
+// After a deploy, a page loaded earlier may ask for script files that no longer exist: reload once to get the new ones.
+window.addEventListener('vite:preloadError', () => {
+  if (sessionStorage.getItem('reloaded_after_deploy')) return
+  sessionStorage.setItem('reloaded_after_deploy', '1')
+  window.location.reload()
+})
+
 // Shrink the page header once the page is scrolled; the gap between on/off stops it flickering as the header resizes.
 let compact = false
 const onScroll = () => {

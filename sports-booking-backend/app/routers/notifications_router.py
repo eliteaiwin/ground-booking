@@ -115,6 +115,14 @@ def _tidy_message(message: str, label: str, decimals: bool) -> str:
     return msg
 
 
+def utc_iso(ts) -> str:
+    """SQLite CURRENT_TIMESTAMP is UTC without a zone; mark it so browsers show local time."""
+    s = str(ts or "")
+    if len(s) == 19 and s[10] == " ":
+        return s.replace(" ", "T") + "Z"
+    return s
+
+
 @router.get("")
 async def get_notifications(
     user_id: int = Depends(get_current_user_id),
@@ -155,7 +163,7 @@ async def get_notifications(
             "type": n["type"],
             "message": _tidy_message(n["message"], label(n), decimals),
             "is_read": bool(n["is_read"]),
-            "created_at": n["created_at"]
+            "created_at": utc_iso(n["created_at"])
         }
         for n in notifications
     ]

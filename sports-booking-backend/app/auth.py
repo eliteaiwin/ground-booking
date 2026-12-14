@@ -40,6 +40,17 @@ async def _impersonation_active(session_id) -> bool:
     return bool(row)
 
 
+FORCE_CHANGE_ALLOWED = {"/api/auth/change-password", "/api/auth/me", "/api/auth/logout"}
+
+
+async def _must_change_password(user_id: int) -> bool:
+    import aiosqlite
+    from .database import DATABASE_PATH
+    async with aiosqlite.connect(DATABASE_PATH) as db:
+        row = await (await db.execute("SELECT force_password_change FROM users WHERE id = ?", (user_id,))).fetchone()
+    return bool(row and row[0])
+
+
 def decode_token(token: str) -> int:
     return _decode(token)[0]
 
@@ -76,6 +87,10 @@ async def get_current_user_id(
             if not await _impersonation_active(payload.get("sid")):
                 raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="This impersonation was logged off")
         impersonator_id.set(imp)
+        if (not imp and request.method not in ("GET", "HEAD", "OPTIONS")
+                and request.url.path not in FORCE_CHANGE_ALLOWED and await _must_change_password(user_id)):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                                detail="Please change your password before doing anything else")
         return user_id
 
     raise HTTPException(

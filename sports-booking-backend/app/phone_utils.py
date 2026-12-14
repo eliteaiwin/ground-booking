@@ -4,6 +4,32 @@ from typing import Optional
 KNOWN_CODES = ["971", "966", "974", "977", "91", "44", "65", "61", "64", "49", "94", "1"]
 
 
+def _span(a: int, b: int) -> list[str]:
+    return [str(x) for x in range(a, b + 1)]
+
+
+# ITU calling codes (prefix-free, so at most one matches the start of a number).
+COUNTRY_CODES = frozenset(
+    ["1", "7", "20", "27", "30", "31", "32", "33", "34", "36", "39", "40", "41", "43", "44", "45", "46", "47", "48", "49",
+     "51", "52", "53", "54", "55", "56", "57", "58", "60", "61", "62", "63", "64", "65", "66", "81", "82", "84", "86",
+     "90", "91", "92", "93", "94", "95", "98", "211", "212", "213", "216", "218", "290", "291", "297", "298", "299",
+     "420", "421", "423", "850", "852", "853", "855", "856", "880", "886"]
+    + _span(220, 258) + _span(260, 269) + _span(350, 359) + _span(370, 389) + _span(500, 509) + _span(590, 599)
+    + _span(670, 692) + _span(960, 968) + _span(970, 977) + _span(992, 998)
+)
+
+
+def _match_code(digits: str) -> Optional[str]:
+    return next((digits[:n] for n in (1, 2, 3) if digits[:n] in COUNTRY_CODES), None)
+
+
+def validate_country_code(country_code: Optional[str]) -> str:
+    d = (country_code or "").strip().removeprefix("+")
+    if d not in COUNTRY_CODES:
+        raise ValueError("Enter a valid country code, e.g. +91")
+    return d
+
+
 def split_phone(raw: str, country_code: Optional[str] = None) -> tuple[str, str]:
     """Return (country_code, national_number). '+44 7700…' wins over country_code; otherwise India by default."""
     s = (raw or "").strip()
@@ -12,9 +38,9 @@ def split_phone(raw: str, country_code: Optional[str] = None) -> tuple[str, str]
     if s.startswith("00"):
         digits = digits[2:]
     if intl:
-        for code in KNOWN_CODES:
-            if digits.startswith(code) and len(digits) - len(code) >= 6:
-                return code, digits[len(code):]
+        code = _match_code(digits)
+        if code and len(digits) - len(code) >= 6:
+            return code, digits[len(code):]
     cc = re.sub(r"\D", "", country_code or "") or "91"
     if not intl and len(digits) == 10 + len(cc) and digits.startswith(cc):
         digits = digits[len(cc):]
@@ -31,13 +57,21 @@ _PHONE_CHARS = re.compile(r"\+?[\d\s\-()]+")
 
 
 def validate_phone(raw: str, country_code: Optional[str] = None) -> tuple[str, str]:
-    """split_phone, but rejects letters/symbols and wrong lengths (India: exactly 10 digits) with ValueError."""
+    """split_phone, but rejects letters/symbols, unknown country codes and wrong lengths (India: 10 digits from 6-9) with ValueError."""
     s = (raw or "").strip()
     if not s or not _PHONE_CHARS.fullmatch(s):
         raise ValueError("Mobile number can only have digits, with + before a country code")
+    if country_code not in (None, ""):
+        country_code = validate_country_code(country_code)
+    if s.startswith("+") or s.startswith("00"):
+        digits = re.sub(r"\D", "", s)[2 if s.startswith("00") else 0:]
+        if not _match_code(digits):
+            raise ValueError("Unknown country code. Start with + and the country code, e.g. +44")
     cc, national = split_phone(s, country_code)
     if cc == "91" and len(national) != 10:
         raise ValueError("Enter a 10-digit Indian mobile number")
+    if cc == "91" and national[0] not in "6789":
+        raise ValueError("Indian mobile numbers start with 6, 7, 8 or 9")
     if not 6 <= len(national) <= 12:
         raise ValueError("Enter a valid mobile number")
     return cc, national

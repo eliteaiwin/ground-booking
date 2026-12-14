@@ -9,7 +9,8 @@ import aiosqlite
 from .currency import ground_currency
 
 APP_TZ = ZoneInfo(os.environ.get("APP_TIMEZONE", "Asia/Kolkata"))
-PAYMENT_KINDS = {"paid", "paid_online", "marked_paid", "settled", "excess_settled", "reminder", "refund", "received", "not_received"}
+PAYMENT_KINDS = {"paid", "paid_online", "marked_paid", "settled", "excess_settled", "reminder", "refund", "received", "not_received",
+                 "proof_sent", "proof_rejected"}
 JOIN_KINDS = {"joined", "waiting", "nominated", "nominated_waiting", "pay_first", "played_added"}
 
 
@@ -105,7 +106,8 @@ async def build_log(db: aiosqlite.Connection, game, viewer_id: int, see_all_paym
     )).fetchall()]
     kinds = {e["kind"] for e in events}
     joined = {e["user_id"] for e in events if e["kind"] in JOIN_KINDS}
-    paid_logged = {e["user_id"] for e in events if e["kind"] in PAYMENT_KINDS - {"reminder", "received", "not_received"}}
+    paid_logged = {e["user_id"] for e in events
+                   if e["kind"] in PAYMENT_KINDS - {"reminder", "received", "not_received", "proof_sent", "proof_rejected"}}
     creator = game["created_by"]
 
     if "created" not in kinds:
@@ -249,6 +251,8 @@ async def build_log(db: aiosqlite.Connection, game, viewer_id: int, see_all_paym
             "potd_final": f"POTD finalized: {u}" if e["user_id"] else "POTD finalized (no votes)",
             "paid": f"{u} paid {money(e['amount'])}{' with screenshot' if note == 'screenshot' else ''}{timing(at)}",
             "paid_online": f"{u} paid {money(e['amount'])} online{timing(at)}",
+            "proof_sent": f"{u} sent payment details for {money(e['amount'])}" + (f" ({note})" if note else ""),
+            "proof_rejected": f"{a} couldn't confirm {u}'s payment details",
             "marked_paid": f"{a} marked {u}'s {money(e['amount'])} as paid{timing(at)}",
             "settled": f"{a} settled {u}'s {'excess' if note == 'excess' else 'due'} of {money(e['amount'])} offline{timing(at)}",
             "excess_settled": f"{a} returned {u}'s excess of {money(e['amount'])}",

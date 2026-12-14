@@ -259,3 +259,6 @@
 .dark .text-violet-900 { color: #ddd6fe; }
 .dark input:not([type=checkbox]):not([type=radio]):not([type=range]), .dark select, .dark textarea { background-color: #111827; color: #f3f4f6; }
 .dark input::placeholder, .dark textarea::placeholder { color: #6b7280; }
+
+/* Keep the browser's "Please fill out this field" bubble below sticky headers. */
+input, select, textarea { scroll-margin-top: 6rem; }

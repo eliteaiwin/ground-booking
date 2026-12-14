@@ -632,6 +632,7 @@ async def init_db():
         "ALTER TABLE payments ADD COLUMN received_at TIMESTAMP",
         "ALTER TABLE payments ADD COLUMN received_by INTEGER",
         "ALTER TABLE payments ADD COLUMN refund_due INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE payments ADD COLUMN proof_status TEXT NOT NULL DEFAULT ''",
         """UPDATE games SET max_players = (SELECT COUNT(*) FROM game_players gp WHERE gp.game_id = games.id AND gp.played = 1)
            WHERE status = 'completed'
              AND (SELECT COUNT(*) FROM game_players gp WHERE gp.game_id = games.id AND gp.played = 1) > max_players""",

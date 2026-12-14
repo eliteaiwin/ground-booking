@@ -2,6 +2,21 @@
 export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '1.68', date: '2026-12-14', changes: [
+    'Players joining at the same moment can no longer overbook a game',
+    'The waiting list refills in order when someone quits, is removed or max players goes up, and new joiners wait while anyone is already waiting',
+    'Max players can\'t be lowered below the number already confirmed',
+    'The server checks every game: max players, fee, ground, sport, date and duration; Start works from 1 hour before kickoff and Complete only after kickoff',
+    'Players can\'t quit a game that has started, and fee changes are announced to the players',
+    'Mark as Paid shows "awaiting confirmation" until the moderator confirms or rejects it',
+    'Login: email ignores capital letters, 5 wrong passwords block that login for 15 minutes, and the error no longer says whether an account exists',
+    'Mobile numbers: Indian numbers must start with 6-9, and foreign numbers keep their country code',
+    'Read-only members can view games but can\'t join them',
+    'Notification times show in your local time; ground member phone numbers are masked for players',
+    'Edit User checks the email, first name and that at least one role is picked',
+    'Each screen has its own web address, Esc closes pop-ups, and the website no longer goes blank after an update',
+    'Cancelled games say "Cancelled" without a per-person cost; Add player shows full names; the waiting list shows your position',
+  ] },
   { version: '1.67', date: '2026-12-13', changes: [
     'Switching back from an impersonated user restores your own role (e.g. Admin) instead of keeping theirs',
     'On a computer, the payment and info popups stay open when the mouse moves onto them; a click keeps them open until you click elsewhere',

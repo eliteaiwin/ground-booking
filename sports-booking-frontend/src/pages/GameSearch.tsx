@@ -376,7 +376,7 @@ export default function GameSearch({ onBack, onViewGame }: Props) {
                           {game.waiting_list.length > 0 && (
                             <span className="text-orange-500 ml-1">+{game.waiting_list.length} waiting</span>
                           )}
-                          <span className="ml-2">{formatMoney(game.cost_per_person, game.currency || currency)}/person</span>
+                          {game.status !== 'cancelled' && <span className="ml-2">{formatMoney(game.cost_per_person, game.currency || currency)}/person</span>}
                         </p>
                       </div>
 

@@ -104,6 +104,7 @@ const statusLabel = (status: string, isArchived?: boolean) => {
     case 'voting_open': return 'Open for Nomination';
     case 'in_progress': return 'Game Started';
     case 'completed': return 'Completed';
+    case 'cancelled': return 'Cancelled';
     default: return status;
   }
 };
@@ -721,7 +722,7 @@ export default function Dashboard({ onNavigate }: Props) {
                             +{game.waiting_list.length} waiting
                           </span>
                         )}
-                        <span>{formatMoney(game.cost_per_person, game.currency || currency)}/person</span>
+                        {game.status !== 'cancelled' && <span>{formatMoney(game.cost_per_person, game.currency || currency)}/person</span>}
                       </div>
                       {game.player_of_the_day && (
                         <div className="mt-2 text-xs text-yellow-600 font-medium flex items-center gap-1">

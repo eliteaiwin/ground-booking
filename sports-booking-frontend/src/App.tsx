@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 type NavState = { page: string; gameId: number | null; depth: number } | null;
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -32,13 +32,27 @@ import { captureInviteFromUrl, takePendingJoinGame } from '@/lib/invite';
 import { GetAppBanner } from '@/components/GetAppBanner';
 import { initPush } from '@/lib/push';
 
-type Page = 'dashboard' | 'game-detail' | 'create-game' | 'create-series' | 'my-payments' | 'admin-summary' | 'manage-users' | 'profile' | 'moderator-preferences' | 'moderator-screens' | 'admin-screens' | 'search-grounds' | 'backend-settlement' | 'game-search' | 'ground-management' | 'hall-of-fame' | 'notification-settings' | 'payment-receivers';
+const PAGES = ['dashboard', 'game-detail', 'create-game', 'create-series', 'my-payments', 'admin-summary', 'manage-users', 'profile', 'moderator-preferences', 'moderator-screens', 'admin-screens', 'search-grounds', 'backend-settlement', 'game-search', 'ground-management', 'hall-of-fame', 'notification-settings', 'payment-receivers'] as const;
+type Page = typeof PAGES[number];
+
+// Each screen has its own address (/game/12, /my-payments), so links and refreshes open the same screen.
+const routeFromUrl = (): { page: Page; gameId: number | null } => {
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  const game = path.match(/^game\/(\d+)$/);
+  if (game) return { page: 'game-detail', gameId: Number(game[1]) };
+  const page = PAGES.find(p => p === path && p !== 'game-detail');
+  return { page: page || 'dashboard', gameId: null };
+};
+const urlFor = (page: Page, gameId: number | null) =>
+  page === 'dashboard' ? '/' : page === 'game-detail' ? (gameId ? `/game/${gameId}` : '/') : `/${page}`;
+const initialRoute = routeFromUrl();
 
 function AppContent() {
   const { user, loading, isAddingAccount, setIsAddingAccount } = useAuth();
   const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot-password'>('login');
-  const [currentPage, setCurrentPage] = useState<Page>('dashboard');
-  const [selectedGameId, setSelectedGameId] = useState<number | null>(null);
+  const [currentPage, setCurrentPage] = useState<Page>(initialRoute.page);
+  const [selectedGameId, setSelectedGameId] = useState<number | null>(initialRoute.gameId);
+  const deepLinked = useRef(initialRoute.page !== 'dashboard');
   const [gameOpenTab, setGameOpenTab] = useState('');
   const [forcePasswordChange, setForcePasswordChange] = useState(
     () => localStorage.getItem('force_password_change') === '1'
@@ -49,12 +63,18 @@ function AppContent() {
   useEffect(() => {
     if (!user) return;
     const st = window.history.state as NavState;
+    if (deepLinked.current) {
+      deepLinked.current = false;
+      window.history.replaceState({ page: currentPage, gameId: selectedGameId, depth: 0 }, '', urlFor(currentPage, selectedGameId));
+      return;
+    }
     if (currentPage === 'dashboard') {
       if (st?.depth) window.history.go(-st.depth);
+      else if (window.location.pathname !== '/') window.history.replaceState(null, '', '/');
       return;
     }
     if (st?.page === currentPage && st?.gameId === selectedGameId) return;
-    window.history.pushState({ page: currentPage, gameId: selectedGameId, depth: (st?.depth || 0) + 1 }, '');
+    window.history.pushState({ page: currentPage, gameId: selectedGameId, depth: (st?.depth || 0) + 1 }, '', urlFor(currentPage, selectedGameId));
   }, [currentPage, selectedGameId, user]);
 
   useEffect(() => {
@@ -66,6 +86,24 @@ function AppContent() {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Esc closes the top pop-up (dialogs built from a fixed overlay; Radix dialogs handle Esc themselves).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) return;
+      const overlays = Array.from(document.querySelectorAll<HTMLElement>('div.fixed.inset-0'));
+      const top = overlays[overlays.length - 1];
+      if (!top) return;
+      const headerButtons = top.querySelector('.border-b')?.querySelectorAll<HTMLElement>('button');
+      const close = top.querySelector<HTMLElement>('[data-close], button[aria-label="Close"]')
+        || (headerButtons && headerButtons[headerButtons.length - 1]);
+      if (close) close.click();
+      else { top.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); top.click(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, []);
 
   // Sync forcePasswordChange state when localStorage changes after login

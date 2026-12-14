@@ -1203,7 +1203,15 @@ async def list_ground_members(
     user_id: int = Depends(get_current_user_id),
     db: aiosqlite.Connection = Depends(get_db)
 ):
-    """List members of a ground."""
+    """List members of a ground. Phones are masked unless the requester runs this ground."""
+    from .auth_router import mask_phone
+    from ..database import get_app_setting
+    is_admin = await (await db.execute(
+        "SELECT 1 FROM user_roles WHERE user_id = ? AND role = 'admin'", (user_id,))).fetchone()
+    is_ground_admin = await (await db.execute(
+        "SELECT 1 FROM ground_admin_assignments WHERE user_id = ? AND ground_id = ?", (user_id, ground_id))).fetchone()
+    full_phones = bool(is_admin or is_ground_admin or await _is_moderator_for_ground(user_id, ground_id, db)
+                       or "phone_visible" in await get_app_setting(db, 'player_name_display', 'first_phone_masked'))
     cursor = await db.execute(
         """SELECT gm.*, u.name as user_name, u.phone as user_phone
            FROM ground_members gm
@@ -1224,7 +1232,7 @@ async def list_ground_members(
             "id": r["id"],
             "user_id": r["user_id"],
             "user_name": r["user_name"],
-            "user_phone": r["user_phone"],
+            "user_phone": r["user_phone"] if full_phones else mask_phone(r["user_phone"] or ""),
             "role": r["role"],
             "max_nominations": max_noms,
         })

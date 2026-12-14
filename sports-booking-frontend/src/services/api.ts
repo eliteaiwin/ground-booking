@@ -413,6 +413,8 @@ export const api = {
   remindPayment: (userId: number, gameId: number) =>
     request(`/api/payments/history/${userId}/remind`, { method: 'POST', body: JSON.stringify({ game_id: gameId }) }),
 
+  rejectProof: (gameId: number, playerId: number) =>
+    request(`/api/payments/proof/${gameId}/${playerId}/reject`, { method: 'POST' }),
   settleExcess: (gameId: number, userId: number) =>
     request(`/api/games/${gameId}/settle-excess`, { method: 'POST', body: JSON.stringify({ user_id: userId }) }),
   markPaidWithComment: (gameId: number, userId: number, comment: string) =>

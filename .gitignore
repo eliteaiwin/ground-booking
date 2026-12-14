@@ -31,3 +31,4 @@ poetry.lock
 
 # Local uploads
 sports-booking-backend/uploads/
+sports-booking-backend/asset-archive/

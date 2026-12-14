@@ -36,69 +36,69 @@ async def require_admin_or_moderator(user_id: int, db: aiosqlite.Connection):
         raise HTTPException(status_code=403, detail="Admin or Moderator access required")
 
 
+async def _claim_payment_row(db: aiosqlite.Connection, game_id: int, user_id: int):
+    """The player's payment row for a self-reported offline payment, or an HTTPException."""
+    game_row = await (await db.execute("SELECT payment_collection FROM games WHERE id = ?", (game_id,))).fetchone()
+    if game_row and (game_row["payment_collection"] or "offline") == "app" and cashfree.configured() \
+            and (await get_app_setting(db, 'payments_enabled', 'false')).lower() == 'true':
+        raise HTTPException(status_code=400, detail="This game is paid through the app. Use Pay online.")
+    pay = await (await db.execute("SELECT * FROM payments WHERE game_id = ? AND user_id = ?", (game_id, user_id))).fetchone()
+    if not pay:
+        player = await (await db.execute(
+            """SELECT g.cost_per_person FROM game_players gp JOIN games g ON g.id = gp.game_id
+               WHERE gp.game_id = ? AND gp.user_id = ? AND (gp.status = 'selected' OR gp.played = 1)""",
+            (game_id, user_id)
+        )).fetchone()
+        if not player:
+            raise HTTPException(status_code=404, detail="No payment record found")
+        await db.execute("INSERT INTO payments (game_id, user_id, amount) VALUES (?, ?, ?)",
+                         (game_id, user_id, player["cost_per_person"]))
+        pay = await (await db.execute("SELECT * FROM payments WHERE game_id = ? AND user_id = ?", (game_id, user_id))).fetchone()
+    if (pay["paid_amount"] or 0) >= pay["amount"] - 0.001:
+        raise HTTPException(status_code=400, detail="Already paid")
+    if (pay["proof_status"] or "") == "pending":
+        raise HTTPException(status_code=400, detail="You've already sent payment details for this game. The moderator will confirm them.")
+    return pay
+
+
+async def _send_payment_claim(db: aiosqlite.Connection, game_id: int, user_id: int, pay, proof_file: Optional[str],
+                              comment: str) -> dict:
+    owed = max(0.0, pay["amount"] - (pay["paid_amount"] or 0))
+    await db.execute(
+        "UPDATE payments SET proof_file = ?, proof_note = ?, proof_status = 'pending' WHERE game_id = ? AND user_id = ?",
+        (proof_file or "", comment, game_id, user_id)
+    )
+    await log_event(db, game_id, "proof_sent", user_id=user_id, actor_id=user_id, amount=owed,
+                    note=" + ".join(filter(None, ["screenshot" if proof_file else "", comment])))
+    game = await (await db.execute(
+        "SELECT title, game_date, ground_name, created_by, payee_user_id, receiver_id FROM games WHERE id = ?", (game_id,)
+    )).fetchone()
+    payer = await (await db.execute("SELECT name FROM users WHERE id = ?", (user_id,))).fetchone()
+    if game:
+        amount = _money(await ground_currency(db, game["ground_name"]), owed)
+        message = (f"{payer['name'] if payer else 'A player'} says they paid {amount} for {game_label(game)}"
+                   + (" and sent a payment screenshot" if proof_file else "")
+                   + (f". Comment: {comment}" if comment else "")
+                   + ". Check it, then confirm or reject it on the game page.")
+        for mod_id in {game["created_by"], game["payee_user_id"], await receiver_owner(db, game["receiver_id"])} - {None, user_id}:
+            await db.execute(
+                "INSERT INTO notifications (user_id, game_id, type, message) VALUES (?, ?, 'payment_proof', ?)",
+                (mod_id, game_id, message)
+            )
+    await db.commit()
+    return {"message": "Sent. Your payment shows as awaiting confirmation until the moderator confirms it.",
+            "status": "pending"}
+
+
 @router.post("/pay")
 async def record_payment(
     req: RecordPaymentRequest,
     user_id: int = Depends(get_current_user_id),
     db: aiosqlite.Connection = Depends(get_db)
 ):
-    # Check payment exists
-    cursor = await db.execute(
-        "SELECT * FROM payments WHERE game_id = ? AND user_id = ?",
-        (req.game_id, user_id)
-    )
-    payment = await cursor.fetchone()
-    game_row = await (await db.execute("SELECT payment_collection FROM games WHERE id = ?", (req.game_id,))).fetchone()
-    if game_row and (game_row["payment_collection"] or "offline") == "app" and cashfree.configured() \
-            and (await get_app_setting(db, 'payments_enabled', 'false')).lower() == 'true':
-        raise HTTPException(status_code=400, detail="This game is paid through the app. Use Pay online.")
-    if not payment:
-        cursor = await db.execute(
-            """SELECT g.cost_per_person FROM game_players gp JOIN games g ON g.id = gp.game_id
-               WHERE gp.game_id = ? AND gp.user_id = ? AND gp.status = 'selected'""",
-            (req.game_id, user_id)
-        )
-        player = await cursor.fetchone()
-        if not player:
-            raise HTTPException(status_code=404, detail="No payment record found")
-        await db.execute(
-            "INSERT INTO payments (game_id, user_id, amount) VALUES (?, ?, ?)",
-            (req.game_id, user_id, player["cost_per_person"])
-        )
-        cursor = await db.execute(
-            "SELECT * FROM payments WHERE game_id = ? AND user_id = ?", (req.game_id, user_id)
-        )
-        payment = await cursor.fetchone()
-    if (payment["paid_amount"] or 0) >= payment["amount"]:
-        raise HTTPException(status_code=400, detail="Already paid")
-
-    now = datetime.now(timezone.utc).isoformat()
-    await db.execute(
-        "UPDATE payments SET status = 'paid', paid_amount = amount, paid_at = ?, paid_by = ?, paid_via = 'self' "
-        "WHERE game_id = ? AND user_id = ?",
-        (now, user_id, req.game_id, user_id)
-    )
-    await log_event(db, req.game_id, "paid", user_id=user_id, actor_id=user_id,
-                    amount=payment["amount"] - (payment["paid_amount"] or 0))
-
-    # Update player payment_confirmed so frontend shows correct status
-    await db.execute(
-        "UPDATE game_players SET payment_confirmed = 1 WHERE game_id = ? AND user_id = ?",
-        (req.game_id, user_id)
-    )
-
-    # Notify user of payment confirmation
-    cursor = await db.execute("SELECT * FROM games WHERE id = ?", (req.game_id,))
-    game = await cursor.fetchone()
-    game_title = game_label(game) if game else "the game"
-
-    await db.execute(
-        "INSERT INTO notifications (user_id, game_id, type, message) VALUES (?, ?, 'payment_confirmed', ?)",
-        (user_id, req.game_id, f"Payment confirmed for {game_title}!")
-    )
-
-    await db.commit()
-    return {"message": "Payment recorded successfully"}
+    """Older app builds: a player says they paid. It waits for the moderator to confirm."""
+    pay = await _claim_payment_row(db, req.game_id, user_id)
+    return await _send_payment_claim(db, req.game_id, user_id, pay, None, "Marked as paid")
 
 
 PROOF_DIR = os.environ.get("UPLOAD_DIR", "/data/uploads" if os.path.exists("/data") else "./uploads")
@@ -139,17 +139,8 @@ async def record_payment_with_proof(
             raise HTTPException(status_code=400, detail="The screenshot is empty")
     if not content and not comment:
         raise HTTPException(status_code=400, detail="Add a payment screenshot or a comment (e.g. Paid to Sri)")
-    pay = await (await db.execute(
-        "SELECT amount, paid_amount FROM payments WHERE game_id = ? AND user_id = ?", (game_id, user_id)
-    )).fetchone()
-    owed = max(0.0, (pay["amount"] - (pay["paid_amount"] or 0))) if pay else None
-
-    try:
-        await record_payment(RecordPaymentRequest(game_id=game_id), user_id, db)
-    except HTTPException as e:
-        if e.detail != "Already paid":
-            raise
-
+    pay = await _claim_payment_row(db, game_id, user_id)
+    name = None
     if content:
         ext = os.path.splitext(file.filename or "")[1].lower()
         if ext not in (".jpg", ".jpeg", ".png", ".webp", ".heic", ".gif"):
@@ -157,34 +148,35 @@ async def record_payment_with_proof(
         name = f"proof_{uuid.uuid4().hex}{ext}"
         with open(os.path.join(PROOF_DIR, name), "wb") as f:
             f.write(content)
-        await db.execute("UPDATE payments SET proof_file = ? WHERE game_id = ? AND user_id = ?", (name, game_id, user_id))
-    if comment:
-        await db.execute("UPDATE payments SET proof_note = ? WHERE game_id = ? AND user_id = ?", (comment, game_id, user_id))
-    event_note = " + ".join(filter(None, ["screenshot" if content else "", comment]))
-    await db.execute(
-        "UPDATE game_events SET note = ? WHERE id = (SELECT MAX(id) FROM game_events "
-        "WHERE game_id = ? AND user_id = ? AND kind = 'paid')", (event_note, game_id, user_id)
-    )
+    return await _send_payment_claim(db, game_id, user_id, pay, name, comment)
 
-    game = await (await db.execute(
-        "SELECT title, game_date, ground_name, created_by, payee_user_id, receiver_id, cost_per_person FROM games WHERE id = ?", (game_id,)
-    )).fetchone()
-    payer = await (await db.execute("SELECT name FROM users WHERE id = ?", (user_id,))).fetchone()
-    if game:
-        if owed is None:
-            row = await (await db.execute("SELECT amount FROM payments WHERE game_id = ? AND user_id = ?", (game_id, user_id))).fetchone()
-            owed = row["amount"] if row else game["cost_per_person"]
-        amount = _money(await ground_currency(db, game["ground_name"]), owed)
-        message = (f"{payer['name'] if payer else 'A player'} marked {amount} as paid for {game_label(game)}"
-                   + (" and uploaded a payment screenshot" if content else "")
-                   + (f". Comment: {comment}" if comment else ".") )
-        for mod_id in {game["created_by"], game["payee_user_id"], await receiver_owner(db, game["receiver_id"])} - {None, user_id}:
-            await db.execute(
-                "INSERT INTO notifications (user_id, game_id, type, message) VALUES (?, ?, 'payment_proof', ?)",
-                (mod_id, game_id, message)
-            )
+
+@router.post("/proof/{game_id}/{player_id}/reject")
+async def reject_payment_proof(
+    game_id: int,
+    player_id: int,
+    user_id: int = Depends(get_current_user_id),
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    """The moderator or Payment Receiver couldn't find the payment: the player is asked to check and send it again."""
+    from .games_router import can_moderate_game
+    if not (await can_moderate_game(user_id, game_id, db) or await is_game_receiver(db, user_id, game_id)):
+        raise HTTPException(status_code=403, detail="Only this game's moderators or Payment Receiver can do this")
+    row = await (await db.execute(
+        "SELECT proof_status FROM payments WHERE game_id = ? AND user_id = ?", (game_id, player_id))).fetchone()
+    if not row or (row["proof_status"] or "") != "pending":
+        raise HTTPException(status_code=400, detail="No payment details are waiting for confirmation")
+    await db.execute("UPDATE payments SET proof_status = 'rejected' WHERE game_id = ? AND user_id = ?", (game_id, player_id))
+    await log_event(db, game_id, "proof_rejected", user_id=player_id, actor_id=user_id)
+    game = await (await db.execute("SELECT title, game_date, ground_name FROM games WHERE id = ?", (game_id,))).fetchone()
+    me = await (await db.execute("SELECT name FROM users WHERE id = ?", (user_id,))).fetchone()
+    await db.execute(
+        "INSERT INTO notifications (user_id, game_id, type, message) VALUES (?, ?, 'payment_update', ?)",
+        (player_id, game_id, f"{me['name'] if me else 'The moderator'} couldn't confirm your payment for "
+                             f"{game_label(game) if game else 'the game'}. Please check it and send the details again.")
+    )
     await db.commit()
-    return {"message": "Marked as paid. The moderator has been told and can see your payment details."}
+    return {"message": "Payment details rejected. The player is asked to check and send them again."}
 
 
 @router.get("/proof/{game_id}/{player_id}")
@@ -449,6 +441,10 @@ async def mark_paid_with_comment(
         owed = game["cost_per_person"] if not payment else payment["amount"] - (payment["paid_amount"] or 0)
         await log_event(db, req.game_id, "marked_paid", user_id=req.user_id, actor_id=user_id, amount=owed)
 
+    await db.execute(
+        "UPDATE payments SET proof_status = 'confirmed' WHERE game_id = ? AND user_id = ? AND proof_status = 'pending'",
+        (req.game_id, req.user_id)
+    )
     # Always update player payment_confirmed (fixes inconsistency if payment was
     # already 'paid' but payment_confirmed was still 0 from a prior partial failure)
     await db.execute(

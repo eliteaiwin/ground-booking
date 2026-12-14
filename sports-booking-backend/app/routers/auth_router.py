@@ -1,5 +1,6 @@
 import re
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+import time
+from fastapi import APIRouter, Depends, HTTPException, Request, status, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import Optional, List
@@ -198,22 +199,53 @@ async def register(req: RegisterRequest, db: aiosqlite.Connection = Depends(get_
     return {"token": token, "user_id": user_id, "message": "Registration successful"}
 
 
+LOGIN_FAILED_DETAIL = "Incorrect mobile/email or password. If you signed up with OTP or Google, sign in that way."
+LOGIN_WINDOW_SECONDS = 15 * 60
+_login_failures: dict[str, list[float]] = {}
+
+
+def _login_limits(identifier: str, request: Request) -> list[tuple[str, int]]:
+    ip = request.headers.get("fly-client-ip") or (request.client.host if request.client else "")
+    return [(f"id:{identifier.lower()}", 5), (f"ip:{ip}", 30)]
+
+
+def _check_login_allowed(limits: list[tuple[str, int]]):
+    now = time.time()
+    for key, limit in limits:
+        recent = [t for t in _login_failures.get(key, []) if now - t < LOGIN_WINDOW_SECONDS]
+        _login_failures[key] = recent
+        if len(recent) >= limit:
+            minutes = int((LOGIN_WINDOW_SECONDS - (now - recent[0])) // 60) + 1
+            raise HTTPException(status_code=429,
+                                detail=f"Too many wrong attempts. Try again in {minutes} minutes, or sign in with OTP.")
+
+
+def _record_login_failure(limits: list[tuple[str, int]]):
+    for key, _ in limits:
+        _login_failures.setdefault(key, []).append(time.time())
+
+
 @router.post("/login")
-async def login(req: LoginRequest, db: aiosqlite.Connection = Depends(get_db)):
+async def login(req: LoginRequest, request: Request, db: aiosqlite.Connection = Depends(get_db)):
     identifier = req.identifier.strip()
+    limits = _login_limits(identifier, request)
+    _check_login_allowed(limits)
+    national = identifier
+    if "@" not in identifier:
+        try:
+            national = split_phone(identifier)[1]
+        except Exception:
+            pass
     cursor = await db.execute(
-        "SELECT id, password_hash FROM users WHERE phone = ? OR email = ?",
-        (identifier, identifier),
+        "SELECT id, password_hash FROM users WHERE phone = ? OR phone = ? OR LOWER(email) = LOWER(?) "
+        "ORDER BY deleted_at IS NOT NULL, id LIMIT 1",
+        (identifier, national, identifier),
     )
     user = await cursor.fetchone()
-    if not user:
-        raise HTTPException(status_code=404, detail="No account found with this phone/email. Please create one.")
-
-    if not user["password_hash"]:
-        raise HTTPException(status_code=401, detail="No password set. Use OTP or Google login.")
-
-    if not verify_password(req.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+    if not user or not user["password_hash"] or not verify_password(req.password, user["password_hash"]):
+        _record_login_failure(limits)
+        raise HTTPException(status_code=401, detail=LOGIN_FAILED_DETAIL)
+    _login_failures.pop(limits[0][0], None)
 
     # Check if user is disabled
     try:

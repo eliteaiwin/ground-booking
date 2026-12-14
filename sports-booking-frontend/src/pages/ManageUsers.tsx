@@ -520,7 +520,7 @@ export default function ManageUsers({ onBack }: Props) {
                         </Badge>
                       ))}
                     </div>
-                    <div className="col-span-2 flex gap-1 mt-2 md:mt-0">
+                    <div className="col-span-2 flex flex-wrap gap-1 mt-2 md:mt-0 min-w-0">
                       {isAdmin && <><Button size="sm" variant="outline" className="text-xs h-7 px-2"
                         onClick={() => openEdit(u)} title="Edit User">
                         <Edit2 size={12} />

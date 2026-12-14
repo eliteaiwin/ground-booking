@@ -212,9 +212,9 @@ function useTip() {
 
 // Cash icon beside a player: red = due, green = paid, amber = paid too little or too much.
 // Hover (desktop) or tap (phone) shows the details.
-function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProof, hasReceiver = false, onReceived }: {
+function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProof, hasReceiver = false, onReceived, onConfirmProof, onRejectProof }: {
   pd?: PaymentDetail; share: number; confirmed: boolean; due: boolean; currency: string; onSettle?: (amount: string) => void; onViewProof?: () => void;
-  hasReceiver?: boolean; onReceived?: (ok: boolean) => void;
+  hasReceiver?: boolean; onReceived?: (ok: boolean) => void; onConfirmProof?: () => void; onRejectProof?: () => void;
 }) {
   const [tip, setTip, tipRef, tipHover, toggleTip] = useTip();
   const paid = pd?.paid_amount || 0;
@@ -227,7 +227,11 @@ function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProo
   let color = due ? 'text-red-500' : 'text-gray-300';
   let text = due ? `Due ${rs(owed)}` : `${rs(owed)} to pay after the game`;
   const refund = !!pd?.refund_due && paid > 0;
-  if (refund) {
+  const awaiting = pd?.proof_status === 'pending' && pending > 0;
+  if (awaiting) {
+    color = 'text-blue-500';
+    text = `Says they paid ${rs(pending)}: awaiting confirmation by the moderator.`;
+  } else if (refund) {
     color = 'text-purple-600';
     text = `Game cancelled: refund of ${rs(paid)} due. Offline settlement to be done by the Payment Receiver.`;
   } else if (pd && excess > 0) {
@@ -270,6 +274,14 @@ function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProo
                 onClick={(e) => { e.stopPropagation(); setTip(false); onReceived(true); }}>Received ✓</button>
               <button type="button" className="px-2 py-0.5 rounded bg-red-600 font-medium" data-testid="not-received"
                 onClick={(e) => { e.stopPropagation(); setTip(false); onReceived(false); }}>Not received</button>
+            </span>
+          )}
+          {awaiting && (onConfirmProof || onRejectProof) && (
+            <span className="flex gap-2 mt-1">
+              {onConfirmProof && <button type="button" className="px-2 py-0.5 rounded bg-green-600 font-medium" data-testid="confirm-proof"
+                onClick={(e) => { e.stopPropagation(); setTip(false); onConfirmProof(); }}>Confirm paid</button>}
+              {onRejectProof && <button type="button" className="px-2 py-0.5 rounded bg-red-600 font-medium" data-testid="reject-proof"
+                onClick={(e) => { e.stopPropagation(); setTip(false); onRejectProof(); }}>Reject</button>}
             </span>
           )}
           {(pd?.has_proof || !!pd?.proof_note) && onViewProof && (
@@ -342,6 +354,7 @@ interface PaymentDetail {
   paid_by_name?: string;
   paid_via?: string;
   has_proof?: boolean;
+  proof_status?: string;
   proof_note?: string;
   received_amount?: number;
   received_by_name?: string;
@@ -915,6 +928,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
 
   const paymentByUser = new Map((game.payment_details || []).map(p => [p.user_id, p]));
+  const myProofPending = !!user && paymentByUser.get(user.id)?.proof_status === 'pending';
   const hasPaid = (uid?: number) => uid != null && (paymentByUser.get(uid)?.paid_amount || 0) > 0;
   const paidIds = new Set((game.payment_details || []).filter(p => (p.paid_amount || 0) > 0).map(p => p.user_id));
   const iPaid = hasPaid(user?.id);
@@ -1103,8 +1117,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           <div className="flex items-center justify-between gap-2 text-sm font-medium" data-testid="my-status-line">
             <span className={isSelectedPlayer ? 'text-green-700' : 'text-orange-700'}>
               {game.status === 'completed'
-                ? (isSelectedPlayer ? '\u{1F389} You played it.' : 'You nominated but remained in WL')
-                : (isSelectedPlayer ? '\u{1F389} You are playing' : 'You have nominated, WL')}
+                ? (isSelectedPlayer ? '\u{1F389} You played it.' : 'You stayed on the waiting list')
+                : (isSelectedPlayer ? '\u{1F389} You are playing' : `You're on the waiting list (#${game.waiting_list.findIndex(p => p.user_id === user?.id) + 1})`)}
               {myTentative && ' (tentative)'}
             </span>
             <div className="ml-auto flex items-center gap-2">
@@ -1934,10 +1948,10 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     </Button>
                   </>
                 ) : (
-                  <Button className="w-full bg-orange-600 hover:bg-orange-700"
+                  <Button className="w-full bg-orange-600 hover:bg-orange-700" data-testid="mark-paid"
                     onClick={() => setProofGameOpen(true)}
-                    disabled={actionLoading === 'pay'}>
-                    {actionLoading === 'pay' ? 'Recording...' : 'Mark as Paid'}
+                    disabled={actionLoading === 'pay' || myProofPending}>
+                    {actionLoading === 'pay' ? 'Recording...' : myProofPending ? 'Sent: awaiting confirmation' : 'Mark as Paid'}
                   </Button>
                 )}
               </CardContent>
@@ -2222,8 +2236,9 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                             }}
                             className="w-full text-left px-3 py-2 text-sm hover:bg-green-50 flex items-center justify-between"
                           >
-                            <span>{formatPlayerDisplay(u.name, u.phone)}</span>
-                            <Plus size={14} className="text-green-600" />
+                            <span className="min-w-0">{u.name}{u.display_name ? ` (${u.display_name})` : ''}
+                              <span className="ml-2 text-xs text-gray-400">{formatPhone(u.phone)}</span></span>
+                            <Plus size={14} className="text-green-600 shrink-0" />
                           </button>
                         ))}
                       {availableForNomination.filter(u => {
@@ -2253,7 +2268,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                           {player.tentative && game.status !== 'completed' && <TentativeBadge onRemove={player.user_id === user?.id && !gameIsOver && !isReadOnly ? () => setConfirmPlayOpen(true) : undefined} />}
                           {nudgeButton(player)}
                           {player.user_id === user?.id && <Badge className="ml-1 bg-green-100 text-green-700 text-xs">You</Badge>}
-                          {player.user_id === user?.id && game.status === 'completed' && player.payment_confirmed !== 1 && !(game.pay_first_enabled && player.must_prepay) && (
+                          {player.user_id === user?.id && game.status === 'completed' && player.payment_confirmed !== 1 && !(game.pay_first_enabled && player.must_prepay) && !myProofPending && (
                             <Button size="sm" className="ml-1 h-5 px-2 text-[11px] bg-orange-600 hover:bg-orange-700" data-testid="row-pay"
                               onClick={() => (payOnlineAvailable ? payOnline(game.id) : setProofGameOpen(true))}>
                               {payOnlineAvailable ? 'Pay' : 'Mark as paid'}
@@ -2288,6 +2303,14 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                                   if (ppd?.has_proof) api.getPaymentProof(game.id, player.user_id).then(setProofUrl).catch((e: Error) => setError(e.message));
                                 }
                                 : undefined}
+                              onConfirmProof={(isModerator || isAdmin) ? () => {
+                                handleAction('confirm-proof', () => api.markPaidWithComment(game.id, player.user_id, 'Confirmed payment details'));
+                              } : undefined}
+                              onRejectProof={(isModerator || isAdmin || game.is_receiver) ? () => {
+                                if (window.confirm(`Reject ${player.name}'s payment details? They are asked to check and send them again.`)) {
+                                  handleAction('reject-proof', () => api.rejectProof(game.id, player.user_id));
+                                }
+                              } : undefined}
                               onSettle={(isModerator || isAdmin) ? (amt) => {
                                 if (window.confirm(`Returned ${formatMoney(amt, currency)} to this player offline? This marks the excess as settled.`)) {
                                   handleAction('settle', () => api.settleExcess(game.id, player.user_id));

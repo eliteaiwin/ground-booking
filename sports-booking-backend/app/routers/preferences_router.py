@@ -87,11 +87,12 @@ async def game_defaults(db: aiosqlite.Connection) -> dict:
     payee_raw = await get_app_setting(db, "default_payee_user_id", "")
     payee_id = int(payee_raw) if payee_raw.isdigit() else None
     if payee_raw == "":
+        # Older installs picked the Payment Receiver by name; save that choice so it shows (and can be cleared) in Preferences.
         rows = await (await db.execute(
             "SELECT id FROM users WHERE deleted_at IS NULL AND (name LIKE 'Sriram%' OR first_name LIKE 'Sriram%')"
         )).fetchall()
-        if len(rows) == 1:
-            payee_id = rows[0]["id"]
+        payee_id = rows[0]["id"] if len(rows) == 1 else None
+        await set_app_setting(db, "default_payee_user_id", str(payee_id) if payee_id else "none")
     payee = None
     if payee_id:
         row = await (await db.execute("SELECT id, name, phone FROM users WHERE id = ?", (payee_id,))).fetchone()

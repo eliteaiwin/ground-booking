@@ -89,6 +89,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
   const [grounds, setGrounds] = useState<Ground[]>([]);
   const [paymentCollection, setPaymentCollection] = useState('offline');
   const [receiverId, setReceiverId] = useState('0');
+  const [defaultPayee, setDefaultPayee] = useState<{ name: string } | null>(null);
   const [showQuitPenalty, setShowQuitPenalty] = useState(false);
   const [payFirstEnabled, setPayFirstEnabled] = useState(false);
   const [quitPenaltyHours, setQuitPenaltyHours] = useState('0');
@@ -121,6 +122,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
       api.listGrounds().then((g: Ground[]) => setGrounds(g)).catch(() => {}),
       api.getGameDefaults().then((d: { default_payee: { id: number; name: string; phone: string } | null; show_quit_penalty: boolean; default_quit_penalty_hours: number; pay_first_enabled?: boolean }) => {
         setPayFirstEnabled(!!d.pay_first_enabled);
+        setDefaultPayee(d.default_payee);
         const dc = (d as { default_payment_collection?: string }).default_payment_collection;
         if (dc === 'app' || dc === 'offline') setPaymentCollection(dc);
         setShowQuitPenalty(d.show_quit_penalty);
@@ -368,9 +370,9 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                 <div className="space-y-2">
                   <Label htmlFor="maxPlayers">Max Players</Label>
                   <Input id="maxPlayers" type="number" min="2" max={sportDefaults[sportType] || 100} value={maxPlayers} onChange={(e) => {
-                    const val = parseInt(e.target.value) || 0;
+                    const val = parseInt(e.target.value);
                     const cap = sportDefaults[sportType] || 100;
-                    setMaxPlayers(String(Math.min(Math.max(val, 2), cap)));
+                    setMaxPlayers(Number.isNaN(val) ? '' : String(Math.min(Math.max(val, 0), cap)));
                   }} required />
                   {sportDefaults[sportType] && (
                     <p className="text-xs text-gray-400">Maximum for {sportType}: {sportDefaults[sportType]}</p>
@@ -465,6 +467,11 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                 </div>
               )}
               <ReceiverSelect groundName={groundName === '__other__' ? customGround : groundName} value={receiverId} onChange={setReceiverId} autoPick />
+              {receiverId === '0' && (
+                <p className="text-xs text-gray-500" data-testid="default-payee-hint">
+                  {defaultPayee ? `Players pay ${defaultPayee.name}, the default in Moderator Preferences.` : 'No payment receiver: players are not told whom to pay.'}
+                </p>
+              )}
               <div className="border rounded-md overflow-hidden">
                 <button type="button" onClick={() => setShowOptions(v => !v)} data-testid="additional-options"
                   className="w-full flex items-center justify-between px-3 py-2 bg-gray-50 text-sm font-medium text-gray-700">

@@ -3,6 +3,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import List, Optional
 import aiosqlite
+import re
 import json as json_lib
 import os
 import sqlite3
@@ -328,7 +329,8 @@ async def quick_add_user(
         if ground_id not in scope:
             raise HTTPException(status_code=403, detail="Choose one of your grounds")
     existing = await (await db.execute(
-        "SELECT id, name, display_name FROM users WHERE phone = ?", (phone,))).fetchone()
+        "SELECT id, name, display_name FROM users WHERE phone = ? AND COALESCE(NULLIF(country_code, ''), '91') = ?",
+        (phone, cc))).fetchone()
     if existing:
         if ground_id:
             if not await (await db.execute("SELECT 1 FROM ground_members WHERE ground_id = ? AND user_id = ?",
@@ -406,14 +408,16 @@ async def bulk_import_users(
 
     for item in req.users:
         try:
-            phone = validate_phone(item.phone)[1]
+            cc, phone = validate_phone(item.phone)
         except ValueError as e:
             results.append({"phone": item.phone, "status": "skipped", "reason": str(e)})
             skipped += 1
             continue
 
         # Skip duplicates within this batch or already in DB
-        cursor = await db.execute("SELECT id, first_name, last_name FROM users WHERE phone = ?", (phone,))
+        cursor = await db.execute(
+            "SELECT id, first_name, last_name FROM users WHERE phone = ? AND COALESCE(NULLIF(country_code, ''), '91') = ?",
+            (phone, cc))
         existing = await cursor.fetchone()
         if existing:
             if not (existing["first_name"] or "").strip() and item.first_name.strip():
@@ -430,11 +434,11 @@ async def bulk_import_users(
         user_code = await generate_user_code(db)
 
         cursor = await db.execute(
-            """INSERT INTO users (user_code, first_name, last_name, name, phone, email,
+            """INSERT INTO users (user_code, first_name, last_name, name, phone, country_code, email,
                password_hash, notification_preference, sports, locations, sport_positions,
                force_password_change)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (user_code, first, last, full_name, phone, None,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (user_code, first, last, full_name, phone, cc, None,
              password_hash, req.notification_preference, sports_str, locations_str,
              positions_str, 1)
         )
@@ -477,6 +481,8 @@ async def update_user_roles(
     has_ga = bool(await (await db.execute(
         "SELECT 1 FROM ground_admin_assignments WHERE user_id = ?", (target_user_id,))).fetchone())
     req.roles = [r for r in req.roles if r != "ground_admin"] + (["ground_admin"] if has_ga else [])
+    if not req.roles:
+        raise HTTPException(status_code=400, detail="Pick at least one role")
 
     if "admin" not in req.roles:
         cursor = await db.execute(
@@ -566,6 +572,9 @@ async def admin_update_user(
     params: list = []
 
     if req.first_name is not None:
+        req.first_name = req.first_name.strip()
+        if not req.first_name:
+            raise HTTPException(status_code=400, detail="First name can't be empty")
         updates.append("first_name = ?")
         params.append(req.first_name)
     if req.last_name is not None:
@@ -579,7 +588,10 @@ async def admin_update_user(
         updates.append("name = ?")
         params.append((fn + " " + ln).strip())
     if req.email is not None:
-        cursor = await db.execute("SELECT id FROM users WHERE email = ? AND id != ?", (req.email, target_user_id))
+        req.email = req.email.strip()
+        if req.email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", req.email):
+            raise HTTPException(status_code=400, detail="Enter a valid email address")
+        cursor = await db.execute("SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ?", (req.email, target_user_id))
         if await cursor.fetchone():
             raise HTTPException(status_code=400, detail="Email already in use")
         updates.append("email = ?")
