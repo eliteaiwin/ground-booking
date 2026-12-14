@@ -2274,6 +2274,9 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                               {payOnlineAvailable ? 'Pay' : 'Mark as paid'}
                             </Button>
                           )}
+                          {player.user_id === user?.id && myProofPending && player.payment_confirmed !== 1 && (
+                            <Badge variant="outline" className="ml-1 text-[10px] px-1 py-0 text-blue-700 border-blue-300" data-testid="proof-awaiting">Sent: awaiting confirmation</Badge>
+                          )}
                           {game.pay_first_enabled && player.must_prepay && player.payment_confirmed !== 1 && (
                             <Badge variant="outline" className="ml-1 text-[10px] px-1 py-0 text-orange-700 border-orange-300">Pay first</Badge>
                           )}
