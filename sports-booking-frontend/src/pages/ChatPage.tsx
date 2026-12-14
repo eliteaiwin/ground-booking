@@ -73,7 +73,7 @@ function Viewer({ files, index, onIndex, onClose, canDelete, onDelete }: {
       <div className="relative flex-1 overflow-hidden flex items-center justify-center touch-none"
         onWheel={e => f.media_type === 'photo' && setZoom(z => clampZoom(z - e.deltaY * 0.003))}
         onDoubleClick={() => f.media_type === 'photo' && setZoom(z => (z > 1 ? 1 : 2.5))}
-        onPointerDown={e => { if (zoom > 1) { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; } }}
+        onPointerDown={e => { if (zoom > 1 && !(e.target as HTMLElement).closest('button')) { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; } }}
         onPointerMove={e => { const d = drag.current; if (d) setPan({ x: d.px + (e.clientX - d.x) / zoom, y: d.py + (e.clientY - d.y) / zoom }); }}
         onPointerUp={() => { drag.current = null; }}
         onTouchStart={e => { if (e.touches.length === 1 && zoom === 1) swipe.current = e.touches[0].clientX; }}
@@ -129,7 +129,8 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
   const [showSmileys, setShowSmileys] = useState(false);
   const [profileUserId, setProfileUserId] = useState<number | null>(null);
   const [showRange, setShowRange] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const [rangeFrom, setRangeFrom] = useState(today);
   const [rangeTo, setRangeTo] = useState(today);
   const attachRef = useRef<HTMLInputElement>(null);
