@@ -7,13 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { MessageCircle, Send, Image, Video, Upload, Smile, Reply, Trash2, X, ChevronDown, ChevronUp, Paperclip, Maximize2, Minimize2, ArrowLeft } from 'lucide-react';
+import { MessageCircle, Send, Image, Video, Upload, Smile, Reply, Trash2, X, ChevronDown, ChevronUp, Paperclip, Maximize2, Minimize2, ArrowLeft, FileText } from 'lucide-react';
 
-const SMILEYS = ['😀', '😁', '😂', '🤣', '😊', '😍', '😘', '😎', '🤩', '🥳', '😇', '🙂', '😉', '😜', '🤔', '😮', '😢', '😭', '😡', '😴', '🤯', '🥵', '🥶', '😅', '🙏', '👍', '👎', '👏', '🙌', '💪', '🤝', '✌️', '👌', '🔥', '⭐', '❤️', '💯', '🎉', '⚽', '🏏', '🏆', '🥅', '⏰', '✅', '❌'];
+export const SMILEYS = ['😀', '😁', '😂', '🤣', '😊', '😍', '😘', '😎', '🤩', '🥳', '😇', '🙂', '😉', '😜', '🤔', '😮', '😢', '😭', '😡', '😴', '🤯', '🥵', '🥶', '😅', '🙏', '👍', '👎', '👏', '🙌', '💪', '🤝', '✌️', '👌', '🔥', '⭐', '❤️', '💯', '🎉', '⚽', '🏏', '🏆', '🥅', '⏰', '✅', '❌'];
 
-interface Member { id: number; name: string }
+export interface Member { id: number; name: string }
 
-interface MediaBrief { id: number; media_type: string; in_gallery: boolean; file_path: string; user_id: number }
+interface MediaBrief { id: number; media_type: string; in_gallery: boolean; file_path: string; user_id: number; file_name?: string; file_size?: number }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -32,6 +32,16 @@ function MessageText({ text, members, className }: { text: string; members: Memb
 
 function ChatMedia({ media }: { media: MediaBrief }) {
   const src = backendUrl(media.file_path);
+  if (media.media_type === 'doc') {
+    return (
+      <a href={src} target="_blank" rel="noreferrer" data-testid="chat-doc"
+        className="mt-1 flex items-center gap-2 rounded-lg border bg-white px-2.5 py-2 text-sm text-gray-800 hover:bg-gray-50">
+        <FileText size={20} className="text-red-500 shrink-0" />
+        <span className="truncate">{media.file_name || 'Document'}</span>
+        {media.file_size ? <span className="ml-auto text-[10px] text-gray-400 shrink-0">{Math.max(1, Math.round(media.file_size / 1024))} KB</span> : null}
+      </a>
+    );
+  }
   return media.media_type === 'video'
     ? <video src={src} controls className="mt-1 rounded-lg max-h-56 w-full bg-black" data-testid="chat-media" />
     : <a href={src} target="_blank" rel="noreferrer"><img src={src} alt="Shared" className="mt-1 rounded-lg max-h-56 w-auto max-w-full object-contain" data-testid="chat-media" /></a>;
@@ -45,7 +55,7 @@ interface Reaction {
   users: { user_id: number; name: string }[];
 }
 
-interface DiscussionMessage {
+export interface DiscussionMessage {
   id: number;
   game_id: number | null;
   user_id: number;
@@ -727,7 +737,7 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
   return fullscreen ? createPortal(card, document.body) : card;
 }
 
-function MessageBubble({ msg, userId, onReact, onReply, onDelete, onOpenProfile, canModerate, members, gameId, onToggleGallery }: {
+export function MessageBubble({ msg, userId, onReact, onReply, onDelete, onOpenProfile, canModerate, members, gameId, onToggleGallery }: {
   onOpenProfile: (userId: number) => void;
   canModerate: boolean;
   members: Member[];

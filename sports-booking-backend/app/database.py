@@ -1,3 +1,4 @@
+import re
 import aiosqlite
 import os
 import json as _json
@@ -75,6 +76,41 @@ async def _migrate_user_country_codes(db: aiosqlite.Connection):
             await db.execute("UPDATE users SET phone = ?, country_code = ? WHERE id = ?", (national, cc, r["id"]))
         except sqlite3.IntegrityError:
             pass  # a duplicate account already holds this number
+
+
+async def _migrate_group_chat(db: aiosqlite.Connection):
+    """Chats belong to a ground: add ground_id, move old game chats/photos to their ground, allow documents."""
+    for sql in ("ALTER TABLE discussion_messages ADD COLUMN ground_id INTEGER",
+                "ALTER TABLE discussion_media ADD COLUMN ground_id INTEGER"):
+        try:
+            await db.execute(sql)
+        except Exception:
+            pass
+    row = await (await db.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'discussion_media'")).fetchone()
+    if row and ("CHECK(media_type IN ('photo', 'video'))" in row["sql"] or "game_id INTEGER NOT NULL" in row["sql"]):
+        cols = ", ".join(r["name"] for r in await (await db.execute("PRAGMA table_info(discussion_media)")).fetchall())
+        new_sql = re.sub(r'^CREATE TABLE\s+"?discussion_media"?', "CREATE TABLE discussion_media_new",
+                         row["sql"].replace(" CHECK(media_type IN ('photo', 'video'))", "")
+                         .replace("game_id INTEGER NOT NULL", "game_id INTEGER", 1))
+        await db.commit()
+        await db.execute("PRAGMA foreign_keys=OFF")
+        await db.execute("DROP TABLE IF EXISTS discussion_media_new")
+        await db.execute(new_sql)
+        await db.execute(f"INSERT INTO discussion_media_new ({cols}) SELECT {cols} FROM discussion_media")
+        await db.execute("UPDATE discussion_media_new SET game_id = NULL WHERE game_id = 0")
+        await db.execute("DROP TABLE discussion_media")
+        await db.execute("ALTER TABLE discussion_media_new RENAME TO discussion_media")
+        await db.commit()
+        await db.execute("PRAGMA foreign_keys=ON")
+    ground_of_game = """(SELECT gr.id FROM games g JOIN grounds gr
+                          ON g.ground_name = gr.location || ' - ' || gr.name OR g.ground_name = gr.name
+                          WHERE g.id = {t}.game_id ORDER BY gr.id LIMIT 1)"""
+    for t in ("discussion_messages", "discussion_media"):
+        await db.execute(f"UPDATE {t} SET ground_id = {ground_of_game.format(t=t)} WHERE ground_id IS NULL AND game_id")
+    if not await get_app_setting(db, "chat_read_baseline"):
+        top = await (await db.execute("SELECT COALESCE(MAX(id), 0) AS m FROM discussion_messages")).fetchone()
+        await set_app_setting(db, "chat_read_baseline", str(top["m"]))
+    await db.commit()
 
 
 async def init_db():
@@ -290,15 +326,22 @@ async def init_db():
 
         CREATE TABLE IF NOT EXISTS discussion_media (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            game_id INTEGER NOT NULL,
+            game_id INTEGER,
             user_id INTEGER NOT NULL,
-            media_type TEXT NOT NULL CHECK(media_type IN ('photo', 'video')),
+            media_type TEXT NOT NULL,
             file_path TEXT NOT NULL,
             file_name TEXT NOT NULL DEFAULT '',
             caption TEXT NOT NULL DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (game_id) REFERENCES games(id),
             FOREIGN KEY (user_id) REFERENCES users(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS chat_reads (
+            user_id INTEGER NOT NULL,
+            ground_id INTEGER NOT NULL,
+            last_read_id INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, ground_id)
         );
 
         CREATE TABLE IF NOT EXISTS media_comments (
@@ -845,6 +888,7 @@ async def init_db():
 
     await _migrate_user_country_codes(db)
     await db.commit()
+    await _migrate_group_chat(db)
 
     # Migrations for existing databases
     try:

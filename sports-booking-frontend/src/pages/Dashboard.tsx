@@ -10,7 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Bell, Plus, Trophy, CreditCard, Users, SlidersHorizontal, MapPin, Shield, Archive, Search, FileText, Calendar, UserCircle, ChevronDown, UserPlus, ArrowRightLeft, Pencil, LogOut, Info, BarChart3, RefreshCw, CalendarDays, Share2, Wallet, Trash2 } from 'lucide-react';
+import { Bell, Plus, Trophy, CreditCard, Users, SlidersHorizontal, MapPin, Shield, Archive, Search, FileText, Calendar, UserCircle, ChevronDown, UserPlus, ArrowRightLeft, Pencil, LogOut, Info, BarChart3, RefreshCw, CalendarDays, Share2, Wallet, Trash2, MessageCircle } from 'lucide-react';
 import { WhatsNew } from '@/components/WhatsNew';
 import { AboutDialog } from '@/components/AboutDialog';
 import { ShareDialog } from '@/components/InviteDialog';
@@ -175,6 +175,16 @@ export default function Dashboard({ onNavigate }: Props) {
     loadData();
   }, [activeRole]);
 
+  const showChat = !isReadOnly && activeRole !== 'ground_management';
+  const [chatUnread, setChatUnread] = useState(0);
+  useEffect(() => {
+    if (!showChat) return;
+    const load = () => api.getChatUnread().then(r => setChatUnread(r.total)).catch(() => {});
+    load();
+    const t = setInterval(load, 30000);
+    return () => clearInterval(t);
+  }, [showChat]);
+
   const tabsRef = useRef<HTMLDivElement>(null);
   const showNotifications = () => {
     setActiveTab('notifications');
@@ -211,6 +221,7 @@ export default function Dashboard({ onNavigate }: Props) {
   // Tapping a notification opens what it is about: the game's chat for mentions, otherwise the game.
   const openNotification = (n: Notification) => {
     markOneRead(n);
+    if (n.type === 'mention' && !n.game_id) { onNavigate('chat'); return; }
     if (!n.game_id || !n.link) return;
     if (/(Join now!?|Confirm now)$/.test(n.message)) openFromNotification(n);
     else onNavigate(n.link === 'chat' ? 'game-chat' : 'game-detail', n.game_id);
@@ -260,6 +271,15 @@ export default function Dashboard({ onNavigate }: Props) {
             </div>
           </div>
           <div className="flex flex-col items-center shrink-0" data-testid="header-icons">
+            <div className="flex items-center">
+            {showChat && chatUnread > 0 && (
+              <button onClick={() => onNavigate('chat')} className="relative p-1.5 rounded-full hover:opacity-80" aria-label="New chat messages" data-testid="header-chat">
+                <MessageCircle size={22} />
+                <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
+                  {chatUnread > 99 ? '99+' : chatUnread}
+                </span>
+              </button>
+            )}
             <button
               onClick={showNotifications}
               className="relative flex items-center gap-1 p-1.5 rounded-full hover:opacity-80"
@@ -272,6 +292,7 @@ export default function Dashboard({ onNavigate }: Props) {
                 </span>
               )}
             </button>
+            </div>
             <div className="relative">
               <button
                 onClick={() => { setShowUserMenu(!showUserMenu); setShowSwitchUser(false); }}
@@ -603,6 +624,23 @@ export default function Dashboard({ onNavigate }: Props) {
                 <Wallet size={20} className="text-green-600" />
               </div>
               <span className="text-xs font-medium text-gray-700">Receivers</span>
+            </button>
+          )}
+          {showChat && (
+            <button
+              onClick={() => onNavigate('chat')}
+              className="relative flex flex-col items-center gap-1 p-3 bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow"
+              data-testid="menu-chat"
+            >
+              <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                <MessageCircle size={20} className="text-green-600" />
+              </div>
+              <span className="text-xs font-medium text-gray-700">Chat</span>
+              {chatUnread > 0 && (
+                <span className="absolute top-1 right-1 bg-green-600 text-white text-[10px] rounded-full min-w-5 h-5 px-1 flex items-center justify-center" data-testid="menu-chat-count">
+                  {chatUnread > 99 ? '99+' : chatUnread}
+                </span>
+              )}
             </button>
           )}
           {/* Hall of Fame - visible to all */}

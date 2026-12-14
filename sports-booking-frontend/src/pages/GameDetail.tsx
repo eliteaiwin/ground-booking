@@ -17,7 +17,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Trophy, Users, Clock, MapPin, Phone, Star, Share2, MessageCircle, Bell, AlertTriangle, CreditCard, GripVertical, CheckCircle, Archive, Info, Banknote, Pencil, XCircle, Wallet, Trash2, Search, Plus, Copy, X, Check, Undo2, Lightbulb, ChevronDown } from 'lucide-react';
-import Discussion from './Discussion';
 import CompleteGameDialog from './CompleteGameDialog';
 import EditCompletedGameDialog from './EditCompletedGameDialog';
 import { Player, formatPlayerDisplay } from '@/lib/player';
@@ -2688,10 +2687,6 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
             ]}
           />
         )}
-
-        {/* Discussion Section - Always active */}
-        <Discussion gameId={game.id} gameStatus={game.status} openChat={openTab === 'chat'}
-          members={[...game.selected_players, ...game.waiting_list].map(p => ({ id: p.user_id, name: p.display_name || p.name }))} />
 
         {game.status === 'completed' && (insights.auto.length > 0 || insights.notes.length > 0 || isAdmin || isModerator) && (
           <Card className="border-amber-200 bg-amber-50/50" data-testid="goal-insights">

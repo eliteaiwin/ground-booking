@@ -2,6 +2,14 @@
 export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '1.70', date: '2026-12-15', changes: [
+    'Chat is now in the menu, with one group chat per ground: you only see the chats of the grounds you belong to, and the whole history is kept',
+    'A green chat icon with the number of new messages appears at the top when there are unread messages',
+    'Chat has Media and Docs tabs listing every photo, video and document ever shared; open, zoom, swipe between and save them',
+    'Share documents (PDF, Word, Excel, PowerPoint, text) in chat',
+    'Admins can delete any message, or all messages and files in a group between two dates',
+    'Chat and photos no longer appear on each game; old game chats and photos moved into their ground\'s chat',
+  ] },
   { version: '1.69', date: '2026-12-15', changes: [
     'Tapping the notification bell scrolls straight down to your notifications',
     'Player of the Day and Hall of Fame name pickers show each player\'s photo',

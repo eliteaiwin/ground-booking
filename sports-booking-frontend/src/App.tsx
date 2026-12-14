@@ -23,6 +23,7 @@ import GroundManagement from './pages/GroundManagement';
 import HallOfFame from './pages/HallOfFame';
 import PaymentReceivers from './pages/PaymentReceivers';
 import NotificationSettings from './pages/NotificationSettings';
+import ChatPage from './pages/ChatPage';
 import OnboardingProfile from './pages/OnboardingProfile';
 import ForgotPassword from './pages/ForgotPassword';
 import DeleteAccount from './pages/DeleteAccount';
@@ -32,7 +33,7 @@ import { captureInviteFromUrl, takePendingJoinGame } from '@/lib/invite';
 import { GetAppBanner } from '@/components/GetAppBanner';
 import { initPush } from '@/lib/push';
 
-const PAGES = ['dashboard', 'game-detail', 'create-game', 'create-series', 'my-payments', 'admin-summary', 'manage-users', 'profile', 'moderator-preferences', 'moderator-screens', 'admin-screens', 'search-grounds', 'backend-settlement', 'game-search', 'ground-management', 'hall-of-fame', 'notification-settings', 'payment-receivers'] as const;
+const PAGES = ['dashboard', 'game-detail', 'create-game', 'create-series', 'my-payments', 'admin-summary', 'manage-users', 'profile', 'moderator-preferences', 'moderator-screens', 'admin-screens', 'search-grounds', 'backend-settlement', 'game-search', 'ground-management', 'hall-of-fame', 'notification-settings', 'payment-receivers', 'chat'] as const;
 type Page = typeof PAGES[number];
 
 // Each screen has its own address (/game/12, /my-payments), so links and refreshes open the same screen.
@@ -54,6 +55,7 @@ function AppContent() {
   const [selectedGameId, setSelectedGameId] = useState<number | null>(initialRoute.gameId);
   const deepLinked = useRef(initialRoute.page !== 'dashboard');
   const [gameOpenTab, setGameOpenTab] = useState('');
+  const [chatGameId, setChatGameId] = useState<number | null>(null);
   const [forcePasswordChange, setForcePasswordChange] = useState(
     () => localStorage.getItem('force_password_change') === '1'
   );
@@ -221,9 +223,10 @@ function AppContent() {
   }
 
   const navigate = (page: string, gameId?: number) => {
-    if (page === 'game-chat') {
-      setGameOpenTab('chat');
-      page = 'game-detail';
+    if (page === 'game-chat' || page === 'chat') {
+      setChatGameId(page === 'game-chat' ? gameId ?? null : null);
+      setCurrentPage('chat');
+      return;
     }
     setCurrentPage(page as Page);
     if (gameId !== undefined) setSelectedGameId(gameId);
@@ -283,6 +286,8 @@ function AppContent() {
       return <HallOfFame onBack={goHome} />;
     case 'notification-settings':
       return <NotificationSettings onBack={goHome} />;
+    case 'chat':
+      return <ChatPage onBack={goHome} gameId={chatGameId} />;
     default:
       return <Dashboard onNavigate={navigate} />;
   }
