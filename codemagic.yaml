@@ -136,6 +136,7 @@ workflows:
       groups:
         - appstore_credentials
         - android-signing
+        - google_play
       vars:
         PACKAGE_NAME: "com.elitedev.turfbooking"
       node: 22
@@ -190,6 +191,10 @@ workflows:
       - sports-booking-frontend/android/app/build/outputs/bundle/release/*.aab
       - sports-booking-frontend/android/app/build/outputs/apk/release/*.apk
     publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: false
       email:
         recipients:
           - eliteaiwin@gmail.com
