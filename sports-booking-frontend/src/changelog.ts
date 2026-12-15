@@ -7,6 +7,8 @@ export const CHANGELOG: Release[] = [
     'Only people who played, nominated or were on the waiting list in that slot in the last 90 days (or in an upcoming game) can see its chat',
     'Pick the ground, then the slot; each weekday has its own colour, and the slot with voting open or a just-finished game opens first',
     'Share Payment Status is shown only to the game\'s moderators, its payment receiver and admins',
+    'Players no longer see the Payment Details tick box on completed games; only moderators, admins and the payment receiver do',
+    'Completed games show the Player of the Day with photo, votes in that game and career stats (games, goals, POTD wins, rank)',
     'Fixed Google sign-in on Android failing with "You CANNOT use scopes without modifying the main activity"',
   ] },
   { version: '1.70', date: '2026-12-15', changes: [

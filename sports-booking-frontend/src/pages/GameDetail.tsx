@@ -303,6 +303,46 @@ function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProo
 
 const PREF_LABEL = ['', '1st', '2nd', '3rd'];
 
+interface PlayerStats { overall?: { games_played?: number; total_goals?: number; potd_wins?: number; potd_points?: number; rank?: number | null } }
+
+// Completed game: the Player of the Day with photo, votes in this game and career stats.
+function PotdCard({ game, playerId, result, onOpen }: { game: Game; playerId: number; result?: POTDResult; onOpen: () => void }) {
+  const [stats, setStats] = useState<PlayerStats | null>(null);
+  useEffect(() => { api.getPlayerStats(playerId).then(setStats).catch(() => setStats(null)); }, [playerId]);
+  const p = [...game.selected_players, ...game.waiting_list].find(x => x.user_id === playerId);
+  const name = p ? (p.display_name || p.name) : (result?.name || game.player_of_the_day?.name || 'Player');
+  const o = stats?.overall;
+  const stat = (label: string, v?: number | null) => (
+    <div className="text-center"><div className="text-base font-bold text-yellow-800">{v ?? 0}</div><div className="text-[10px] text-yellow-700">{label}</div></div>
+  );
+  return (
+    <Card className="border-yellow-300 bg-gradient-to-br from-yellow-50 to-amber-100" data-testid="potd-card">
+      <CardContent className="p-4">
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={onOpen} aria-label={`Open ${name}'s profile`}>
+            <PlayerAvatar photo={p?.photo} gender={p?.gender} size="lg" alt={name} />
+          </button>
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-semibold text-yellow-700 flex items-center gap-1"><Trophy size={14} /> Player of the Day</div>
+            <div className="text-lg font-bold text-gray-900 truncate">{name}</div>
+            {result && result.points > 0 ? (
+              <div className="text-xs text-gray-600">
+                {result.points} {result.points === 1 ? 'pt' : 'pts'} in this game
+                {result.first_pref > 0 && ` · 1st: ${result.first_pref}`}{result.second_pref > 0 && ` · 2nd: ${result.second_pref}`}{result.third_pref > 0 && ` · 3rd: ${result.third_pref}`}
+              </div>
+            ) : <div className="text-xs text-gray-600">Picked by the moderator</div>}
+          </div>
+        </div>
+        {o && (
+          <div className="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-yellow-200" data-testid="potd-stats">
+            {stat('Games', o.games_played)}{stat('Goals', o.total_goals)}{stat('POTD wins', o.potd_wins)}{stat('Rank', o.rank)}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 // POTD points badge; hover (desktop) or tap (phone) shows how the points add up.
 // Lists every voter with their preference and points.
 function PotdPointsBadge({ result }: { result: POTDResult }) {
@@ -953,6 +993,11 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
   const gameIsOver = !!game.is_past ||
     Date.now() >= new Date(`${game.game_date}T${game.game_time}`).getTime() + (game.duration_minutes || 90) * 60000;
   const removableStage = ['draft', 'voting_open', 'in_progress'].includes(game.status) && !gameIsOver && !isReadOnly;
+  // Payment Details (who paid, Mark as Paid) is for moderators, admins and the payment receiver only.
+  const canPayDetails = isModerator || isAdmin || !!game.is_receiver;
+  const payDetails = showPaymentDetails && canPayDetails;
+  const potdWinnerId = game.potd_player_id ?? game.player_of_the_day?.player_id
+    ?? (potdResults[0] && potdResults[0].points > 0 && !potdVotingOpen ? potdResults[0].player_id : null);
   const canRemove = (p: Player) => isModerator || isAdmin || p.user_id === user?.id || p.nominated_by === user?.id;
   const removePlayer = (p: Player) => {
     if (p.user_id === user?.id) { handleQuitClick(); return; }
@@ -2182,7 +2227,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 <CardTitle className="text-base flex items-center gap-2">
                   <Users size={16} /> {playersTab === 'log' ? 'Game Log' : `Confirmed Players (${game.selected_players.length}/${game.max_players})`}
                 </CardTitle>
-                {game.status === 'completed' && playersTab === 'current' && (
+                {game.status === 'completed' && playersTab === 'current' && canPayDetails && (
                   <label className="flex items-center gap-2 cursor-pointer">
                     <Checkbox checked={showPaymentDetails} onCheckedChange={(v) => setShowPaymentDetails(!!v)} />
                     <span className="text-xs text-gray-600">Payment Details</span>
@@ -2296,7 +2341,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                         <PlayerInfoButton player={player} />
 
                         {/* When Payment Details checkbox is NOT checked: show icons + POTD votes */}
-                        {!showPaymentDetails && (
+                        {!payDetails && (
                           <>
                             <PaymentIcon
                               pd={paymentByUser.get(player.user_id)}
@@ -2338,7 +2383,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                         )}
 
                         {/* When Payment Details checkbox IS checked: show Mark as Paid + Pay columns */}
-                        {showPaymentDetails && player.payment_confirmed !== 1 && (isModerator || isAdmin) && player.user_id !== user?.id && (
+                        {payDetails && player.payment_confirmed !== 1 && (isModerator || isAdmin) && player.user_id !== user?.id && (
                           <>
                             <Button size="sm" variant="outline" className="h-6 px-2 text-xs text-green-600 border-green-300"
                               onClick={() => {
@@ -2352,14 +2397,14 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                             </Button>
                           </>
                         )}
-                        {showPaymentDetails && player.payment_confirmed === 1 && (
+                        {payDetails && player.payment_confirmed === 1 && (
                           <Badge className="bg-green-100 text-green-700 text-xs">Paid</Badge>
                         )}
                         {removableStage && <RemovePlayerButton allowed={canRemove(player)} paid={hasPaid(player.user_id)} onRemove={() => removePlayer(player)} />}
 
 
                         {/* Fallback: non-completed games still show old mark paid button */}
-                        {!showPaymentDetails && (isModerator || isAdmin) && player.payment_confirmed !== 1 && (game.status === 'in_progress') && (
+                        {!payDetails && (isModerator || isAdmin) && player.payment_confirmed !== 1 && (game.status === 'in_progress') && (
                           <Button size="sm" variant="outline" className="h-6 px-2 text-xs text-green-600 border-green-300"
                             onClick={() => handleAction(`mark-paid-${player.user_id}`, () => api.markPaymentMade(game.id, player.user_id))}
                             disabled={actionLoading === `mark-paid-${player.user_id}`}>
@@ -2553,6 +2598,9 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
             </CardContent>
           </Card>
         )}
+
+        {game.status === 'completed' && potdWinnerId && <PotdCard game={game} playerId={potdWinnerId}
+          result={potdResults.find(r => r.player_id === potdWinnerId)} onOpen={() => setProfileUserId(potdWinnerId)} />}
 
         {game.status === 'completed' && potdResults.length > 0 && (
           <Card className="border-yellow-200">
