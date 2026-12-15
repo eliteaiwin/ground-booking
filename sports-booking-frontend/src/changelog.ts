@@ -9,6 +9,7 @@ export const CHANGELOG: Release[] = [
     'Share Payment Status is shown only to the game\'s moderators, its payment receiver and admins',
     'Players no longer see the Payment Details tick box on completed games; only moderators, admins and the payment receiver do',
     'Completed games show the Player of the Day with photo, votes in that game and career stats (games, goals, POTD wins, rank)',
+    'Archived games show an archive icon instead of the word; hover or tap it to see "Archived"',
     'Fixed Google sign-in on Android failing with "You CANNOT use scopes without modifying the main activity"',
   ] },
   { version: '1.70', date: '2026-12-15', changes: [

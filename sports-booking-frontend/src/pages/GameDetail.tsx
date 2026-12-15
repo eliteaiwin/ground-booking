@@ -6,6 +6,7 @@ import { FeeBreakdownTable } from '@/components/CostBreakdown';
 import { computeFeeBreakdown, type FeeBreakdown, type FeeSettings } from '@/lib/fees';
 import { openCashfreeCheckout } from '@/lib/cashfree';
 import { api, type GameInsights } from '../services/api';
+import { ArchivedIcon } from '@/components/ArchivedIcon';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Trophy, Users, Clock, MapPin, Phone, Star, Share2, MessageCircle, Bell, AlertTriangle, CreditCard, GripVertical, CheckCircle, Archive, Info, Banknote, Pencil, XCircle, Wallet, Trash2, Search, Plus, Copy, X, Check, Undo2, Lightbulb, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Trophy, Users, Clock, MapPin, Phone, Star, Share2, MessageCircle, Bell, AlertTriangle, CreditCard, GripVertical, CheckCircle, Info, Banknote, Pencil, XCircle, Wallet, Trash2, Search, Plus, Copy, X, Check, Undo2, Lightbulb, ChevronDown } from 'lucide-react';
 import CompleteGameDialog from './CompleteGameDialog';
 import EditCompletedGameDialog from './EditCompletedGameDialog';
 import { Player, formatPlayerDisplay } from '@/lib/player';
@@ -1146,7 +1147,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 {(!game.is_archived || ['completed', 'cancelled'].includes(game.status)) && (
                   <Badge className={`${statusColor(game.status)} mt-1`}>{statusLabel(game.status)}</Badge>
                 )}
-                {game.is_archived && <Badge className="bg-gray-200 text-gray-700 mt-1"><Archive size={10} className="mr-1" /> Archived</Badge>}
+                {game.is_archived && <ArchivedIcon className="mt-1" />}
                 <a href={game.ground_map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(game.ground_name)}`}
                   target="_blank" rel="noreferrer" data-testid="maps-link" aria-label="Open ground location in Google Maps" title="Open in Google Maps"
                   className="mt-1 inline-flex items-center justify-center w-7 h-7 rounded-md bg-white shadow-sm hover:scale-105 transition-transform">

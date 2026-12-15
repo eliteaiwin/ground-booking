@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, Fragment, type ReactNode } from 'react';
+import { ArchivedIcon } from '@/components/ArchivedIcon';
 import AppLogo from '../components/AppLogo';
 import { SportTile } from '@/components/SportTile';
 import { maskedPhoneText } from '@/lib/player';
@@ -825,9 +826,7 @@ export default function Dashboard({ onNavigate }: Props) {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="font-semibold text-gray-800 truncate">{game.ground_name}</h3>
-                        <Badge className={`${statusColor(game.status, true)} text-xs shrink-0`}>
-                          <Archive size={10} className="mr-1" /> Archived
-                        </Badge>
+                        <ArchivedIcon />
                       </div>
                       {game.title && <p className="text-sm text-gray-600 font-medium truncate">{game.title}</p>}
                       <p className="text-sm text-gray-500">{game.game_date}</p>
