@@ -560,22 +560,25 @@ export const api = {
   // Group chats (one per ground)
   getChatGroups: (gameId?: number) => request(`/api/discussions/groups${gameId ? `?game_id=${gameId}` : ''}`),
   getChatUnread: (): Promise<{ total: number }> => request('/api/discussions/unread'),
-  getGroupMessages: (groundId: number, limit = 100) => request(`/api/discussions/messages?ground_id=${groundId}&limit=${limit}`),
-  getGroupMembers: (groundId: number) => request(`/api/discussions/groups/${groundId}/members`),
-  getGroupFiles: (groundId: number, kind: 'media' | 'doc') => request(`/api/discussions/groups/${groundId}/files?kind=${kind}`),
-  markChatRead: (groundId: number) => request(`/api/discussions/groups/${groundId}/read`, { method: 'POST' }),
-  deleteChatRange: (groundId: number, fromDate: string, toDate: string) =>
-    request(`/api/discussions/groups/${groundId}/delete-range`, { method: 'POST', body: JSON.stringify({ from_date: fromDate, to_date: toDate }) }),
-  postGroupMessage: (groundId: number, message: string, parentId?: number, mentionUserIds: number[] = []) =>
+  getGroupMessages: (groundId: number, slot: string, limit = 100) =>
+    request(`/api/discussions/messages?ground_id=${groundId}&slot=${encodeURIComponent(slot)}&limit=${limit}`),
+  getGroupMembers: (groundId: number, slot: string) => request(`/api/discussions/groups/${groundId}/members?slot=${encodeURIComponent(slot)}`),
+  getGroupFiles: (groundId: number, slot: string, kind: 'media' | 'doc') =>
+    request(`/api/discussions/groups/${groundId}/files?kind=${kind}&slot=${encodeURIComponent(slot)}`),
+  markChatRead: (groundId: number, slot: string) => request(`/api/discussions/groups/${groundId}/read?slot=${encodeURIComponent(slot)}`, { method: 'POST' }),
+  deleteChatRange: (groundId: number, slot: string, fromDate: string, toDate: string) =>
+    request(`/api/discussions/groups/${groundId}/delete-range?slot=${encodeURIComponent(slot)}`, { method: 'POST', body: JSON.stringify({ from_date: fromDate, to_date: toDate }) }),
+  postGroupMessage: (groundId: number, slot: string, message: string, parentId?: number, mentionUserIds: number[] = []) =>
     request('/api/discussions/messages', {
       method: 'POST',
-      body: JSON.stringify({ message, ground_id: groundId, parent_id: parentId ?? null, mention_user_ids: mentionUserIds }),
+      body: JSON.stringify({ message, ground_id: groundId, slot, parent_id: parentId ?? null, mention_user_ids: mentionUserIds }),
     }),
-  postGroupFile: (groundId: number, file: File, message: string, parentId?: number, mentionUserIds: number[] = []) => {
+  postGroupFile: (groundId: number, slot: string, file: File, message: string, parentId?: number, mentionUserIds: number[] = []) => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('message', message);
     formData.append('ground_id', String(groundId));
+    formData.append('slot', slot);
     if (parentId) formData.append('parent_id', String(parentId));
     formData.append('mention_user_ids', mentionUserIds.join(','));
     return fetch(`${API_URL}/api/discussions/messages/with-media`, { method: 'POST', headers: uploadHeaders(), body: formData })

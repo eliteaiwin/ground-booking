@@ -8,14 +8,22 @@ import PlayerProfileDialog from '@/components/PlayerProfileDialog';
 import { MessageBubble, SMILEYS, type DiscussionMessage, type Member } from './Discussion';
 import { ArrowLeft, Send, Smile, Paperclip, X, Reply, FileText, Download, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Trash2, Video, ExternalLink } from 'lucide-react';
 
-interface Group { ground_id: number; name: string; unread: number; last_message: string; last_at: string }
+interface Room {
+  ground_id: number; ground_name: string; slot: string; slot_label: string; weekday: number;
+  unread: number; last_message: string; last_at: string;
+}
 interface ChatFile {
   id: number; media_type: string; file_path: string; file_name: string; file_size: number;
   caption: string; user_id: number; user_name: string; created_at: string;
 }
 type Tab = 'chat' | 'media' | 'docs';
 
-const GROUP_KEY = 'chat_group';
+const DAY_COLORS = [
+  'bg-red-100 text-red-800 border-red-300', 'bg-orange-100 text-orange-800 border-orange-300',
+  'bg-amber-100 text-amber-800 border-amber-300', 'bg-green-100 text-green-800 border-green-300',
+  'bg-teal-100 text-teal-800 border-teal-300', 'bg-blue-100 text-blue-800 border-blue-300',
+  'bg-purple-100 text-purple-800 border-purple-300',
+];
 const DOC_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.odt,.ods,.zip';
 
 const fileSize = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -112,8 +120,9 @@ function Viewer({ files, index, onIndex, onClose, canDelete, onDelete }: {
 
 export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameId?: number | null }) {
   const { user, isAdmin, isModerator } = useAuth();
-  const [groups, setGroups] = useState<Group[] | null>(null);
+  const [rooms, setRooms] = useState<Room[] | null>(null);
   const [groundId, setGroundId] = useState<number | null>(null);
+  const [slot, setSlot] = useState<string | null>(null);
   const [adminServer, setAdminServer] = useState(false);
   const [tab, setTab] = useState<Tab>('chat');
   const [messages, setMessages] = useState<DiscussionMessage[]>([]);
@@ -140,49 +149,69 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
   const canModerate = isAdmin || isModerator;
   const canAdmin = isAdmin && adminServer;
 
+  const roomRef = useRef<{ gid: number; slot: string } | null>(null);
+  roomRef.current = groundId && slot ? { gid: groundId, slot } : null;
+  const sameRoom = (r: { gid: number; slot: string }) => roomRef.current?.gid === r.gid && roomRef.current?.slot === r.slot;
+
   useEffect(() => {
-    api.getChatGroups(gameId ?? undefined).then((r: { groups: Group[]; selected: number | null; is_admin: boolean }) => {
-      setGroups(r.groups);
+    api.getChatGroups(gameId ?? undefined).then((r: { rooms: Room[]; default: { ground_id: number; slot: string } | null; is_admin: boolean }) => {
+      setRooms(r.rooms);
       setAdminServer(r.is_admin);
-      const saved = Number(localStorage.getItem(GROUP_KEY));
-      const pick = [r.selected, saved].find(id => id && r.groups.some(g => g.ground_id === id)) ?? r.groups[0]?.ground_id ?? null;
-      setGroundId(pick);
-    }).catch(e => { setGroups([]); setError(e instanceof Error ? e.message : 'Could not load chats'); });
+      setGroundId(r.default?.ground_id ?? null);
+      setSlot(r.default?.slot ?? null);
+    }).catch(e => { setRooms([]); setError(e instanceof Error ? e.message : 'Could not load chats'); });
   }, [gameId]);
 
-  const loadMessages = async (gid: number, lim = limit) => {
+  const loadMessages = async (lim = limit) => {
+    const r = roomRef.current;
+    if (!r) return;
     try {
-      const msgs: DiscussionMessage[] = await api.getGroupMessages(gid, lim);
+      const msgs: DiscussionMessage[] = await api.getGroupMessages(r.gid, r.slot, lim);
+      if (!sameRoom(r)) return;
       setMessages(msgs);
       const top = msgs[0]?.id || 0;
       if (top !== lastTop.current) {
         lastTop.current = top;
-        api.markChatRead(gid).catch(() => {});
-        setGroups(gs => gs && gs.map(g => (g.ground_id === gid ? { ...g, unread: 0 } : g)));
+        api.markChatRead(r.gid, r.slot).catch(() => {});
+        setRooms(rs => rs && rs.map(x => (x.ground_id === r.gid && x.slot === r.slot ? { ...x, unread: 0 } : x)));
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load messages');
     }
   };
-  const loadFiles = (gid: number, t: Tab) => {
-    if (t === 'chat') return;
-    api.getGroupFiles(gid, t === 'docs' ? 'doc' : 'media').then(setFiles).catch(() => setFiles([]));
+  const loadFiles = (t: Tab) => {
+    const r = roomRef.current;
+    if (!r || t === 'chat') return;
+    api.getGroupFiles(r.gid, r.slot, t === 'docs' ? 'doc' : 'media')
+      .then(f => { if (sameRoom(r)) setFiles(f); }).catch(() => setFiles([]));
   };
 
   useEffect(() => {
-    if (!groundId) return;
-    localStorage.setItem(GROUP_KEY, String(groundId));
+    if (!groundId || !slot) return;
     lastTop.current = 0;
     setMessages([]);
+    setFiles([]);
     setLimit(100);
-    loadMessages(groundId, 100);
-    api.getGroupMembers(groundId).then(setMembers).catch(() => setMembers([]));
-    const t = setInterval(() => loadMessages(groundId), 10000);
+    loadMessages(100);
+    api.getGroupMembers(groundId, slot).then(setMembers).catch(() => setMembers([]));
+    const t = setInterval(() => loadMessages(), 10000);
     return () => clearInterval(t);
-  }, [groundId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [groundId, slot]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (groundId) loadFiles(groundId, tab); }, [groundId, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadFiles(tab); }, [groundId, slot, tab]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (tab === 'chat') endRef.current?.scrollIntoView({ block: 'end' }); }, [messages[0]?.id, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const grounds = (rooms || []).reduce<{ id: number; name: string; unread: number }[]>((acc, r) => {
+    const g = acc.find(x => x.id === r.ground_id);
+    if (g) g.unread += r.unread; else acc.push({ id: r.ground_id, name: r.ground_name, unread: r.unread });
+    return acc;
+  }, []);
+  const groundSlots = (rooms || []).filter(r => r.ground_id === groundId);
+  const currentRoom = groundSlots.find(r => r.slot === slot);
+  const pickGround = (gid: number) => {
+    setGroundId(gid);
+    setSlot((rooms || []).find(r => r.ground_id === gid)?.slot ?? null);
+  };
 
   const mentionQuery = /(?:^|\s)@([^\s@]*)$/.exec(newMessage)?.[1];
   const mentionOptions = mentionQuery === undefined ? [] : members
@@ -194,20 +223,20 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
   };
 
   const send = async () => {
-    if (!groundId || sending) return;
+    if (!groundId || !slot || sending) return;
     const text = newMessage.trim();
     if (!text && !attachFile) return;
     const ids = members.filter(m => text.includes(`@${m.name}`)).map(m => m.id);
     setSending(true);
     setError('');
     try {
-      if (attachFile) await api.postGroupFile(groundId, attachFile, text, replyTo?.id, ids);
-      else await api.postGroupMessage(groundId, text, replyTo?.id, ids);
+      if (attachFile) await api.postGroupFile(groundId, slot, attachFile, text, replyTo?.id, ids);
+      else await api.postGroupMessage(groundId, slot, text, replyTo?.id, ids);
       setNewMessage('');
       setAttachFile(null);
       if (attachRef.current) attachRef.current.value = '';
       setReplyTo(null);
-      await loadMessages(groundId);
+      await loadMessages();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send');
     } finally {
@@ -217,29 +246,29 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
 
   const react = async (tt: string, ti: number, emoji: string) => {
     await api.toggleReaction(tt, ti, emoji).catch(() => {});
-    if (groundId) loadMessages(groundId);
+    loadMessages();
   };
   const deleteMessage = async (id: number) => {
     if (!window.confirm('Delete this message for everyone?')) return;
     await api.deleteDiscussionMessage(id).catch(e => setError(e.message));
-    if (groundId) { loadMessages(groundId); loadFiles(groundId, tab); }
+    { loadMessages(); loadFiles(tab); }
   };
   const deleteFile = async (f: ChatFile) => {
     if (!window.confirm(`Delete this ${f.media_type === 'doc' ? 'document' : f.media_type} for everyone?`)) return;
     await api.deleteMedia(f.id).catch(e => setError(e.message));
     setViewer(null);
-    if (groundId) { loadMessages(groundId); loadFiles(groundId, tab); }
+    { loadMessages(); loadFiles(tab); }
   };
   const deleteRange = async () => {
-    if (!groundId) return;
-    const name = groups?.find(g => g.ground_id === groundId)?.name;
+    if (!groundId || !slot) return;
+    const name = `${currentRoom?.ground_name} · ${currentRoom?.slot_label}`;
     if (!window.confirm(`Permanently delete every message, photo and document in ${name} from ${rangeFrom} to ${rangeTo}?`)) return;
     try {
-      const r = await api.deleteChatRange(groundId, rangeFrom, rangeTo);
+      const r = await api.deleteChatRange(groundId, slot, rangeFrom, rangeTo);
       window.alert(`Deleted ${r.deleted_messages} messages and ${r.deleted_media} files.`);
       setShowRange(false);
-      loadMessages(groundId);
-      loadFiles(groundId, tab);
+      loadMessages();
+      loadFiles(tab);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Delete failed');
     }
@@ -247,7 +276,6 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
 
   const canDeleteFile = (f: ChatFile) => f.user_id === user?.id || canModerate;
   const visual = files.filter(f => f.media_type !== 'doc');
-  const current = groups?.find(g => g.ground_id === groundId);
 
   return (
     <div className="h-[100dvh] flex flex-col bg-gray-50" data-testid="chat-page">
@@ -256,12 +284,18 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
           <button type="button" onClick={onBack} className="p-1.5 rounded hover:bg-gray-100" aria-label="Back"><ArrowLeft size={20} /></button>
           <div className="flex-1 min-w-0">
             <h1 className="font-bold text-gray-900 leading-tight">Chat</h1>
-            {groups && groups.length > 1 ? (
-              <select value={groundId ?? ''} onChange={e => setGroundId(Number(e.target.value))} data-testid="chat-group"
-                className="text-sm text-sky-700 bg-transparent max-w-full truncate -ml-1">
-                {groups.map(g => <option key={g.ground_id} value={g.ground_id}>{g.name}{g.unread ? ` (${g.unread} new)` : ''}</option>)}
+            {grounds.length > 1 ? (
+              <select value={groundId ?? ''} onChange={e => pickGround(Number(e.target.value))} data-testid="chat-group"
+                className="block text-sm text-sky-700 bg-transparent max-w-full truncate -ml-1">
+                {grounds.map(g => <option key={g.id} value={g.id}>{g.name}{g.unread ? ` (${g.unread} new)` : ''}</option>)}
               </select>
-            ) : current && <p className="text-sm text-sky-700 truncate" data-testid="chat-group-name">{current.name}</p>}
+            ) : grounds[0] && <p className="text-sm text-sky-700 truncate" data-testid="chat-group-name">{grounds[0].name}</p>}
+            {groundSlots.length > 0 && (
+              <select value={slot ?? ''} onChange={e => setSlot(e.target.value)} data-testid="chat-slot"
+                className={`mt-0.5 block text-sm font-semibold rounded-md border px-2 py-0.5 max-w-full ${DAY_COLORS[currentRoom?.weekday ?? 0]}`}>
+                {groundSlots.map(r => <option key={r.slot} value={r.slot}>{r.slot_label}{r.unread ? ` (${r.unread} new)` : ''}</option>)}
+              </select>
+            )}
           </div>
           {canAdmin && groundId && (
             <button type="button" onClick={() => setShowRange(s => !s)} className="p-1.5 rounded hover:bg-red-50 text-red-600" aria-label="Delete chats by date" data-testid="chat-delete-range">
@@ -288,16 +322,16 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
       </header>
 
       {error && <p className="px-3 py-1 text-xs text-red-600 bg-red-50">{error}</p>}
-      {groups && groups.length === 0 && (
-        <p className="p-6 text-center text-sm text-gray-500">You'll see a group chat here once you join a ground or play a game.</p>
+      {rooms && rooms.length === 0 && (
+        <p className="p-6 text-center text-sm text-gray-500">You'll see a chat here for each game slot you play in (e.g. Wed 8:00 – 9:30 PM).</p>
       )}
 
-      {tab === 'chat' && groundId && (
+      {tab === 'chat' && groundId && slot && (
         <>
           <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2" data-testid="chat-messages">
             {messages.length >= limit && (
               <button type="button" className="w-full text-xs text-blue-600 py-1" data-testid="chat-load-earlier"
-                onClick={() => { const l = limit + 100; setLimit(l); loadMessages(groundId, l); }}>Load earlier messages</button>
+                onClick={() => { const l = limit + 100; setLimit(l); loadMessages(l); }}>Load earlier messages</button>
             )}
             {messages.length === 0 ? (
               <p className="text-center text-gray-400 text-sm py-10">No messages yet. Say hello!</p>

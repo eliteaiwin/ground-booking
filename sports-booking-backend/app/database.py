@@ -81,7 +81,9 @@ async def _migrate_user_country_codes(db: aiosqlite.Connection):
 async def _migrate_group_chat(db: aiosqlite.Connection):
     """Chats belong to a ground: add ground_id, move old game chats/photos to their ground, allow documents."""
     for sql in ("ALTER TABLE discussion_messages ADD COLUMN ground_id INTEGER",
-                "ALTER TABLE discussion_media ADD COLUMN ground_id INTEGER"):
+                "ALTER TABLE discussion_media ADD COLUMN ground_id INTEGER",
+                "ALTER TABLE discussion_messages ADD COLUMN chat_slot TEXT",
+                "ALTER TABLE discussion_media ADD COLUMN chat_slot TEXT"):
         try:
             await db.execute(sql)
         except Exception:
@@ -107,6 +109,9 @@ async def _migrate_group_chat(db: aiosqlite.Connection):
                           WHERE g.id = {t}.game_id ORDER BY gr.id LIMIT 1)"""
     for t in ("discussion_messages", "discussion_media"):
         await db.execute(f"UPDATE {t} SET ground_id = {ground_of_game.format(t=t)} WHERE ground_id IS NULL AND game_id")
+        await db.execute(f"""UPDATE {t} SET chat_slot = (SELECT strftime('%w', g.game_date) || '|' || substr(g.game_time, 1, 5)
+                                  || '|' || g.duration_minutes FROM games g WHERE g.id = {t}.game_id)
+                            WHERE chat_slot IS NULL AND game_id""")
     if not await get_app_setting(db, "chat_read_baseline"):
         top = await (await db.execute("SELECT COALESCE(MAX(id), 0) AS m FROM discussion_messages")).fetchone()
         await set_app_setting(db, "chat_read_baseline", str(top["m"]))
@@ -342,6 +347,14 @@ async def init_db():
             ground_id INTEGER NOT NULL,
             last_read_id INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (user_id, ground_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS chat_slot_reads (
+            user_id INTEGER NOT NULL,
+            ground_id INTEGER NOT NULL,
+            slot TEXT NOT NULL,
+            last_read_id INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, ground_id, slot)
         );
 
         CREATE TABLE IF NOT EXISTS media_comments (

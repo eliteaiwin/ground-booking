@@ -10,7 +10,8 @@ from zoneinfo import ZoneInfo
 
 from ..database import get_db, get_app_setting
 from ..auth import get_current_user_id
-from .games_router import can_moderate_game, create_notification, APP_TIMEZONE
+from .games_router import can_moderate_game, create_notification, APP_TIMEZONE, _local_now
+from ..pitches import user_group_ids
 from .users_router import is_super_admin
 
 router = APIRouter(prefix="/api/discussions", tags=["discussions"])
@@ -24,6 +25,7 @@ class PostMessageRequest(BaseModel):
     message: str
     game_id: Optional[int] = None
     ground_id: Optional[int] = None
+    slot: Optional[str] = None
     parent_id: Optional[int] = None
     mention_user_ids: Optional[List[int]] = None
 
@@ -51,46 +53,133 @@ def _ground_label(g) -> str:
     return f"{g['location']} - {g['name']}" if g["location"] else g["name"]
 
 
-async def _chat_ground_ids(db: aiosqlite.Connection, user_id: int) -> set:
-    """Grounds whose group chat the user may read: admins see all; others the grounds they belong to,
-    manage, moderate, or have played or organised games at (minus grounds that blocked them)."""
-    if await _is_admin(db, user_id):
-        return {r["id"] for r in await (await db.execute("SELECT id FROM grounds")).fetchall()}
-    rows = await (await db.execute(
-        """SELECT ground_id AS id FROM ground_members WHERE user_id = ?
-           UNION SELECT ground_id FROM ground_admin_assignments WHERE user_id = ?
-           UNION SELECT ground_id FROM ground_management_assignments WHERE user_id = ?
-           UNION SELECT gr.id FROM grounds gr JOIN moderator_locations ml ON ml.user_id = ? AND ml.location = gr.location
-                 AND (ml.ground_name = '' OR ml.ground_name = gr.name OR ml.ground_name = gr.location || ' - ' || gr.name)
-           UNION SELECT gr.id FROM grounds gr JOIN games g ON g.ground_name = gr.location || ' - ' || gr.name OR g.ground_name = gr.name
-                 WHERE g.created_by = ? OR g.id IN (SELECT game_id FROM game_players WHERE user_id = ?)""",
-        (user_id,) * 6
-    )).fetchall()
-    blocked = {r["ground_id"] for r in await (await db.execute(
+SLOT_SQL = "strftime('%w', {g}.game_date) || '|' || substr({g}.game_time, 1, 5) || '|' || {g}.duration_minutes"
+GROUND_JOIN = "{g}.ground_name = gr.location || ' - ' || gr.name OR {g}.ground_name = gr.name"
+DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+SLOT_MEMBER_DAYS = 90
+
+
+def _clock(minutes: int):
+    h, m = (minutes // 60) % 24, minutes % 60
+    return f"{h % 12 or 12}:{m:02d}", "AM" if h < 12 else "PM"
+
+
+def slot_label(slot: str) -> str:
+    """'3|20:00|90' -> 'Wed 8:00 – 9:30 PM'."""
+    try:
+        wd, t, dur = slot.split("|")
+        start = int(t[:2]) * 60 + int(t[3:5])
+        s, sp = _clock(start)
+        e, ep = _clock(start + int(dur))
+        return f"{DAYS[int(wd)]} {s}{'' if sp == ep else ' ' + sp} – {e} {ep}"
+    except (ValueError, IndexError):
+        return slot
+
+
+async def _chat_rooms(db: aiosqlite.Connection, user_id: int) -> dict:
+    """Slot chats the user may read, keyed (ground_id, slot). A slot is a ground's weekly game time
+    (weekday + start + duration). Members: players/nominees/wait-list of that slot's games in the last
+    SLOT_MEMBER_DAYS days or upcoming, and its moderators. Super Admins see all; Ground Admins all of their grounds."""
+    admin = await _is_admin(db, user_id)
+    ground_admin = {r["ground_id"] for r in await (await db.execute(
+        "SELECT ground_id FROM ground_admin_assignments WHERE user_id = ?", (user_id,))).fetchall()}
+    blocked = set() if admin else {r["ground_id"] for r in await (await db.execute(
         "SELECT ground_id FROM blocked_ground_users WHERE user_id = ?", (user_id,))).fetchall()}
-    return {r["id"] for r in rows} - blocked
+    my_groups = await user_group_ids(db, user_id)
+    cutoff = (_local_now() - timedelta(days=SLOT_MEMBER_DAYS)).strftime("%Y-%m-%d")
+    rows = await (await db.execute(
+        f"""SELECT g.id, g.game_date, g.status, g.created_by, g.moderator_group_id, gr.id AS gid, gr.name AS gname,
+                   gr.location AS location, {SLOT_SQL.format(g='g')} AS slot,
+                   EXISTS(SELECT 1 FROM game_players gp WHERE gp.game_id = g.id AND gp.user_id = ?) AS played
+            FROM games g JOIN grounds gr ON {GROUND_JOIN.format(g='g')}""", (user_id,))).fetchall()
+    rooms: dict = {}
+    for r in rows:
+        if r["gid"] in blocked or not r["slot"]:
+            continue
+        member = admin or r["gid"] in ground_admin or (r["game_date"] >= cutoff and (
+            r["played"] or r["created_by"] == user_id or (r["moderator_group_id"] in my_groups)))
+        room = rooms.setdefault((r["gid"], r["slot"]), {
+            "ground_id": r["gid"], "ground_name": _ground_label({"name": r["gname"], "location": r["location"]}),
+            "slot": r["slot"], "slot_label": slot_label(r["slot"]), "weekday": int(r["slot"].split("|")[0]),
+            "member": False, "games": []})
+        room["member"] = room["member"] or bool(member)
+        room["games"].append((r["game_date"], r["status"]))
+    return {k: v for k, v in rooms.items() if v["member"]}
 
 
-async def _require_chat_member(db: aiosqlite.Connection, user_id: int, ground_id: int):
-    if ground_id not in await _chat_ground_ids(db, user_id):
+async def _chat_ground_ids(db: aiosqlite.Connection, user_id: int) -> set:
+    return {gid for gid, _ in await _chat_rooms(db, user_id)}
+
+
+async def _room_slots(db: aiosqlite.Connection, user_id: int, ground_id: int, slot: Optional[str]) -> List[str]:
+    """Slots of ground_id the request covers: the given slot, or (older apps without slots) all the user's slots there."""
+    rooms = await _chat_rooms(db, user_id)
+    if slot is not None:
+        if (ground_id, slot) not in rooms:
+            raise HTTPException(status_code=403, detail="You are not in this game slot's chat")
+        return [slot]
+    mine = sorted((r for (g, _), r in rooms.items() if g == ground_id), key=_room_rank)
+    if not mine:
         raise HTTPException(status_code=403, detail="You are not in this group's chat")
+    return [r["slot"] for r in mine]
 
 
-async def _ground_of_game(db: aiosqlite.Connection, game_id: Optional[int]) -> Optional[int]:
+def _room_rank(room: dict):
+    """Default chat order: voting open / game on (soonest first), then a game completed in the last 2 days,
+    then unread, then latest message."""
+    today = _local_now().strftime("%Y-%m-%d")
+    recent = (_local_now() - timedelta(days=2)).strftime("%Y-%m-%d")
+    live = [d for d, st in room["games"] if st in ("voting_open", "in_progress") and d >= today]
+    done = [d for d, st in room["games"] if st == "completed" and recent <= d <= today]
+    if live:
+        return (0, min(live), "")
+    if done:
+        return (1, "", _invert(max(done)))
+    if room.get("unread"):
+        return (2, "", _invert(room.get("last_at") or ""))
+    return (3, "", _invert(room.get("last_at") or ""))
+
+
+def _invert(s: str) -> str:
+    return "".join(chr(0x10FFFF - ord(c)) for c in s)
+
+
+def _in_slots(slots: List[str], col: str = "dm.chat_slot") -> str:
+    return f"{col} IN ({','.join('?' * len(slots))})"
+
+
+async def _room_of_game(db: aiosqlite.Connection, game_id: Optional[int]):
     if not game_id:
         return None
     r = await (await db.execute(
-        """SELECT gr.id FROM games g JOIN grounds gr ON g.ground_name = gr.location || ' - ' || gr.name OR g.ground_name = gr.name
-           WHERE g.id = ? ORDER BY gr.id LIMIT 1""", (game_id,))).fetchone()
-    return r["id"] if r else None
+        f"""SELECT gr.id AS gid, {SLOT_SQL.format(g='g')} AS slot FROM games g JOIN grounds gr ON {GROUND_JOIN.format(g='g')}
+            WHERE g.id = ? ORDER BY gr.id LIMIT 1""", (game_id,))).fetchone()
+    return (r["gid"], r["slot"]) if r else None
 
 
-async def _last_read(db: aiosqlite.Connection, user_id: int, ground_id: int) -> int:
-    r = await (await db.execute("SELECT last_read_id FROM chat_reads WHERE user_id = ? AND ground_id = ?",
-                                (user_id, ground_id))).fetchone()
+async def _ground_of_game(db: aiosqlite.Connection, game_id: Optional[int]) -> Optional[int]:
+    room = await _room_of_game(db, game_id)
+    return room[0] if room else None
+
+
+async def _last_read(db: aiosqlite.Connection, user_id: int, ground_id: int, slot: str) -> int:
+    r = await (await db.execute("SELECT last_read_id FROM chat_slot_reads WHERE user_id = ? AND ground_id = ? AND slot = ?",
+                                (user_id, ground_id, slot))).fetchone()
     if r:
         return r["last_read_id"]
     return int(await get_app_setting(db, "chat_read_baseline", "0") or 0)
+
+
+async def _set_read(db: aiosqlite.Connection, user_id: int, ground_id: int, slot: str, msg_id: int):
+    await db.execute("INSERT INTO chat_slot_reads (user_id, ground_id, slot, last_read_id) VALUES (?, ?, ?, ?) "
+                     "ON CONFLICT(user_id, ground_id, slot) DO UPDATE SET last_read_id = MAX(last_read_id, excluded.last_read_id)",
+                     (user_id, ground_id, slot, msg_id))
+
+
+async def _unread(db: aiosqlite.Connection, user_id: int, ground_id: int, slot: str) -> int:
+    return (await (await db.execute(
+        "SELECT COUNT(*) AS c FROM discussion_messages WHERE ground_id = ? AND chat_slot = ? AND id > ? AND user_id != ?",
+        (ground_id, slot, await _last_read(db, user_id, ground_id, slot), user_id))).fetchone())["c"]
 
 
 def _local_day_to_utc(day: str, add_days: int = 0) -> str:
@@ -200,7 +289,7 @@ def _media_url(m) -> str:
 
 
 async def _notify_mentions(db: aiosqlite.Connection, sender_id: int, game_id: Optional[int], text: str, ids: Optional[List[int]],
-                           msg_id: Optional[int] = None, ground_id: Optional[int] = None):
+                           msg_id: Optional[int] = None, ground_id: Optional[int] = None, slot: Optional[str] = None):
     targets = {i for i in (ids or []) if i != sender_id}
     if not targets:
         return
@@ -210,21 +299,16 @@ async def _notify_mentions(db: aiosqlite.Connection, sender_id: int, game_id: Op
         g = await (await db.execute("SELECT title, ground_name, game_date FROM games WHERE id = ?", (game_id,))).fetchone()
         if g:
             where = f"{(g['title'] or '').strip() or g['ground_name'] or 'the game'} chat"
-    if ground_id:
+    if ground_id and slot:
         gr = await (await db.execute("SELECT name, location FROM grounds WHERE id = ?", (ground_id,))).fetchone()
         if gr:
-            where = f"{_ground_label(gr)} chat"
-    allowed = await _chat_ground_ids_for_many(db, targets, ground_id) if ground_id else targets
-    targets = targets & allowed
+            where = f"{_ground_label(gr)} · {slot_label(slot)} chat"
+        targets = {u for u in targets if (ground_id, slot) in await _chat_rooms(db, u)}
     snippet = text if len(text) <= 80 else text[:77] + "..."
     for uid in targets:
         if await (await db.execute("SELECT 1 FROM users WHERE id = ?", (uid,))).fetchone():
             await create_notification(db, uid, game_id, "mention",
                                       f"{sender['name'] if sender else 'Someone'} mentioned you in {where}: \"{snippet}\"", ref_id=msg_id)
-
-
-async def _chat_ground_ids_for_many(db: aiosqlite.Connection, user_ids: set, ground_id: int) -> set:
-    return {u for u in user_ids if ground_id in await _chat_ground_ids(db, u)}
 
 
 class MediaCommentRequest(BaseModel):
@@ -262,6 +346,7 @@ async def _get_reactions(db: aiosqlite.Connection, target_type: str, target_id: 
 async def list_messages(
     game_id: Optional[int] = None,
     ground_id: Optional[int] = None,
+    slot: Optional[str] = None,
     limit: int = 50,
     offset: int = 0,
     user_id: int = Depends(get_current_user_id),
@@ -269,13 +354,13 @@ async def list_messages(
 ):
     """List discussion messages: a ground's group chat (ground_id), one game (game_id), or the general discussion."""
     if ground_id is not None:
-        await _require_chat_member(db, user_id, ground_id)
+        slots = await _room_slots(db, user_id, ground_id, slot)
         cursor = await db.execute(
-            """SELECT dm.*, u.name as user_name, u.phone as user_phone, u.profile_pic as user_photo
+            f"""SELECT dm.*, u.name as user_name, u.phone as user_phone, u.profile_pic as user_photo
                FROM discussion_messages dm JOIN users u ON dm.user_id = u.id
-               WHERE dm.ground_id = ? AND dm.parent_id IS NULL
+               WHERE dm.ground_id = ? AND {_in_slots(slots)} AND dm.parent_id IS NULL
                ORDER BY dm.id DESC LIMIT ? OFFSET ?""",
-            (ground_id, min(limit, 200), offset)
+            (ground_id, *slots, min(limit, 200), offset)
         )
     elif game_id is not None:
         cursor = await db.execute(
@@ -346,21 +431,28 @@ async def post_message(
     """Post a discussion message. game_id=null for general discussion, or set to a game id for game-specific."""
     if not req.message.strip():
         raise HTTPException(status_code=400, detail="Message cannot be empty")
+    room = None
     if req.ground_id is not None:
-        await _require_chat_member(db, user_id, req.ground_id)
+        if req.parent_id:
+            p = await (await db.execute("SELECT chat_slot FROM discussion_messages WHERE id = ? AND ground_id = ?",
+                                        (req.parent_id, req.ground_id))).fetchone()
+            slot = req.slot or (p["chat_slot"] if p else None)
+        else:
+            slot = req.slot
+        room = (req.ground_id, (await _room_slots(db, user_id, req.ground_id, slot))[0])
+    else:
+        room = await _room_of_game(db, req.game_id)
 
     cursor = await db.execute(
-        "INSERT INTO discussion_messages (game_id, user_id, message, parent_id, ground_id) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO discussion_messages (game_id, user_id, message, parent_id, ground_id, chat_slot) VALUES (?, ?, ?, ?, ?, ?)",
         (None if req.ground_id else req.game_id, user_id, req.message.strip(), req.parent_id,
-         req.ground_id or await _ground_of_game(db, req.game_id))
+         room[0] if room else None, room[1] if room else None)
     )
     msg_id = cursor.lastrowid
     if req.ground_id:
-        await db.execute("INSERT INTO chat_reads (user_id, ground_id, last_read_id) VALUES (?, ?, ?) "
-                         "ON CONFLICT(user_id, ground_id) DO UPDATE SET last_read_id = excluded.last_read_id",
-                         (user_id, req.ground_id, msg_id))
+        await _set_read(db, user_id, room[0], room[1], msg_id)
     await _notify_mentions(db, user_id, None if req.ground_id else req.game_id, req.message.strip(), req.mention_user_ids, msg_id,
-                           ground_id=req.ground_id)
+                           ground_id=req.ground_id, slot=room[1] if req.ground_id else None)
     await db.commit()
 
     # Fetch the created message
@@ -387,6 +479,7 @@ async def post_message_with_media(
     message: str = Form(""),
     game_id: Optional[int] = Form(None),
     ground_id: Optional[int] = Form(None),
+    slot: Optional[str] = Form(None),
     parent_id: Optional[int] = Form(None),
     add_to_gallery: bool = Form(False),
     mention_user_ids: str = Form(""),
@@ -405,30 +498,32 @@ async def post_message_with_media(
     else:
         raise HTTPException(status_code=400, detail="Attach a photo, video or document (PDF, Word, Excel, PowerPoint, text)")
     if ground_id is not None:
-        await _require_chat_member(db, user_id, ground_id)
+        room = (ground_id, (await _room_slots(db, user_id, ground_id, slot or None))[0])
         game_id = None
+    else:
+        room = await _room_of_game(db, game_id)
     if add_to_gallery and game_id is None:
         add_to_gallery = False
-    gid = ground_id or await _ground_of_game(db, game_id)
+    gid, chat_slot = room if room else (None, None)
     unique_name, size = await _save_upload(file, media_type)
     cursor = await db.execute(
-        """INSERT INTO discussion_media (game_id, user_id, media_type, file_path, file_name, caption, in_gallery, file_size, ground_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        """INSERT INTO discussion_media (game_id, user_id, media_type, file_path, file_name, caption, in_gallery, file_size,
+                                          ground_id, chat_slot)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (game_id or None, user_id, media_type, unique_name, file.filename or "upload", message.strip()[:200],
-         1 if add_to_gallery else 0, size, gid)
+         1 if add_to_gallery else 0, size, gid, chat_slot)
     )
     media_id = cursor.lastrowid
     cursor = await db.execute(
-        "INSERT INTO discussion_messages (game_id, user_id, message, parent_id, media_id, ground_id) VALUES (?, ?, ?, ?, ?, ?)",
-        (game_id, user_id, message.strip(), parent_id, media_id, gid)
+        "INSERT INTO discussion_messages (game_id, user_id, message, parent_id, media_id, ground_id, chat_slot) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (game_id, user_id, message.strip(), parent_id, media_id, gid, chat_slot)
     )
     msg_id = cursor.lastrowid
     if ground_id:
-        await db.execute("INSERT INTO chat_reads (user_id, ground_id, last_read_id) VALUES (?, ?, ?) "
-                         "ON CONFLICT(user_id, ground_id) DO UPDATE SET last_read_id = excluded.last_read_id",
-                         (user_id, ground_id, msg_id))
+        await _set_read(db, user_id, gid, chat_slot, msg_id)
     ids = [int(x) for x in mention_user_ids.split(",") if x.strip().isdigit()]
-    await _notify_mentions(db, user_id, game_id, message.strip() or f"[{media_type}]", ids, msg_id, ground_id=ground_id)
+    await _notify_mentions(db, user_id, game_id, message.strip() or f"[{media_type}]", ids, msg_id,
+                           ground_id=ground_id, slot=chat_slot if ground_id else None)
     await db.commit()
     return {"id": msg_id, "media": await _media_brief(db, media_id)}
 
@@ -551,94 +646,101 @@ async def list_chat_groups(
     user_id: int = Depends(get_current_user_id),
     db: aiosqlite.Connection = Depends(get_db)
 ):
-    ids = await _chat_ground_ids(db, user_id)
+    """The user's slot chats (ground + weekly game time), with unread counts and the one to open by default."""
+    rooms = await _chat_rooms(db, user_id)
     out = []
-    for gid in ids:
-        g = await (await db.execute("SELECT id, name, location FROM grounds WHERE id = ?", (gid,))).fetchone()
-        if not g:
-            continue
+    for (gid, slot), room in rooms.items():
         last = await (await db.execute(
-            """SELECT dm.id, dm.message, dm.media_id, dm.created_at, u.name FROM discussion_messages dm
-               JOIN users u ON u.id = dm.user_id WHERE dm.ground_id = ? ORDER BY dm.id DESC LIMIT 1""", (gid,))).fetchone()
-        unread = (await (await db.execute(
-            "SELECT COUNT(*) AS c FROM discussion_messages WHERE ground_id = ? AND id > ? AND user_id != ?",
-            (gid, await _last_read(db, user_id, gid), user_id))).fetchone())["c"]
-        out.append({"ground_id": gid, "name": _ground_label(g), "unread": unread,
-                    "last_message": (f"{last['name'].split(' ')[0]}: {last['message'] or 'Attachment'}" if last else ""),
-                    "last_at": last["created_at"] if last else ""})
-    out.sort(key=lambda x: (x["last_at"] or "", x["name"]), reverse=True)
-    return {"groups": out, "selected": await _ground_of_game(db, game_id) if game_id else None,
+            """SELECT dm.message, dm.created_at, u.name FROM discussion_messages dm JOIN users u ON u.id = dm.user_id
+               WHERE dm.ground_id = ? AND dm.chat_slot = ? ORDER BY dm.id DESC LIMIT 1""", (gid, slot))).fetchone()
+        room["unread"] = await _unread(db, user_id, gid, slot)
+        room["last_at"] = last["created_at"] if last else ""
+        room["last_message"] = f"{last['name'].split(' ')[0]}: {last['message'] or 'Attachment'}" if last else ""
+        out.append(room)
+    out.sort(key=_room_rank)
+    pick = await _room_of_game(db, game_id) if game_id else None
+    default = (next((r for r in out if (r["ground_id"], r["slot"]) == pick), None) or (out[0] if out else None))
+    rooms_out = [{k: v for k, v in r.items() if k not in ("games", "member")} for r in out]
+    grounds: dict = {}
+    for r in rooms_out:
+        g = grounds.setdefault(r["ground_id"], {"ground_id": r["ground_id"], "name": r["ground_name"], "unread": 0,
+                                                "last_message": r["last_message"], "last_at": r["last_at"]})
+        g["unread"] += r["unread"]
+    return {"rooms": rooms_out, "groups": list(grounds.values()),
+            "default": {"ground_id": default["ground_id"], "slot": default["slot"]} if default else None,
+            "selected": default["ground_id"] if default else None,
             "is_admin": await _is_admin(db, user_id)}
 
 
 @router.get("/unread")
 async def chat_unread(user_id: int = Depends(get_current_user_id), db: aiosqlite.Connection = Depends(get_db)):
     total = 0
-    for gid in await _chat_ground_ids(db, user_id):
-        total += (await (await db.execute(
-            "SELECT COUNT(*) AS c FROM discussion_messages WHERE ground_id = ? AND id > ? AND user_id != ?",
-            (gid, await _last_read(db, user_id, gid), user_id))).fetchone())["c"]
+    for gid, slot in await _chat_rooms(db, user_id):
+        total += await _unread(db, user_id, gid, slot)
     return {"total": total}
 
 
 @router.post("/groups/{ground_id}/read")
-async def mark_chat_read(ground_id: int, user_id: int = Depends(get_current_user_id), db: aiosqlite.Connection = Depends(get_db)):
-    await _require_chat_member(db, user_id, ground_id)
-    top = (await (await db.execute("SELECT COALESCE(MAX(id), 0) AS m FROM discussion_messages WHERE ground_id = ?",
-                                   (ground_id,))).fetchone())["m"]
-    await db.execute("INSERT INTO chat_reads (user_id, ground_id, last_read_id) VALUES (?, ?, ?) "
-                     "ON CONFLICT(user_id, ground_id) DO UPDATE SET last_read_id = MAX(last_read_id, excluded.last_read_id)",
-                     (user_id, ground_id, top))
+async def mark_chat_read(ground_id: int, slot: Optional[str] = None, user_id: int = Depends(get_current_user_id),
+                         db: aiosqlite.Connection = Depends(get_db)):
+    for s in await _room_slots(db, user_id, ground_id, slot):
+        top = (await (await db.execute("SELECT COALESCE(MAX(id), 0) AS m FROM discussion_messages WHERE ground_id = ? AND chat_slot = ?",
+                                       (ground_id, s))).fetchone())["m"]
+        await _set_read(db, user_id, ground_id, s, top)
     await db.commit()
     return {"status": "ok"}
 
 
 @router.get("/groups/{ground_id}/members")
-async def chat_members(ground_id: int, user_id: int = Depends(get_current_user_id), db: aiosqlite.Connection = Depends(get_db)):
-    await _require_chat_member(db, user_id, ground_id)
-    g = await (await db.execute("SELECT name, location FROM grounds WHERE id = ?", (ground_id,))).fetchone()
+async def chat_members(ground_id: int, slot: Optional[str] = None, user_id: int = Depends(get_current_user_id),
+                       db: aiosqlite.Connection = Depends(get_db)):
+    """People in the slot (for @mentions): its players, nominees and wait-list of the last SLOT_MEMBER_DAYS days or upcoming."""
+    slots = await _room_slots(db, user_id, ground_id, slot)
+    cutoff = (_local_now() - timedelta(days=SLOT_MEMBER_DAYS)).strftime("%Y-%m-%d")
     rows = await (await db.execute(
-        """SELECT DISTINCT u.id, COALESCE(NULLIF(u.display_name, ''), u.name) AS name FROM users u
-           WHERE u.id IN (SELECT user_id FROM ground_members WHERE ground_id = ?)
-              OR u.id IN (SELECT gp.user_id FROM game_players gp JOIN games ga ON ga.id = gp.game_id
-                          WHERE ga.ground_name = ? OR ga.ground_name = ?)
-           ORDER BY name LIMIT 1000""", (ground_id, _ground_label(g) if g else "", g["name"] if g else ""))).fetchall()
+        f"""SELECT DISTINCT u.id, COALESCE(NULLIF(u.display_name, ''), u.name) AS name
+            FROM users u JOIN game_players gp ON gp.user_id = u.id JOIN games g ON g.id = gp.game_id
+            JOIN grounds gr ON gr.id = ? AND ({GROUND_JOIN.format(g='g')})
+            WHERE {_in_slots(slots, SLOT_SQL.format(g='g'))} AND g.game_date >= ?
+            ORDER BY name LIMIT 1000""", (ground_id, *slots, cutoff))).fetchall()
     return [{"id": r["id"], "name": r["name"]} for r in rows]
 
 
 @router.get("/groups/{ground_id}/files")
-async def chat_files(ground_id: int, kind: str = "media", user_id: int = Depends(get_current_user_id),
-                     db: aiosqlite.Connection = Depends(get_db)):
-    """Every photo/video (kind=media) or document (kind=doc) ever shared in the group's chat, newest first."""
-    await _require_chat_member(db, user_id, ground_id)
+async def chat_files(ground_id: int, kind: str = "media", slot: Optional[str] = None,
+                     user_id: int = Depends(get_current_user_id), db: aiosqlite.Connection = Depends(get_db)):
+    """Every photo/video (kind=media) or document (kind=doc) ever shared in the slot's chat, newest first."""
+    slots = await _room_slots(db, user_id, ground_id, slot)
     types = ("doc",) if kind == "doc" else ("photo", "video")
     rows = await (await db.execute(
         f"""SELECT dm.*, u.name AS user_name FROM discussion_media dm JOIN users u ON u.id = dm.user_id
-            WHERE dm.ground_id = ? AND dm.media_type IN ({','.join('?' * len(types))}) ORDER BY dm.id DESC""",
-        (ground_id, *types))).fetchall()
+            WHERE dm.ground_id = ? AND {_in_slots(slots)} AND dm.media_type IN ({','.join('?' * len(types))})
+            ORDER BY dm.id DESC""",
+        (ground_id, *slots, *types))).fetchall()
     return [{"id": m["id"], "media_type": m["media_type"], "file_path": _media_url(m), "file_name": m["file_name"],
              "file_size": _file_size(m), "caption": m["caption"], "user_id": m["user_id"], "user_name": m["user_name"],
              "created_at": m["created_at"]} for m in rows]
 
 
 @router.post("/groups/{ground_id}/delete-range")
-async def delete_chat_range(ground_id: int, req: DeleteRangeRequest, user_id: int = Depends(get_current_user_id),
-                            db: aiosqlite.Connection = Depends(get_db)):
-    """Admins: permanently delete a group's messages and files from from_date to to_date (inclusive, local dates)."""
+async def delete_chat_range(ground_id: int, req: DeleteRangeRequest, slot: Optional[str] = None,
+                            user_id: int = Depends(get_current_user_id), db: aiosqlite.Connection = Depends(get_db)):
+    """Admins: permanently delete a slot chat's messages and files from from_date to to_date (inclusive, local dates)."""
     await _require_admin(db, user_id)
+    slots = await _room_slots(db, user_id, ground_id, slot)
     start, end = _local_day_to_utc(req.from_date), _local_day_to_utc(req.to_date, 1)
     if start >= end:
         raise HTTPException(status_code=400, detail="The end date must be on or after the start date")
     deleted_messages = deleted_media = 0
     for r in await (await db.execute(
-            "SELECT id FROM discussion_media WHERE ground_id = ? AND created_at >= ? AND created_at < ?",
-            (ground_id, start, end))).fetchall():
+            f"SELECT id FROM discussion_media dm WHERE ground_id = ? AND {_in_slots(slots)} AND created_at >= ? AND created_at < ?",
+            (ground_id, *slots, start, end))).fetchall():
         await db.execute("DELETE FROM discussion_messages WHERE media_id = ? AND message = ''", (r["id"],))
         await _delete_media(db, r["id"])
         deleted_media += 1
     for r in await (await db.execute(
-            "SELECT id FROM discussion_messages WHERE ground_id = ? AND created_at >= ? AND created_at < ? ORDER BY parent_id IS NULL",
-            (ground_id, start, end))).fetchall():
+            f"""SELECT id FROM discussion_messages dm WHERE ground_id = ? AND {_in_slots(slots)} AND created_at >= ? AND created_at < ?
+                ORDER BY parent_id IS NULL""", (ground_id, *slots, start, end))).fetchall():
         if await (await db.execute("SELECT 1 FROM discussion_messages WHERE id = ?", (r["id"],))).fetchone():
             await _delete_message(db, r["id"])
             deleted_messages += 1

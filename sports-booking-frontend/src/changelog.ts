@@ -2,6 +2,11 @@
 export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '1.71', date: '2026-12-16', changes: [
+    'Chat is now one group per ground and game slot (e.g. "Bangalore - Whitefield United" + "Wed 8:00 – 9:30 PM"), like separate WhatsApp groups',
+    'Only people who played, nominated or were on the waiting list in that slot in the last 90 days (or in an upcoming game) can see its chat',
+    'Pick the ground, then the slot; each weekday has its own colour, and the slot with voting open or a just-finished game opens first',
+  ] },
   { version: '1.70', date: '2026-12-15', changes: [
     'Chat is now in the menu, with one group chat per ground: you only see the chats of the grounds you belong to, and the whole history is kept',
     'A green chat icon with the number of new messages appears at the top when there are unread messages',
