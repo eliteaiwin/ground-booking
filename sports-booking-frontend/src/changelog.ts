@@ -12,6 +12,7 @@ export const CHANGELOG: Release[] = [
     'Archived games show an archive icon instead of the word; hover or tap it to see "Archived"',
     'Players see only games (including cancelled and archived ones) at grounds they have joined, or games they are part of',
     'Find Games searches all games straight away, even for new players who have not joined a ground yet',
+    'New players see Payments and Hall of Fame once they join a ground or play a game',
     'Fixed Google sign-in on Android failing with "You CANNOT use scopes without modifying the main activity"',
   ] },
   { version: '1.70', date: '2026-12-15', changes: [

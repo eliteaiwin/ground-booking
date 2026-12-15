@@ -177,6 +177,13 @@ export default function Dashboard({ onNavigate }: Props) {
   }, [activeRole]);
 
   const showChat = !isReadOnly && activeRole !== 'ground_management';
+  // A brand-new player (no ground joined, no game played) has nothing to show in Payments or Hall of Fame yet.
+  const [hasGround, setHasGround] = useState(true);
+  const staff = isAdmin || isModerator || isGroundAdmin || isGroundManagement || isReceiver;
+  useEffect(() => {
+    if (staff) { setHasGround(true); return; }
+    api.getMyGroundsForNotifications().then((g: unknown[]) => setHasGround(g.length > 0)).catch(() => setHasGround(true));
+  }, [staff, user?.id]);
   const [chatUnread, setChatUnread] = useState(0);
   useEffect(() => {
     if (!showChat) return;
@@ -537,7 +544,7 @@ export default function Dashboard({ onNavigate }: Props) {
               </button>
             </>
           )}
-          {!isReadOnly && (
+          {!isReadOnly && hasGround && (
             <button
               onClick={() => onNavigate('my-payments')}
               className="flex flex-col items-center gap-1 p-3 bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow"
@@ -644,8 +651,8 @@ export default function Dashboard({ onNavigate }: Props) {
               )}
             </button>
           )}
-          {/* Hall of Fame - visible to all */}
-          <button
+          {/* Hall of Fame - once the player has joined a ground */}
+          {hasGround && <button
             onClick={() => onNavigate('hall-of-fame')}
             className="flex flex-col items-center gap-1 p-3 bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow"
           >
@@ -653,7 +660,7 @@ export default function Dashboard({ onNavigate }: Props) {
               <Trophy size={20} className="text-yellow-600" />
             </div>
             <span className="text-xs font-medium text-gray-700">Hall of Fame</span>
-          </button>
+          </button>}
           {/* Notification Settings - visible to all */}
           <button
             onClick={() => onNavigate('notification-settings')}
