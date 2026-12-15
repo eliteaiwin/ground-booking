@@ -293,7 +293,7 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
             {groundSlots.length > 0 && (
               <select value={slot ?? ''} onChange={e => setSlot(e.target.value)} data-testid="chat-slot"
                 className={`mt-0.5 block text-sm font-semibold rounded-md border px-2 py-0.5 max-w-full ${DAY_COLORS[currentRoom?.weekday ?? 0]}`}>
-                {groundSlots.map(r => <option key={r.slot} value={r.slot}>{r.slot_label}{r.unread ? ` (${r.unread} new)` : ''}</option>)}
+                {groundSlots.map(r => <option key={r.slot} value={r.slot} className={DAY_COLORS[r.weekday]}>{r.slot_label}{r.unread ? ` (${r.unread} new)` : ''}</option>)}
               </select>
             )}
           </div>
