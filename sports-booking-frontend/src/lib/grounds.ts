@@ -205,6 +205,7 @@ export interface GroundDetails {
   amenities_other: string;
   sport_details: Record<string, SportDetail>;
   contact_public: boolean;
+  open_join?: boolean;
   owner_name: string;
   owner_phone: string;
   owner_email: string;
@@ -233,6 +234,7 @@ export interface GroundDetailsInput {
   owner_email: string;
   country_code: string;
   contact_public: boolean;
+  open_join: boolean;
   opening_hours: string;
   price_info: string;
   description: string;
@@ -244,7 +246,7 @@ export interface GroundDetailsInput {
 
 export const EMPTY_GROUND_DETAILS: GroundDetailsInput = {
   address: '', latitude: null, longitude: null, maps_url: '', owner_name: '', owner_phone: '', owner_email: '', country_code: '91',
-  contact_public: true, opening_hours: '', price_info: '', description: '', sports: [], amenities: {}, amenities_other: '',
+  contact_public: true, open_join: false, opening_hours: '', price_info: '', description: '', sports: [], amenities: {}, amenities_other: '',
   sport_details: {},
 };
 

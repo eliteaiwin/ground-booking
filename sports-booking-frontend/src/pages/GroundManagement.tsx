@@ -44,7 +44,7 @@ interface ScheduleItem {
 const toDetailsInput = (d: GroundDetails): GroundDetailsInput => ({
         ...EMPTY_GROUND_DETAILS,
         address: d.address, latitude: d.latitude, longitude: d.longitude, maps_url: d.maps_url,
-        owner_name: d.owner_name, owner_phone: d.owner_phone, owner_email: d.owner_email, country_code: d.country_code || '91', contact_public: d.contact_public,
+        owner_name: d.owner_name, owner_phone: d.owner_phone, owner_email: d.owner_email, country_code: d.country_code || '91', contact_public: d.contact_public, open_join: !!d.open_join,
         opening_hours: d.opening_hours, price_info: d.price_info, description: d.description,
         sports: d.sports, amenities: d.amenities, amenities_other: d.amenities_other,
         sport_details: d.sport_details || {},

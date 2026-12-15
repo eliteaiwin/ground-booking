@@ -69,7 +69,9 @@ async def _user_brief(db: aiosqlite.Connection, uid: int) -> Optional[dict]:
 @router.get("/whoami")
 async def whoami(user_id: int = Depends(get_current_user_id), db: aiosqlite.Connection = Depends(get_db)):
     imp = impersonator_id.get()
-    return {"user": await _user_brief(db, user_id), "impersonator": await _user_brief(db, imp) if imp else None}
+    scope = await _scope(db, imp or user_id)
+    return {"user": await _user_brief(db, user_id), "impersonator": await _user_brief(db, imp) if imp else None,
+            "can_impersonate": scope is None or len(scope) > 0}
 
 
 @router.get("/targets")

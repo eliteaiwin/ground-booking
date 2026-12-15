@@ -268,6 +268,10 @@ export default function GroundDetailsForm({ initial, submitLabel, saving, onSubm
           <input type="checkbox" checked={values.contact_public} onChange={e => set('contact_public', e.target.checked)} />
           Show owner contact to all players
         </label>
+        <label className="flex items-center gap-2 text-sm text-gray-700">
+          <input type="checkbox" checked={values.open_join} onChange={e => set('open_join', e.target.checked)} data-testid="open-join" />
+          Anyone can join this ground (no approval needed)
+        </label>
       </section>
 
       <section className="space-y-2">

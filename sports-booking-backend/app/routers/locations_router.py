@@ -946,6 +946,46 @@ async def my_managed_grounds(
 
 # --- Ground Join Requests ---
 
+async def join_open_ground(db: aiosqlite.Connection, user_id: int, ground: aiosqlite.Row) -> bool:
+    """Add the user to a ground that anyone may join and tell its moderators. Caller commits."""
+    if not ground or not ground["open_join"]:
+        return False
+    if await (await db.execute("SELECT 1 FROM ground_members WHERE user_id = ? AND ground_id = ?",
+                               (user_id, ground["id"]))).fetchone():
+        return False
+    if await (await db.execute("SELECT 1 FROM blocked_ground_users WHERE user_id = ? AND ground_id = ?",
+                               (user_id, ground["id"]))).fetchone():
+        return False
+    await db.execute(
+        "INSERT INTO ground_members (user_id, ground_id, role, max_nominations, added_by) VALUES (?, ?, 'user', 0, ?)",
+        (user_id, ground["id"], user_id))
+    await db.execute(
+        """INSERT INTO ground_join_requests (user_id, ground_id, status, reviewed_at) VALUES (?, ?, 'approved', CURRENT_TIMESTAMP)
+           ON CONFLICT(user_id, ground_id) DO UPDATE SET status = 'approved', reviewed_at = CURRENT_TIMESTAMP""",
+        (user_id, ground["id"]))
+    user_row = await (await db.execute("SELECT name FROM users WHERE id = ?", (user_id,))).fetchone()
+    user_name = user_row["name"] if user_row else "A new player"
+    mods = await (await db.execute(
+        """SELECT user_id FROM moderator_locations WHERE location = ? AND (ground_name = ? OR ground_name = '')
+           UNION SELECT user_id FROM ground_admin_assignments WHERE ground_id = ?""",
+        (ground["location"], ground["name"], ground["id"]))).fetchall()
+    for m in mods:
+        if m["user_id"] != user_id:
+            await db.execute("INSERT INTO notifications (user_id, type, message) VALUES (?, 'join_request', ?)",
+                             (m["user_id"], f"{user_name} joined {ground['location']} - {ground['name']}"))
+    return True
+
+
+async def join_open_ground_by_name(db: aiosqlite.Connection, user_id: int, ground_name: str) -> bool:
+    parts = (ground_name or "").split(" - ")
+    if len(parts) == 2:
+        ground = await (await db.execute("SELECT * FROM grounds WHERE location = ? AND name = ?",
+                                         (parts[0].strip(), parts[1].strip()))).fetchone()
+    else:
+        ground = await (await db.execute("SELECT * FROM grounds WHERE name = ?", (ground_name,))).fetchone()
+    return await join_open_ground(db, user_id, ground)
+
+
 @router.post("/grounds/{ground_id}/join-request")
 async def request_join_ground(
     ground_id: int,
@@ -959,6 +999,11 @@ async def request_join_ground(
     ground = await cursor.fetchone()
     if not ground:
         raise HTTPException(status_code=404, detail="Ground not found")
+    if ground["open_join"]:
+        if not await join_open_ground(db, user_id, ground):
+            raise HTTPException(status_code=400, detail="You are already a member of this ground")
+        await db.commit()
+        return {"message": "You have joined this ground", "joined": True}
 
     # Check if already requested
     cursor = await db.execute(
@@ -1780,6 +1825,7 @@ class GroundDetailsFields(BaseModel):
     owner_email: Optional[str] = None
     country_code: Optional[str] = None
     contact_public: Optional[bool] = None
+    open_join: Optional[bool] = None
     opening_hours: Optional[str] = None
     price_info: Optional[str] = None
     description: Optional[str] = None
@@ -1935,6 +1981,9 @@ async def _apply_ground_details(db: aiosqlite.Connection, ground_id: int, req: G
     if req.contact_public is not None:
         updates.append("contact_public = ?")
         params.append(1 if req.contact_public else 0)
+    if req.open_join is not None:
+        updates.append("open_join = ?")
+        params.append(1 if req.open_join else 0)
     if req.sports is not None:
         updates.append("sports = ?")
         params.append(",".join(s.strip().lower() for s in req.sports if s.strip()))
@@ -2131,6 +2180,7 @@ async def get_ground_details(
             if isinstance(entry, dict)
         },
         "contact_public": bool(g["contact_public"]),
+        "open_join": bool(g["open_join"]),
         "owner_name": g["owner_name"] if contact_visible else "",
         "owner_phone": g["owner_phone"] if contact_visible else "",
         "owner_email": g["owner_email"] if contact_visible else "",

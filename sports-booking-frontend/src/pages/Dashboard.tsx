@@ -163,7 +163,7 @@ export default function Dashboard({ onNavigate }: Props) {
   const [showSwitchUser, setShowSwitchUser] = useState(false);
   const [showImpersonate, setShowImpersonate] = useState(false);
   const [showImpMenu, setShowImpMenu] = useState(false);
-  const [who, setWho] = useState<{ user: ImpUser | null; impersonator: ImpUser | null } | null>(null);
+  const [who, setWho] = useState<{ user: ImpUser | null; impersonator: ImpUser | null; can_impersonate?: boolean } | null>(null);
   useEffect(() => { api.impersonationWhoami().then(setWho).catch(() => {}); }, [user?.id]);
   const impAccounts = impersonatedAccounts();
   const impOwner = impersonationOwner();
@@ -421,7 +421,7 @@ export default function Dashboard({ onNavigate }: Props) {
                         </div>
                       )}
 
-                      {impAccounts.length === 0 ? (
+                      {impAccounts.length === 0 ? (who?.can_impersonate && (
                         <button
                           onClick={() => { setShowUserMenu(false); setShowImpersonate(true); }}
                           className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
@@ -430,7 +430,7 @@ export default function Dashboard({ onNavigate }: Props) {
                           <UserPlus size={16} className="text-gray-400" />
                           Impersonate User
                         </button>
-                      ) : (
+                      )) : (
                         <>
                           <button
                             onClick={() => setShowImpMenu(o => !o)}

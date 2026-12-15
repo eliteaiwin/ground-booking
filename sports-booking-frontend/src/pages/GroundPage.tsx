@@ -64,6 +64,15 @@ export default function GroundPage({ groundId, onBack, onViewGame }: Props) {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load ground'));
   }, [groundId]);
 
+  const joinOpen = async () => {
+    try {
+      await api.requestJoinGround(groundId, '', '');
+      setGround(g => g && { ...g, is_member: true });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to join');
+    }
+  };
+
   const submitJoin = async () => {
     if (!joinSports.trim()) { alert('Please enter the sports you play'); return; }
     try {
@@ -111,7 +120,7 @@ export default function GroundPage({ groundId, onBack, onViewGame }: Props) {
           ) : joinStatus === 'pending' ? (
             <Button variant="outline" disabled>Request sent</Button>
           ) : (
-            <Button variant="outline" onClick={() => setShowJoin(v => !v)}><UserPlus size={16} className="mr-2" /> Join ground</Button>
+            <Button variant="outline" data-testid="join-ground" onClick={() => ground.open_join ? joinOpen() : setShowJoin(v => !v)}><UserPlus size={16} className="mr-2" /> Join ground</Button>
           )}
         </div>
         {showJoin && (

@@ -18,6 +18,7 @@ from ..currency import ground_currency, format_money
 from ..game_log import log_event, build_log, log_join_before_leaving
 from ..game_names import game_label, game_name, game_date_text
 from .notifications_router import should_notify_user
+from .locations_router import join_open_ground_by_name
 from ..push import push_to_users
 from ..goal_insights import save_goal_times, game_insights
 from .receivers_router import check_receiver, public_receiver, is_game_receiver, receiver_owner
@@ -2027,6 +2028,7 @@ async def vote_join_game(
 
     if await _is_pay_first(db, user_id):
         result = await _add_pay_first_player(db, game, user_id, None, position)
+        await join_open_ground_by_name(db, user_id, game["ground_name"])
         await db.commit()
         return {**result, "is_prepaid": True, "is_first_time_on_ground": False}
 
@@ -2088,6 +2090,7 @@ async def vote_join_game(
         )
 
     await _recalc_game_cost(db, game_id)
+    await join_open_ground_by_name(db, user_id, game["ground_name"])
     await db.commit()
     msg = "You're confirmed" if player_status == "selected" else f"You're on the waiting list (#{waiting_count + 1})"
     if is_prepaid and player_status == "selected":
