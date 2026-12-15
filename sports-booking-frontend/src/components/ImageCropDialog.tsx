@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import { Button } from './ui/button';
 
-const VIEW = 240;
+const VIEW = typeof window === 'undefined' ? 280 : Math.max(220, Math.min(320, window.innerWidth - 80));
 const OUT = 512;
 
 /** Lets the user drag/zoom a photo inside a circle and returns the square crop as the profile thumbnail. */
@@ -46,7 +46,7 @@ export function ImageCropDialog({ file, onCancel, onDone }: {
     <Dialog open={!!file} onOpenChange={o => { if (!o) onCancel(); }}>
       <DialogContent className="max-w-sm">
         <DialogHeader><DialogTitle>Crop profile photo</DialogTitle></DialogHeader>
-        <p className="text-xs text-gray-500">Drag to move. Zoom with the slider, the − / + buttons, pinch or the mouse wheel. The circle is your thumbnail.</p>
+        <p className="text-xs text-gray-500">Drag to move. Zoom with the slider, the − / + buttons, pinch or the mouse wheel. The round frame is your photo everywhere in the app, including the header.</p>
         <div
           className="relative mx-auto overflow-hidden bg-gray-100 touch-none cursor-move select-none"
           style={{ width: VIEW, height: VIEW }}
@@ -70,7 +70,7 @@ export function ImageCropDialog({ file, onCancel, onDone }: {
             <img src={img.src} alt="" draggable={false} className="absolute max-w-none pointer-events-none"
               style={{ width: w, height: h, left: VIEW / 2 - c.x * w, top: VIEW / 2 - c.y * h }} />
           )}
-          <div className="absolute inset-0 rounded-full pointer-events-none" style={{ boxShadow: '0 0 0 999px rgba(0,0,0,0.45)' }} />
+          <div className="absolute inset-0 rounded-full pointer-events-none border-2 border-dashed border-white/90" style={{ boxShadow: '0 0 0 999px rgba(0,0,0,0.5)' }} data-testid="crop-oval" />
         </div>
         <div className="flex items-center gap-2">
           <Button type="button" variant="outline" size="sm" aria-label="Zoom out" data-testid="crop-zoom-out"

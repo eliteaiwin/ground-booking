@@ -3,6 +3,7 @@ import { formatPhone, COUNTRY_CODES, cleanPhoneInput, phoneError } from '@/lib/p
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { ImageCropDialog } from '../components/ImageCropDialog';
+import { PhotoSourceMenu } from '../components/PhotoSourceMenu';
 import PaymentHistory from '../components/PaymentHistory';
 import ImpersonatedBy from '../components/ImpersonatedBy';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -74,6 +75,7 @@ export default function ProfilePage({ onBack }: Props) {
   const [displayName, setDisplayName] = useState(user?.display_name || '');
   const [gender, setGender] = useState(user?.gender || '');
   const [cropFile, setCropFile] = useState<File | null>(null);
+  const [pickPhoto, setPickPhoto] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState(user?.date_of_birth || '');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
@@ -369,13 +371,14 @@ export default function ProfilePage({ onBack }: Props) {
                   )}
                 </div>
                 <button
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => setPickPhoto(true)} aria-label="Change profile photo" data-testid="change-photo"
                   className="absolute -bottom-1 -right-1 w-7 h-7 bg-green-600 rounded-full flex items-center justify-center text-white shadow-md hover:bg-green-700"
                   disabled={uploadingPic}
                 >
                   <Camera size={14} />
                 </button>
                 <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleUploadPic} />
+                <PhotoSourceMenu open={pickPhoto} onClose={() => setPickPhoto(false)} onGallery={() => fileInputRef.current?.click()} onChange={handleUploadPic} />
                 <ImageCropDialog file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadPic} />
               </div>
               <div className="min-w-0 flex-1">

@@ -16,6 +16,7 @@ export const CHANGELOG: Release[] = [
     'Grounds can be set to "Anyone can join": new players join straight away (or by joining a game there) and moderators get a notification',
     'Impersonate User appears in the menu only for people allowed to impersonate someone',
     'Chat header is one compact line: back arrow, ground and slot',
+    'Profile photo: choose Take photo or Gallery, then zoom and position it in a round frame; your photo now shows in the top header',
     'Fixed Google sign-in on Android failing with "You CANNOT use scopes without modifying the main activity"',
   ] },
   { version: '1.70', date: '2026-12-15', changes: [

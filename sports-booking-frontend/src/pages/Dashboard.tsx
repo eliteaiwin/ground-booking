@@ -305,8 +305,11 @@ export default function Dashboard({ onNavigate }: Props) {
               <button
                 onClick={() => { setShowUserMenu(!showUserMenu); setShowSwitchUser(false); }}
                 className="flex items-center gap-1 p-1.5 rounded-full hover:opacity-80"
+                aria-label="Account menu"
               >
-                <UserCircle size={22} />
+                {user?.profile_pic
+                  ? <img src={api.getProfilePicUrl(user.profile_pic)} alt="" className="w-7 h-7 rounded-full object-cover border-2 border-white/80" data-testid="header-avatar" />
+                  : <UserCircle size={22} />}
                 <ChevronDown size={14} />
               </button>
 
@@ -318,9 +321,13 @@ export default function Dashboard({ onNavigate }: Props) {
                     {/* Current user header */}
                     <div className="px-4 py-3 bg-gray-50 border-b">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full text-white flex items-center justify-center text-sm font-bold" style={{ backgroundColor: activeTheme.primary_color }}>
-                          {user?.first_name?.charAt(0).toUpperCase() || 'U'}
-                        </div>
+                        {user?.profile_pic ? (
+                          <img src={api.getProfilePicUrl(user.profile_pic)} alt="" className="w-8 h-8 rounded-full object-cover" />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full text-white flex items-center justify-center text-sm font-bold" style={{ backgroundColor: activeTheme.primary_color }}>
+                            {user?.first_name?.charAt(0).toUpperCase() || 'U'}
+                          </div>
+                        )}
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-gray-800 truncate" data-testid="menu-user">
                             {`${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.name || 'User'}

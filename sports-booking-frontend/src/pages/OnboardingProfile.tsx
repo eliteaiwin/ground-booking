@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { User, Phone, Mail, MapPin, Trophy, Camera } from 'lucide-react';
 import { useSports } from '../lib/sports';
 import { ImageCropDialog } from '@/components/ImageCropDialog';
+import { PhotoSourceMenu } from '@/components/PhotoSourceMenu';
 
 
 const ALL_LOCATIONS = ['Bangalore', 'Chennai', 'Delhi', 'Gurgaon', 'Noida', 'Hyderabad', 'Cochin', 'Pune'];
@@ -66,6 +67,7 @@ export default function OnboardingProfile({ onComplete }: Props) {
   };
 
   const [cropFile, setCropFile] = useState<File | null>(null);
+  const [pickPhoto, setPickPhoto] = useState(false);
   const handleProfilePicChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -162,11 +164,12 @@ export default function OnboardingProfile({ onComplete }: Props) {
                   className="hidden"
                 />
                 <ImageCropDialog file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadPic} />
+                <PhotoSourceMenu open={pickPhoto} onClose={() => setPickPhoto(false)} onGallery={() => fileInputRef.current?.click()} onChange={handleProfilePicChange} />
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => setPickPhoto(true)}
                   disabled={uploadingPic}
                   className="flex items-center gap-2"
                 >
