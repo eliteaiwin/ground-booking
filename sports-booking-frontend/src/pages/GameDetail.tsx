@@ -2658,10 +2658,12 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           </DialogContent>
         </Dialog>
 
+        {(shareKind !== 'payment' || isModerator || isAdmin || game.is_receiver) && (
         <Button variant="outline" className="w-full border-green-300 text-green-700 bg-green-50" data-testid="open-share"
           onClick={() => { setShowShare(true); if (!appLinks) api.getAppLinks().then(setAppLinks).catch(() => setAppLinks({ play_store_url: '', app_store_url: '' })); }}>
           <Share2 size={16} className="mr-2" /> {shareKind === 'invite' ? 'Share Game' : shareKind === 'payment' ? 'Share Payment Status' : 'Share Game Summary'}
         </Button>
+        )}
         {showShare && (
           <ShareDialog
             title={shareKind === 'invite' ? 'Share Game' : shareKind === 'payment' ? 'Share Payment Status' : 'Share Game Summary'}
