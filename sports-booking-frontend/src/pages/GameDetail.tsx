@@ -304,7 +304,7 @@ function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProo
 
 const PREF_LABEL = ['', '1st', '2nd', '3rd'];
 
-interface PlayerStats { overall?: { games_played?: number; total_goals?: number; potd_wins?: number; potd_points?: number; rank?: number | null } }
+interface PlayerStats { games_played?: number; total_goals?: number; potd_wins?: number; overall_potd_rank?: number | null }
 
 // Completed game: the Player of the Day with photo, votes in this game and career stats.
 function PotdCard({ game, playerId, result, onOpen }: { game: Game; playerId: number; result?: POTDResult; onOpen: () => void }) {
@@ -312,7 +312,7 @@ function PotdCard({ game, playerId, result, onOpen }: { game: Game; playerId: nu
   useEffect(() => { api.getPlayerStats(playerId).then(setStats).catch(() => setStats(null)); }, [playerId]);
   const p = [...game.selected_players, ...game.waiting_list].find(x => x.user_id === playerId);
   const name = p ? (p.display_name || p.name) : (result?.name || game.player_of_the_day?.name || 'Player');
-  const o = stats?.overall;
+  const o = stats;
   const stat = (label: string, v?: number | null) => (
     <div className="text-center"><div className="text-base font-bold text-yellow-800">{v ?? 0}</div><div className="text-[10px] text-yellow-700">{label}</div></div>
   );
@@ -336,7 +336,7 @@ function PotdCard({ game, playerId, result, onOpen }: { game: Game; playerId: nu
         </div>
         {o && (
           <div className="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-yellow-200" data-testid="potd-stats">
-            {stat('Games', o.games_played)}{stat('Goals', o.total_goals)}{stat('POTD wins', o.potd_wins)}{stat('Rank', o.rank)}
+            {stat('Games', o.games_played)}{stat('Goals', o.total_goals)}{stat('POTD wins', o.potd_wins)}{stat('Rank', o.overall_potd_rank)}
           </div>
         )}
       </CardContent>
