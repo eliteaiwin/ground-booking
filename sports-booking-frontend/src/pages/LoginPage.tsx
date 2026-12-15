@@ -108,7 +108,8 @@ export default function LoginPage({ isAddUserMode }: Props) {
           skipAuthOnlyAuthorizationAfterSignIn: true,
         },
       });
-      const res = await SocialLogin.login({ provider: 'google', options: { scopes: ['email', 'profile'] } });
+      // No scopes: email/profile are the defaults, and Android rejects any scopes on a plain Capacitor activity.
+      const res = await SocialLogin.login({ provider: 'google', options: {} });
       const idToken = (res.result as { idToken?: string | null }).idToken;
       if (!idToken) throw new Error('Google did not return a sign-in token. Please try again.');
       await loginWithGoogle(idToken);
