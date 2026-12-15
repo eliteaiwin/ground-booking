@@ -1560,6 +1560,30 @@ async def _hidden_draft_ids(db: aiosqlite.Connection, user_id: int) -> set:
     return {r["id"] for r in rows}
 
 
+async def _hidden_ground_game_ids(db: aiosqlite.Connection, user_id: int) -> set:
+    """Players only see games at grounds they belong to (member, ground admin or ground management),
+    games they are or were in, games they created, and their moderator groups' games."""
+    roles = {r["role"] for r in await (await db.execute(
+        "SELECT role FROM user_roles WHERE user_id = ?", (user_id,)
+    )).fetchall()}
+    if active_role.get() not in ("user", "user_read_only") and roles & {"admin", "moderator"}:
+        return set()
+    rows = await (await db.execute(
+        """SELECT g.id FROM games g
+           WHERE g.created_by IS NOT ?
+             AND NOT EXISTS (SELECT 1 FROM game_players gp WHERE gp.game_id = g.id AND gp.user_id = ?)
+             AND NOT EXISTS (SELECT 1 FROM moderator_group_members m WHERE m.group_id = g.moderator_group_id AND m.user_id = ?)
+             AND NOT EXISTS (
+               SELECT 1 FROM grounds gr
+               WHERE (g.ground_name = gr.location || ' - ' || gr.name OR g.ground_name = gr.name)
+                 AND (gr.id IN (SELECT ground_id FROM ground_members WHERE user_id = ?)
+                      OR gr.id IN (SELECT ground_id FROM ground_admin_assignments WHERE user_id = ?)
+                      OR gr.id IN (SELECT ground_id FROM ground_management_assignments WHERE user_id = ?)))""",
+        (user_id,) * 6
+    )).fetchall()
+    return {r["id"] for r in rows}
+
+
 @router.get("")
 async def list_games(
     status: Optional[str] = None,
@@ -1573,7 +1597,8 @@ async def list_games(
         cursor = await db.execute("SELECT id FROM games ORDER BY game_date DESC, game_time DESC")
     games = await cursor.fetchall()
 
-    hidden = await _hidden_group_game_ids(db, user_id) | await _hidden_draft_ids(db, user_id)
+    hidden = (await _hidden_group_game_ids(db, user_id) | await _hidden_draft_ids(db, user_id)
+              | await _hidden_ground_game_ids(db, user_id))
     result = []
     for g in games:
         if g["id"] in hidden:
