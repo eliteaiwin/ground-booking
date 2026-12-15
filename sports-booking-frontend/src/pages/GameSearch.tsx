@@ -145,6 +145,7 @@ export default function GameSearch({ onBack, onViewGame }: Props) {
   const [results, setResults] = useState<GameResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [locsLoaded, setLocsLoaded] = useState(false);
   const [expandedGame, setExpandedGame] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -177,17 +178,18 @@ export default function GameSearch({ onBack, onViewGame }: Props) {
       } catch (err) {
         console.error('Failed to load locations:', err);
       }
+      setLocsLoaded(true);
     };
     loadLocations();
   }, [user]);
 
-  // Auto-search on mount once location is set
+  // Auto-search on mount once locations are loaded (all locations if the user has none yet)
   useEffect(() => {
-    if (searchLocation && !searched) {
+    if (locsLoaded && !searched) {
       handleSearch();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchLocation]);
+  }, [locsLoaded]);
 
   const handleSearch = async () => {
     setLoading(true);
@@ -223,7 +225,7 @@ export default function GameSearch({ onBack, onViewGame }: Props) {
             <ArrowLeft size={16} /> Back
           </button>
           <h1 className="text-xl font-bold flex items-center gap-2">
-            <Search size={20} /> Search Games
+            <Search size={20} /> Find Games
           </h1>
           <p className="text-sm opacity-80 mt-1">Find games by time range, location, ground or sport</p>
         </div>
