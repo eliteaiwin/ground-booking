@@ -15,6 +15,7 @@ export const CHANGELOG: Release[] = [
     'New players see Payments and Hall of Fame once they join a ground or play a game',
     'Grounds can be set to "Anyone can join": new players join straight away (or by joining a game there) and moderators get a notification',
     'Impersonate User appears in the menu only for people allowed to impersonate someone',
+    'Chat header is one compact line: back arrow, ground and slot',
     'Fixed Google sign-in on Android failing with "You CANNOT use scopes without modifying the main activity"',
   ] },
   { version: '1.70', date: '2026-12-15', changes: [

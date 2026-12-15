@@ -280,19 +280,19 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
   return (
     <div className="h-[100dvh] flex flex-col bg-gray-50" data-testid="chat-page">
       <header className="sticky top-0 z-10 bg-white border-b shadow-sm" style={{ paddingTop: 'var(--sat, 0px)' }}>
-        <div className="flex items-center gap-2 px-3 py-2">
-          <button type="button" onClick={onBack} className="p-1.5 rounded hover:bg-gray-100" aria-label="Back"><ArrowLeft size={20} /></button>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-bold text-gray-900 leading-tight">Chat</h1>
+        <div className="flex items-center gap-1.5 px-2 py-1.5">
+          <button type="button" onClick={onBack} className="shrink-0 p-1 rounded hover:bg-gray-100" aria-label="Back"><ArrowLeft size={20} /></button>
+          <div className="flex-1 min-w-0 flex items-center gap-2">
             {grounds.length > 1 ? (
-              <select value={groundId ?? ''} onChange={e => pickGround(Number(e.target.value))} data-testid="chat-group"
-                className="block text-sm text-sky-700 bg-transparent max-w-full truncate -ml-1">
+              <select value={groundId ?? ''} onChange={e => pickGround(Number(e.target.value))} data-testid="chat-group" aria-label="Chat ground"
+                className="flex-1 min-w-0 text-sm font-semibold text-sky-700 bg-transparent truncate">
                 {grounds.map(g => <option key={g.id} value={g.id}>{g.name}{g.unread ? ` (${g.unread} new)` : ''}</option>)}
               </select>
-            ) : grounds[0] && <p className="text-sm text-sky-700 truncate" data-testid="chat-group-name">{grounds[0].name}</p>}
+            ) : grounds[0] ? <p className="flex-1 min-w-0 text-sm font-semibold text-sky-700 truncate" data-testid="chat-group-name">{grounds[0].name}</p>
+              : <h1 className="flex-1 font-bold text-gray-900">Chat</h1>}
             {groundSlots.length > 0 && (
-              <select value={slot ?? ''} onChange={e => setSlot(e.target.value)} data-testid="chat-slot"
-                className={`mt-0.5 block text-sm font-semibold rounded-md border px-2 py-0.5 max-w-full ${DAY_COLORS[currentRoom?.weekday ?? 0]}`}>
+              <select value={slot ?? ''} onChange={e => setSlot(e.target.value)} data-testid="chat-slot" aria-label="Chat slot"
+                className={`shrink-0 max-w-[55%] text-sm font-semibold rounded-md border px-1.5 py-0.5 ${DAY_COLORS[currentRoom?.weekday ?? 0]}`}>
                 {groundSlots.map(r => <option key={r.slot} value={r.slot} className={DAY_COLORS[r.weekday]}>{r.slot_label}{r.unread ? ` (${r.unread} new)` : ''}</option>)}
               </select>
             )}
