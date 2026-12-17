@@ -186,7 +186,7 @@ async def list_guest_limits(
     rows = await (await db.execute(
         "SELECT id, name, phone, max_guests FROM users WHERE max_guests IS NOT NULL AND deleted_at IS NULL ORDER BY name"
     )).fetchall()
-    return [{"id": r["id"], "name": r["name"], "phone": r["phone"], "max_guests": r["max_guests"]} for r in rows]
+    return [{"id": r["id"], "name": r["name"], "phone": ("•••• " + r["phone"][-4:]) if r["phone"] else "", "max_guests": r["max_guests"]} for r in rows]
 
 
 @router.get("/player-search")

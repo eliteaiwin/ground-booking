@@ -1209,7 +1209,12 @@ async def get_user_summary(
             pass
 
     rankings = await _build_rankings(db)
-    me = next((r for r in rankings if r["user_id"] == target_user_id), {})
+    me = dict(next((r for r in rankings if r["user_id"] == target_user_id), {}))
+    if not me.get("games_played"):
+        me["games_played"] = (await (await db.execute(
+            """SELECT COUNT(DISTINCT gp.game_id) AS n FROM game_players gp JOIN games g ON g.id = gp.game_id
+               WHERE gp.user_id = ? AND gp.status = 'selected' AND g.status = 'completed'""", (target_user_id,)
+        )).fetchone())["n"] or 0
 
     cursor = await db.execute(
         "SELECT id, filename, purpose, created_at FROM user_photos WHERE user_id = ? ORDER BY created_at DESC",
