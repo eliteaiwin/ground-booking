@@ -189,6 +189,27 @@ async def list_guest_limits(
     return [{"id": r["id"], "name": r["name"], "phone": r["phone"], "max_guests": r["max_guests"]} for r in rows]
 
 
+@router.get("/player-search")
+async def player_search(
+    search: str = "",
+    user_id: int = Depends(get_current_user_id),
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    """Find real players by name or phone for moderator preference cards (phones are masked)."""
+    await require_admin_or_moderator(user_id, db)
+    term = search.strip()
+    if len(term) < 2:
+        return []
+    like = "%" + term.replace("%", r"\%").replace("_", r"\_") + "%"
+    rows = await (await db.execute(
+        r"""SELECT id, name, phone FROM users
+           WHERE COALESCE(is_guest, 0) = 0 AND deleted_at IS NULL
+             AND (name LIKE ? ESCAPE '\' OR first_name LIKE ? ESCAPE '\' OR last_name LIKE ? ESCAPE '\' OR phone LIKE ? ESCAPE '\')
+           ORDER BY name LIMIT 20""", (like, like, like, like)
+    )).fetchall()
+    return [{"id": r["id"], "name": r["name"], "phone": ("•••• " + (r["phone"] or "")[-4:]) if r["phone"] else ""} for r in rows]
+
+
 class LinkGuestRequest(BaseModel):
     user_id: int
 

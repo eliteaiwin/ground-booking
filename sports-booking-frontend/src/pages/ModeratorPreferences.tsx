@@ -46,7 +46,7 @@ function PayFirstPlayers() {
   useEffect(() => {
     if (search.trim().length < 2) { setResults([]); return; }
     const t = setTimeout(() => {
-      api.searchUsers({ search: search.trim() })
+      api.playerSearch(search.trim())
         .then((u: UserLite[]) => setResults(u.slice(0, 8)))
         .catch(() => setResults([]));
     }, 300);
@@ -101,7 +101,7 @@ function GuestLimits({ max }: { max: number }) {
   useEffect(() => {
     if (search.trim().length < 2) { setResults([]); return; }
     const t = setTimeout(() => {
-      api.searchUsers({ search: search.trim() })
+      api.playerSearch(search.trim())
         .then((u: UserLite[]) => setResults(u.slice(0, 8)))
         .catch(() => setResults([]));
     }, 300);
@@ -166,7 +166,7 @@ function GuestLinkCard() {
   useEffect(() => {
     if (search.trim().length < 2) { setResults([]); return; }
     const t = setTimeout(() => {
-      api.searchUsers({ search: search.trim() })
+      api.playerSearch(search.trim())
         .then((u: UserLite[]) => setResults(u.slice(0, 8)))
         .catch(() => setResults([]));
     }, 300);
@@ -264,7 +264,7 @@ function GameDefaultsCard() {
   useEffect(() => {
     if (search.trim().length < 2) { setResults([]); return; }
     const t = setTimeout(() => {
-      api.searchUsers({ search: search.trim() })
+      api.playerSearch(search.trim())
         .then((u: { id: number; name: string; phone: string }[]) => setResults(u.slice(0, 8)))
         .catch(() => setResults([]));
     }, 300);

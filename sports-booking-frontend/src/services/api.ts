@@ -472,6 +472,7 @@ export const api = {
   getGameDefaults: () => request('/api/preferences/game-defaults'),
   getPayFirstPlayers: () => request('/api/preferences/pay-first-players'),
   getGuestLimits: () => request('/api/preferences/guest-limits'),
+  playerSearch: (search: string) => request(`/api/preferences/player-search?search=${encodeURIComponent(search)}`),
   listGuests: () => request('/api/preferences/guests'),
   linkGuest: (guestId: number, userId: number) =>
     request(`/api/preferences/guests/${guestId}/link`, { method: 'POST', body: JSON.stringify({ user_id: userId }) }),
