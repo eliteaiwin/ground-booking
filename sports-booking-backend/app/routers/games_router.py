@@ -1260,6 +1260,7 @@ async def get_game_dict(db: aiosqlite.Connection, game_id: int) -> dict:
         "show_quit_penalty": (await get_app_setting(db, "show_quit_penalty", "false")) == "true",
         "pay_first_enabled": (await get_app_setting(db, "pay_first_enabled", "false")) == "true",
         "is_archived": is_archived,
+        "hidden_from_players": bool(game["hidden_from_players"]),
         "is_past": _game_has_ended(game),
         "roster_locked": await _roster_locked(db, game),
         "roster_edit_days": int(await get_app_setting(db, "roster_edit_days", "3") or 3),
@@ -1565,17 +1566,20 @@ async def create_game_series(
 
 
 async def _hidden_draft_ids(db: aiosqlite.Connection, user_id: int) -> set:
-    """Draft games are visible only to their creator and to Admins; nobody sees them while in User mode."""
+    """Draft games are visible only to their creator and to Admins; nobody sees them while in User mode.
+    Games a moderator hid from players are seen only by moderators, ground management and Admins."""
     if active_role.get() in ("user", "user_read_only"):
-        rows = await (await db.execute("SELECT id FROM games WHERE status = 'draft'")).fetchall()
+        rows = await (await db.execute("SELECT id FROM games WHERE status = 'draft' OR hidden_from_players = 1")).fetchall()
         return {r["id"] for r in rows}
-    is_admin = await (await db.execute(
-        "SELECT 1 FROM user_roles WHERE user_id = ? AND role = 'admin'", (user_id,)
-    )).fetchone()
-    if is_admin:
+    roles = {r["role"] for r in await (await db.execute(
+        "SELECT role FROM user_roles WHERE user_id = ?", (user_id,)
+    )).fetchall()}
+    if "admin" in roles:
         return set()
+    staff = bool(roles & {"moderator", "ground_management"})
     rows = await (await db.execute(
-        "SELECT id FROM games WHERE status = 'draft' AND (created_by IS NULL OR created_by != ?)", (user_id,)
+        """SELECT id FROM games WHERE (status = 'draft' AND (created_by IS NULL OR created_by != ?))
+           OR (hidden_from_players = 1 AND ? = 0)""", (user_id, 1 if staff else 0)
     )).fetchall()
     return {r["id"] for r in rows}
 
@@ -3381,6 +3385,27 @@ async def cancel_game(
     return await get_game_dict(db, game_id)
 
 
+class GameVisibilityRequest(BaseModel):
+    hidden: bool
+
+
+@router.post("/{game_id}/visibility")
+async def set_game_visibility(
+    game_id: int,
+    req: GameVisibilityRequest,
+    user_id: int = Depends(get_current_user_id),
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    """Moderators hide a game (e.g. cancelled or started by mistake) from players, or show it again."""
+    await require_game_moderator(user_id, game_id, db)
+    if not await _get_game(db, game_id):
+        raise HTTPException(status_code=404, detail="Game not found")
+    await db.execute("UPDATE games SET hidden_from_players = ? WHERE id = ?", (1 if req.hidden else 0, game_id))
+    await log_event(db, game_id, "hidden" if req.hidden else "unhidden", actor_id=user_id)
+    await db.commit()
+    return await get_game_dict(db, game_id)
+
+
 @router.delete("/{game_id:int}")
 async def delete_game(
     game_id: int,
@@ -3408,10 +3433,12 @@ async def delete_game(
         )).fetchone()
         if not is_admin:
             raise HTTPException(status_code=403, detail="Only an Admin can delete an archived game")
-    elif _game_has_ended(game):
-        raise HTTPException(status_code=400, detail="A game that is over can't be deleted")
-    elif game["status"] not in ("draft", "cancelled"):
-        raise HTTPException(status_code=400, detail="Only draft or cancelled games can be deleted")
+    elif not await (await db.execute(
+            "SELECT 1 FROM user_roles WHERE user_id = ? AND role = 'admin'", (user_id,))).fetchone():
+        await require_game_moderator(user_id, game_id, db)
+        if await (await db.execute(
+                "SELECT 1 FROM payments WHERE game_id = ? AND COALESCE(paid_amount, 0) > 0", (game_id,))).fetchone():
+            raise HTTPException(status_code=400, detail="Players have already paid for this game. Hide it instead, or ask an Admin to delete it")
 
     # Delete all related records
     await db.execute("DELETE FROM potd_votes WHERE game_id = ?", (game_id,))

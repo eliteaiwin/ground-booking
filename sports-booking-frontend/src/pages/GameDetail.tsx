@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Trophy, Users, Clock, MapPin, Phone, Star, Share2, MessageCircle, Bell, AlertTriangle, CreditCard, GripVertical, CheckCircle, Info, Banknote, Pencil, XCircle, Wallet, Trash2, Search, Plus, Copy, X, Check, Undo2, Lightbulb, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Trophy, Users, Clock, MapPin, Phone, Star, Share2, MessageCircle, Bell, AlertTriangle, CreditCard, GripVertical, CheckCircle, Info, Banknote, Pencil, XCircle, Wallet, Trash2, Search, Plus, Copy, X, Check, Undo2, Lightbulb, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import CompleteGameDialog from './CompleteGameDialog';
 import EditCompletedGameDialog from './EditCompletedGameDialog';
 import { Player, formatPlayerDisplay } from '@/lib/player';
@@ -449,6 +449,7 @@ interface Game {
   late_quit_hours?: number;
   late_quit_now?: boolean;
   my_guest_limit?: number;
+  hidden_from_players?: boolean;
   allow_position_selection?: boolean;
   ground_map_url?: string;
   show_quit_penalty?: boolean;
@@ -1059,7 +1060,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
     while (new Date(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${game.game_time || '23:59'}`) <= now);
     return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   })();
-  const canDeleteGame = game.status === 'draft' ? (isAdmin || game.created_by === user?.id) : game.is_archived ? isAdmin : (isAdmin || isModerator || isGroundManagement) && !gameIsOver && (game.status === 'draft' || game.status === 'cancelled');
+  const canDeleteGame = game.status === 'draft' ? (isAdmin || game.created_by === user?.id) : game.is_archived ? isAdmin : (isAdmin || isModerator);
+  const canHideGame = (isAdmin || isModerator) && game.status !== 'draft';
   const reveal = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   const openEditGame = () => {
     setEditPayeeUserId(game.payee ? String(game.payee.id) : '');
@@ -1102,6 +1104,17 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               {canCloneGame && (
                 <button type="button" onClick={() => setCloneOpen(true)} aria-label="Clone game" title="Clone game" data-testid="hdr-clone"
                   className="p-1.5 rounded-md hover:bg-white/20"><Copy size={18} /></button>
+              )}
+              {canHideGame && (
+                <button type="button" data-testid="hdr-hide"
+                  aria-label={game.hidden_from_players ? 'Show game to players' : 'Hide game from players'}
+                  title={game.hidden_from_players ? 'Hidden from players. Tap to show it again' : 'Hide from players'}
+                  disabled={actionLoading === 'hide'}
+                  onClick={() => (game.hidden_from_players || window.confirm('Hide this game from players? Moderators and Admins will still see it.')) &&
+                    handleAction('hide', () => api.setGameHidden(game.id, !game.hidden_from_players))}
+                  className={`p-1.5 rounded-md hover:bg-white/20 ${game.hidden_from_players ? 'bg-white/25' : ''}`}>
+                  {game.hidden_from_players ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               )}
               {canDeleteGame && (
                 <button type="button" onClick={() => guardCompleted('delete')} aria-label="Delete game" title="Delete game" data-testid="hdr-delete"
@@ -1159,6 +1172,11 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                   <Badge className={`${statusColor(game.status)} mt-1`}>{statusLabel(game.status)}</Badge>
                 )}
                 {game.is_archived && <ArchivedIcon className="mt-1" />}
+                {game.hidden_from_players && (
+                  <Badge className="mt-1 bg-gray-700 text-white gap-1" data-testid="hidden-badge" title="Only moderators and Admins can see this game">
+                    <EyeOff size={12} /> Hidden
+                  </Badge>
+                )}
                 <a href={game.ground_map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(game.ground_name)}`}
                   target="_blank" rel="noreferrer" data-testid="maps-link" aria-label="Open ground location in Google Maps" title="Open in Google Maps"
                   className="mt-1 inline-flex items-center justify-center w-7 h-7 rounded-md bg-white shadow-sm hover:scale-105 transition-transform">

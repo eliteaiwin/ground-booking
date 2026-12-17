@@ -327,6 +327,8 @@ export const api = {
   cloneGame: (id: number) =>
     request(`/api/games/${id}/clone`, { method: 'POST' }),
 
+  setGameHidden: (id: number, hidden: boolean) =>
+    request(`/api/games/${id}/visibility`, { method: 'POST', body: JSON.stringify({ hidden }) }),
   deleteGame: (id: number) =>
     request(`/api/games/${id}`, { method: 'DELETE' }),
 
