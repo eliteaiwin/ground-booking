@@ -10,6 +10,7 @@ interface Payment {
   id: number;
   game_id: number;
   game_title: string;
+  guest_name?: string;
   sport_type: string;
   game_date: string;
   game_time: string;
@@ -84,6 +85,7 @@ export default function MyPayments({ onBack }: Props) {
                   <SportTile sport={payment.sport_type} />
                   <div className="flex-1">
                     <h4 className="font-semibold text-gray-800">{payment.game_title}</h4>
+                    {payment.guest_name && <p className="text-xs text-purple-600" data-testid="guest-payment">For your guest {payment.guest_name}</p>}
                     <p className="text-xs text-gray-500">{payment.ground_name} - {payment.game_date}</p>
                   </div>
                   <div className="text-right">

@@ -206,10 +206,12 @@ async def my_payments(
     db: aiosqlite.Connection = Depends(get_db)
 ):
     cursor = await db.execute(
-        """SELECT p.*, g.title, g.sport_type, g.game_date, g.game_time, g.ground_name
+        """SELECT p.*, g.title, g.sport_type, g.game_date, g.game_time, g.ground_name,
+                  CASE WHEN p.user_id != ? THEN (SELECT name FROM users WHERE id = p.user_id) END AS guest_name
            FROM payments p JOIN games g ON p.game_id = g.id 
-           WHERE p.user_id = ? ORDER BY g.game_date DESC""",
-        (user_id,)
+           WHERE p.user_id = ? OR p.user_id IN (SELECT id FROM users WHERE is_guest = 1 AND guest_of = ?)
+           ORDER BY g.game_date DESC""",
+        (user_id, user_id, user_id)
     )
     payments = await cursor.fetchall()
     currencies = {name: await ground_currency(db, name) for name in {p["ground_name"] for p in payments}}
@@ -227,7 +229,8 @@ async def my_payments(
             "paid_amount": p["paid_amount"] or 0,
             "pending": max(0, p["amount"] - (p["paid_amount"] or 0)),
             "status": "paid" if (p["paid_amount"] or 0) >= p["amount"] else "pending",
-            "paid_at": p["paid_at"]
+            "paid_at": p["paid_at"],
+            "guest_name": p["guest_name"] or "",
         }
         for p in payments
     ]

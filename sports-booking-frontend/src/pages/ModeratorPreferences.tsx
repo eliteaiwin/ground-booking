@@ -29,6 +29,7 @@ interface GameDefaults {
   late_quit_hours?: number;
   show_decimal_amounts?: boolean;
   payment_reminder_gap_hours?: number;
+  max_guests_per_player?: number;
 }
 
 type UserLite = { id: number; name: string; phone: string };
@@ -88,6 +89,67 @@ function PayFirstPlayers() {
   );
 }
 
+function GuestLimits({ max }: { max: number }) {
+  const [players, setPlayers] = useState<(UserLite & { max_guests: number })[]>([]);
+  const [search, setSearch] = useState('');
+  const [results, setResults] = useState<UserLite[]>([]);
+  const [error, setError] = useState('');
+
+  const load = () => api.getGuestLimits().then(setPlayers).catch(() => setPlayers([]));
+  useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    if (search.trim().length < 2) { setResults([]); return; }
+    const t = setTimeout(() => {
+      api.searchUsers({ search: search.trim() })
+        .then((u: UserLite[]) => setResults(u.slice(0, 8)))
+        .catch(() => setResults([]));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const setLimit = async (id: number, value: number | null) => {
+    setError('');
+    try {
+      await api.setGuestLimit(id, value);
+      setSearch(''); setResults([]);
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not update');
+    }
+  };
+
+  const options = Array.from({ length: max + 1 }, (_, i) => i);
+  return (
+    <div className="space-y-2 pl-6" data-testid="guest-limits">
+      <p className="text-xs text-gray-500">Players below can bring fewer guests than the default, or none.</p>
+      {players.map(p => (
+        <div key={p.id} className="flex items-center justify-between gap-2 text-sm border rounded-md px-3 py-1.5">
+          <span className="truncate">{p.name} <span className="text-xs text-gray-400">{formatPhone(p.phone)}</span></span>
+          <div className="flex items-center gap-2 shrink-0">
+            <select className="border rounded px-1 py-0.5 text-xs" value={Math.min(p.max_guests, max)} aria-label={`Guests for ${p.name}`}
+              data-testid={`guest-limit-${p.id}`} onChange={e => setLimit(p.id, parseInt(e.target.value))}>
+              {options.map(n => <option key={n} value={n}>{n === 0 ? 'No guests' : `Up to ${n}`}</option>)}
+            </select>
+            <button type="button" aria-label={`Reset ${p.name}`} className="text-red-500 hover:text-red-700" onClick={() => setLimit(p.id, null)}><X size={16} /></button>
+          </div>
+        </div>
+      ))}
+      <Input placeholder="Type a name or phone to limit a player" value={search} onChange={e => setSearch(e.target.value)} data-testid="guest-limit-search" />
+      {results.length > 0 && (
+        <div className="border rounded-md divide-y max-h-48 overflow-y-auto">
+          {results.filter(u => !players.some(p => p.id === u.id)).map(u => (
+            <button key={u.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-green-50 flex justify-between" onClick={() => setLimit(u.id, 0)}>
+              <span>{u.name}</span><span className="text-xs text-gray-400">{formatPhone(u.phone)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
+
 function GameDefaultsCard() {
   const [defaults, setDefaults] = useState<GameDefaults | null>(null);
   const [potd, setPotd] = useState('1440');
@@ -95,6 +157,7 @@ function GameDefaultsCard() {
   const [rosterDays, setRosterDays] = useState('3');
   const [lateQuit, setLateQuit] = useState('2');
   const [reminderGap, setReminderGap] = useState('24');
+  const [maxGuests, setMaxGuests] = useState('3');
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<{ id: number; name: string; phone: string }[]>([]);
   const [message, setMessage] = useState('');
@@ -107,6 +170,7 @@ function GameDefaultsCard() {
       setRosterDays(String(d.roster_edit_days ?? 3));
       setLateQuit(String(d.late_quit_hours ?? 2));
       setReminderGap(String(d.payment_reminder_gap_hours ?? 24));
+      setMaxGuests(String(d.max_guests_per_player ?? 3));
     }).catch(() => {});
   }, []);
 
@@ -183,6 +247,13 @@ function GameDefaultsCard() {
             data-testid="late-quit-hours" onBlur={() => save({ late_quit_hours: parseInt(lateQuit) || 0 })} />
           <p className="text-xs text-gray-500">They're asked to contact a moderator instead. 0 turns this off.</p>
         </div>
+        <div className="space-y-2 max-w-[50%]">
+          <Label>Max guests per player (+1, +2, ...)</Label>
+          <Input type="number" min="0" max="10" value={maxGuests} onChange={e => setMaxGuests(e.target.value)}
+            data-testid="max-guests" onBlur={() => save({ max_guests_per_player: Math.max(0, Math.min(10, parseInt(maxGuests) || 0)) })} />
+          <p className="text-xs text-gray-500">The player pays for their guests. 0 turns guests off.</p>
+        </div>
+        {(defaults?.max_guests_per_player ?? 0) > 0 && <GuestLimits max={defaults?.max_guests_per_player ?? 3} />}
         <div className="space-y-2 max-w-[50%]">
           <Label>Gap between payment reminders (hours)</Label>
           <Input type="number" min="1" max="168" value={reminderGap} onChange={e => setReminderGap(e.target.value)}

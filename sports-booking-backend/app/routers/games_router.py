@@ -108,6 +108,11 @@ class NominateRequest(BaseModel):
     position: str = ""
 
 
+class AddGuestRequest(BaseModel):
+    name: str = ""
+    host_user_id: Optional[int] = None  # moderators may add a guest for another player
+
+
 class PlayerPrepayRequest(BaseModel):
     must_prepay: bool
     always: Optional[bool] = None
@@ -580,6 +585,8 @@ async def _build_rankings(
                 "combined_score": r["total_goals"],
             })
 
+    guest_ids = {r["id"] for r in await (await db.execute("SELECT id FROM users WHERE is_guest = 1")).fetchall()}
+    rankings = [r for r in rankings if r["user_id"] not in guest_ids]
     rankings.sort(key=lambda x: (-x["combined_score"], -x["potd_points"], -x["total_goals"]))
     for i, r in enumerate(rankings, 1):
         r["rank"] = i
@@ -678,6 +685,8 @@ async def _compute_streaks(
 
 async def create_notification(db: aiosqlite.Connection, user_id: int, game_id: int, notif_type: str, message: str,
                               ref_id: Optional[int] = None):
+    if await (await db.execute("SELECT 1 FROM users WHERE id = ? AND is_guest = 1", (user_id,))).fetchone():
+        return
     await db.execute(
         "INSERT INTO notifications (user_id, game_id, type, message, ref_id) VALUES (?, ?, ?, ?, ?)",
         (user_id, game_id, notif_type, message, ref_id)
@@ -956,7 +965,7 @@ async def get_game_dict(db: aiosqlite.Connection, game_id: int) -> dict:
 
     # Get players
     cursor = await db.execute(
-        """SELECT gp.*, u.name, u.phone, u.display_name, u.gender, u.always_prepay FROM game_players gp 
+        """SELECT gp.*, u.name, u.phone, u.display_name, u.gender, u.always_prepay, u.is_guest, u.guest_of FROM game_players gp 
            JOIN users u ON gp.user_id = u.id 
            WHERE gp.game_id = ? ORDER BY COALESCE(gp.list_at, gp.joined_at), gp.id""",
         (game_id,)
@@ -1020,7 +1029,10 @@ async def get_game_dict(db: aiosqlite.Connection, game_id: int) -> dict:
                 joined_display = jdt.strftime("%-d-%b-%y %-I:%M %p")
             except Exception:
                 joined_display = joined_at_str[:16] if len(joined_at_str) > 16 else joined_at_str
-        if nom_by:
+        if p["is_guest"]:
+            host = nominator_map.get(p["guest_of"] or nom_by)
+            nom_info = f"Guest of {host['name'] if host else 'another player'}" + (f", added on {joined_display}" if joined_display else "")
+        elif nom_by:
             if nom_by == p["user_id"]:
                 nom_info = f"Self Nominated" + (f" on {joined_display}" if joined_display else "")
             elif nom_by in nominator_map:
@@ -1051,7 +1063,12 @@ async def get_game_dict(db: aiosqlite.Connection, game_id: int) -> dict:
             "gender": p["gender"] or "",
             "tentative": bool(p["tentative"]),
             "tentative_nudged_at": p["tentative_nudged_at"] if "tentative_nudged_at" in p.keys() else None,
+            "is_guest": bool(p["is_guest"]),
+            "guest_of": p["guest_of"],
         }
+        if p["is_guest"]:
+            player_data["phone"] = ""
+            player_data["display_name"] = p["name"]
         if p["status"] == "selected":
             selected.append(player_data)
         elif p["status"] == PAY_FIRST_STATUS:
@@ -1623,6 +1640,7 @@ async def get_game(
     result["is_receiver"] = await is_game_receiver(db, user_id, game_id)
     result["ground_country_code"] = await _ground_country_code(db, result.get("ground_name") or "")
     result["ground_map_url"] = await _ground_map_url(db, result.get("ground_name") or "")
+    result["my_guest_limit"] = await _guest_allowance(db, user_id)
     sees_contacts = (await (await db.execute(
         "SELECT 1 FROM user_roles WHERE user_id = ? AND role IN ('admin', 'moderator', 'ground_management')",
         (user_id,)
@@ -2437,6 +2455,14 @@ async def _quit_game(game_id: int, user_id: int, db: aiosqlite.Connection, by_mo
 
     await _recalc_game_cost(db, game_id)
     await db.commit()
+    guests = await (await db.execute(
+        """SELECT gp.user_id FROM game_players gp JOIN users u ON u.id = gp.user_id
+           WHERE gp.game_id = ? AND u.is_guest = 1 AND u.guest_of = ?""", (game_id, user_id))).fetchall()
+    for g in guests:
+        try:
+            await _quit_game(game_id, g["user_id"], db, by_moderator=True, actor_id=actor_id or user_id)
+        except HTTPException:
+            pass
     if must_pay:
         return {"message": "You have quit the game but must still pay as it is within the penalty window.", "must_pay": True}
     return {"message": "You have quit the game", "must_pay": False}
@@ -2471,6 +2497,75 @@ async def remove_player(
         await db.commit()
         result = {**result, "message": "Player removed from the game"}
     return result
+
+
+async def _guest_allowance(db: aiosqlite.Connection, uid: int) -> int:
+    """How many guests a player may bring to one game."""
+    default = int(await get_app_setting(db, "max_guests_per_player", "3") or 0)
+    row = await (await db.execute("SELECT max_guests, is_guest FROM users WHERE id = ?", (uid,))).fetchone()
+    if not row or row["is_guest"]:
+        return 0
+    return default if row["max_guests"] is None else min(default, row["max_guests"])
+
+
+@router.post("/{game_id}/guests")
+async def add_guest(
+    game_id: int,
+    req: AddGuestRequest,
+    user_id: int = Depends(get_current_user_id),
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    """A player brings a guest (shown as "Name +1"); the guest takes a seat and the host pays for them."""
+    host_id = req.host_user_id or user_id
+    if host_id != user_id:
+        await require_game_moderator(user_id, game_id, db)
+    await _write_lock(db)
+    game = await _get_game(db, game_id)
+    if not game:
+        raise HTTPException(status_code=404, detail="Game not found")
+    if game["status"] not in ("voting_open", "in_progress") or _game_has_ended(game):
+        raise HTTPException(status_code=400, detail="Guests can only be added while the game is open")
+    if await _is_readonly_user(db, host_id):
+        raise HTTPException(status_code=400, detail=READONLY_JOIN_DETAIL)
+    host_row = await (await db.execute(
+        """SELECT u.name, u.first_name, u.display_name, gp.status FROM game_players gp JOIN users u ON u.id = gp.user_id
+           WHERE gp.game_id = ? AND gp.user_id = ? AND COALESCE(u.is_guest, 0) = 0""", (game_id, host_id))).fetchone()
+    if not host_row or host_row["status"] not in ("selected", "waiting"):
+        raise HTTPException(status_code=400, detail="Join the game first, then add your guests")
+    limit = await _guest_allowance(db, host_id)
+    existing = await (await db.execute(
+        """SELECT u.first_name FROM game_players gp JOIN users u ON u.id = gp.user_id
+           WHERE gp.game_id = ? AND u.is_guest = 1 AND u.guest_of = ?""", (game_id, host_id))).fetchall()
+    if limit <= 0:
+        raise HTTPException(status_code=400, detail="Adding guests is turned off for this player")
+    if len(existing) >= limit:
+        raise HTTPException(status_code=400, detail=f"You can add up to {limit} guest{'s' if limit != 1 else ''}")
+    used = set()
+    for r in existing:
+        tail = (r["first_name"] or "").rsplit("+", 1)[-1].split(" ")[0]
+        if tail.isdigit():
+            used.add(int(tail))
+    n = next(i for i in range(1, limit + 2) if i not in used)
+    host_name = (host_row["display_name"] or "").strip() or host_row["first_name"] or host_row["name"].split(" ")[0]
+    guest_name = (req.name or "").strip()[:40]
+    label = f"{host_name} +{n}" + (f" ({guest_name})" if guest_name else "")
+    cur = await db.execute(
+        "INSERT INTO users (first_name, name, phone, is_guest, guest_of) VALUES (?, ?, ?, 1, ?)",
+        (label, label, f"guest-{host_id}-{game_id}-{hashlib.sha1(os.urandom(8)).hexdigest()[:10]}", host_id))
+    guest_id = cur.lastrowid
+    selected_count, waiting_count = await _list_counts(db, game_id)
+    status = "selected" if selected_count < game["max_players"] and not waiting_count else "waiting"
+    await db.execute(
+        "INSERT INTO game_players (game_id, user_id, status, nominated_by) VALUES (?, ?, ?, ?)",
+        (game_id, guest_id, status, host_id))
+    await log_event(db, game_id, "nominated" if status == "selected" else "nominated_waiting", user_id=guest_id, actor_id=host_id)
+    if status == "selected":
+        await db.execute("INSERT OR IGNORE INTO payments (game_id, user_id, amount) VALUES (?, ?, ?)",
+                         (game_id, guest_id, game["cost_per_person"]))
+    await _recalc_game_cost(db, game_id)
+    await db.commit()
+    return {"status": status, "name": label,
+            "message": f"{label} added" + ("" if status == "selected" else " to the waiting list")}
 
 
 @router.post("/{game_id}/nominate")

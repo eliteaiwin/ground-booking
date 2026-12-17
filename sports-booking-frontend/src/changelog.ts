@@ -2,6 +2,12 @@
 export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '1.72', date: '2026-12-18', changes: [
+    'Bring guests: after joining a game, tap Add guest to add a +1, +2 or +3 (name optional), e.g. "Sarvagya +1 (Rahul)"',
+    'Guests take a seat (or wait in the waiting list), share the cost, and the player who brought them pays for them',
+    'Tap a guest to see whose guest they are; if the player quits, their guests are removed too',
+    'Game preferences: set Max guests per player (default 3), and turn guests off or lower the limit for particular players',
+  ] },
   { version: '1.71', date: '2026-12-16', changes: [
     'Chat is now one group per ground and game slot (e.g. "Bangalore - Whitefield United" + "Wed 8:00 – 9:30 PM"), like separate WhatsApp groups',
     'Only people who played, nominated or were on the waiting list in that slot in the last 90 days (or in an upcoming game) can see its chat',

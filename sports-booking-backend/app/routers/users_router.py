@@ -175,7 +175,7 @@ async def list_users(
     if scope is not None and ground_id and ground_id not in scope:
         raise HTTPException(status_code=403, detail="Not an admin of this ground")
 
-    query = "SELECT id, user_code, first_name, last_name, name, display_name, always_prepay, phone, country_code, email, notification_preference, sports, locations, sport_positions, profile_pic, is_disabled, disabled_reason, created_at FROM users WHERE 1=1"
+    query = "SELECT id, user_code, first_name, last_name, name, display_name, always_prepay, phone, country_code, email, notification_preference, sports, locations, sport_positions, profile_pic, is_disabled, disabled_reason, created_at FROM users WHERE COALESCE(is_guest, 0) = 0"
     params: list = []
 
     if search:

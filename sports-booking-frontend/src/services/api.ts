@@ -469,11 +469,17 @@ export const api = {
 
   getGameDefaults: () => request('/api/preferences/game-defaults'),
   getPayFirstPlayers: () => request('/api/preferences/pay-first-players'),
+  getGuestLimits: () => request('/api/preferences/guest-limits'),
+  setGuestLimit: (userId: number, maxGuests: number | null) =>
+    request(`/api/preferences/guest-limits/${userId}`, { method: 'PUT', body: JSON.stringify({ max_guests: maxGuests }) }),
+  addGuest: (gameId: number, name: string, hostUserId?: number) =>
+    request(`/api/games/${gameId}/guests`, { method: 'POST', body: JSON.stringify({ name, host_user_id: hostUserId }) }),
   updateGameDefaults: (data: {
     default_payee_user_id?: number; default_quit_penalty_hours?: number;
     default_potd_delay_minutes?: number; allow_position_selection?: boolean; show_quit_penalty?: boolean;
     pay_first_enabled?: boolean; show_decimal_amounts?: boolean; payment_reminder_gap_hours?: number;
     default_payment_collection?: string; roster_edit_days?: number; late_quit_hours?: number;
+    max_guests_per_player?: number;
   }) =>
     request('/api/preferences/game-defaults', { method: 'PUT', body: JSON.stringify(data) }),
 

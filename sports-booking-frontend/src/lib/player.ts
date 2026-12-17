@@ -1,6 +1,8 @@
 import { formatPhone } from '@/lib/phone';
 export interface Player {
   display_name?: string;
+  is_guest?: boolean;
+  guest_of?: number | null;
   must_prepay?: boolean;
   always_prepay?: boolean;
   id: number;

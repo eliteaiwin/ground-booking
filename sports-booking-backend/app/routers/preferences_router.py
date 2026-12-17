@@ -80,6 +80,11 @@ class GameDefaultsRequest(BaseModel):
     late_quit_hours: Optional[int] = None
     show_decimal_amounts: Optional[bool] = None
     payment_reminder_gap_hours: Optional[int] = None
+    max_guests_per_player: Optional[int] = None
+
+
+class GuestLimitRequest(BaseModel):
+    max_guests: Optional[int] = None  # None = use the default
 
 
 async def game_defaults(db: aiosqlite.Connection) -> dict:
@@ -111,6 +116,7 @@ async def game_defaults(db: aiosqlite.Connection) -> dict:
         "late_quit_hours": int(await get_app_setting(db, "late_quit_hours", "2") or 0),
         "show_decimal_amounts": (await get_app_setting(db, "show_decimal_amounts", "false")) == "true",
         "payment_reminder_gap_hours": int(await get_app_setting(db, "payment_reminder_gap_hours", "24") or 24),
+        "max_guests_per_player": int(await get_app_setting(db, "max_guests_per_player", "3") or 0),
     }
 
 
@@ -163,7 +169,42 @@ async def update_game_defaults(
         await set_app_setting(db, "payment_reminder_gap_hours", str(req.payment_reminder_gap_hours))
     if req.show_decimal_amounts is not None:
         await set_app_setting(db, "show_decimal_amounts", "true" if req.show_decimal_amounts else "false")
+    if req.max_guests_per_player is not None:
+        if not 0 <= req.max_guests_per_player <= 10:
+            raise HTTPException(status_code=400, detail="Guests per player must be 0-10")
+        await set_app_setting(db, "max_guests_per_player", str(req.max_guests_per_player))
     return await game_defaults(db)
+
+
+@router.get("/guest-limits")
+async def list_guest_limits(
+    user_id: int = Depends(get_current_user_id),
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    """Players whose guest limit differs from the default."""
+    await require_admin_or_moderator(user_id, db)
+    rows = await (await db.execute(
+        "SELECT id, name, phone, max_guests FROM users WHERE max_guests IS NOT NULL AND deleted_at IS NULL ORDER BY name"
+    )).fetchall()
+    return [{"id": r["id"], "name": r["name"], "phone": r["phone"], "max_guests": r["max_guests"]} for r in rows]
+
+
+@router.put("/guest-limits/{target_user_id}")
+async def set_guest_limit(
+    target_user_id: int,
+    req: GuestLimitRequest,
+    user_id: int = Depends(get_current_user_id),
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    await require_admin_or_moderator(user_id, db)
+    if req.max_guests is not None and not 0 <= req.max_guests <= 10:
+        raise HTTPException(status_code=400, detail="Guests must be 0-10")
+    cur = await db.execute("UPDATE users SET max_guests = ? WHERE id = ? AND COALESCE(is_guest, 0) = 0",
+                           (req.max_guests, target_user_id))
+    if cur.rowcount == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    await db.commit()
+    return {"message": "Guest limit updated"}
 
 
 class AppLinksRequest(BaseModel):

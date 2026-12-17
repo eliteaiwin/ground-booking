@@ -81,7 +81,7 @@ function JerseyPicker({ value, taken, onChange, testId }: { value: string; taken
   );
 }
 
-const NOMINATION_COLOR = { self: 'text-green-600', moderator: 'text-blue-600' } as const;
+const NOMINATION_COLOR = { self: 'text-green-600', moderator: 'text-blue-600', guest: 'text-purple-600' } as const;
 
 const longDateTime = (ts?: string | null): string => {
   if (!ts) return '';
@@ -95,6 +95,9 @@ function nomination(player: Player): { tone: keyof typeof NOMINATION_COLOR; text
   const who = player.display_name || player.name.split(' ')[0];
   const when = longDateTime(player.joined_at);
   const on = when ? ` on ${when}` : '';
+  if (player.is_guest) {
+    return { tone: 'guest', text: `Guest of ${player.nominated_by_name || 'another player'}, who pays for them. Added${on}` };
+  }
   if (player.nominated_by != null && player.nominated_by !== player.user_id) {
     return { tone: 'moderator', text: `Moderator ${player.nominated_by_name || 'someone'} nominated ${who}${on}` };
   }
@@ -442,6 +445,7 @@ interface Game {
   roster_edit_days?: number;
   late_quit_hours?: number;
   late_quit_now?: boolean;
+  my_guest_limit?: number;
   allow_position_selection?: boolean;
   ground_map_url?: string;
   show_quit_penalty?: boolean;
@@ -596,6 +600,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
   const [lateQuitWarning, setLateQuitWarning] = useState<'' | 'wl' | 'declined'>('');
   const [showJoinConfirm, setShowJoinConfirm] = useState(false);
   const [joinTentative, setJoinTentative] = useState(false);
+  const [guestName, setGuestName] = useState('');
+  const [guestOpen, setGuestOpen] = useState(false);
   const [firstTimeAlert, setFirstTimeAlert] = useState<string | null>(null);
   const [showCancelPreview, setShowCancelPreview] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
@@ -704,6 +710,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
   const canModTent = isModerator || isAdmin;
   const myPlayerRecord = game?.selected_players.find(p => p.user_id === user?.id) || game?.waiting_list.find(p => p.user_id === user?.id);
   const myTentative = !!myPlayerRecord?.tentative && game?.status !== 'completed';
+  const myGuests = [...(game?.selected_players ?? []), ...(game?.waiting_list ?? [])].filter(p => p.is_guest && p.guest_of === user?.id);
+  const guestLimit = game?.my_guest_limit ?? 0;
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -1208,6 +1216,34 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               data-testid="mark-tentative" onClick={() => setModTentOpen(true)}>
               Mark Tentative
             </Button>
+          </div>
+        )}
+
+        {myPlayerRecord && !myPlayerRecord.is_guest && guestLimit > 0 && ['voting_open', 'in_progress'].includes(game.status) && !gameIsOver && !isReadOnly && (
+          <div className="space-y-1.5" data-testid="guests-line">
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span className="text-gray-700">
+                {myGuests.length === 0 ? 'Bringing someone?' : `Your guests: ${myGuests.length} of ${guestLimit} (you pay for them)`}
+              </span>
+              {myGuests.length < guestLimit && !guestOpen && (
+                <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-purple-300 text-purple-700 hover:bg-purple-50"
+                  data-testid="add-guest" onClick={() => { setGuestName(''); setGuestOpen(true); }}>
+                  <Plus size={12} className="mr-1" />Add guest
+                </Button>
+              )}
+            </div>
+            {guestOpen && (
+              <div className="flex items-center gap-2" data-testid="add-guest-form">
+                <Input className="h-8 text-sm" placeholder="Guest's name (optional)" maxLength={40} value={guestName}
+                  onChange={e => setGuestName(e.target.value)} data-testid="guest-name" />
+                <Button size="sm" className="h-8 px-3 text-xs bg-purple-600 hover:bg-purple-700" disabled={actionLoading === 'guest'}
+                  data-testid="save-guest"
+                  onClick={() => handleAction('guest', async () => { await api.addGuest(game.id, guestName.trim()); setGuestOpen(false); })}>
+                  {actionLoading === 'guest' ? 'Adding...' : `Add +${myGuests.length + 1}`}
+                </Button>
+                <Button size="sm" variant="ghost" className="h-8 px-2" aria-label="Cancel" onClick={() => setGuestOpen(false)}><X size={14} /></Button>
+              </div>
+            )}
           </div>
         )}
 
@@ -2561,7 +2597,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     if (v && v === potdSecondPref) setPotdSecondPref('');
                     if (v && v === potdThirdPref) setPotdThirdPref('');
                   }}
-                  options={game.selected_players.filter(p => p.user_id !== user?.id).map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name), search: `${p.name} ${p.display_name ?? ''} ${p.phone}`, photo: p.photo || null, gender: p.gender }))} />
+                  options={game.selected_players.filter(p => !p.is_guest && p.user_id !== user?.id).map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name), search: `${p.name} ${p.display_name ?? ''} ${p.phone}`, photo: p.photo || null, gender: p.gender }))} />
               </div>
               {/* 2nd Preference (Optional) */}
               <div>
@@ -2572,7 +2608,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     if (!v || v === potdThirdPref) setPotdThirdPref('');
                   }}
                   options={game.selected_players
-                    .filter(p => p.user_id !== user?.id && String(p.user_id) !== potdFirstPref)
+                    .filter(p => !p.is_guest && p.user_id !== user?.id && String(p.user_id) !== potdFirstPref)
                     .map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name), search: `${p.name} ${p.display_name ?? ''} ${p.phone}`, photo: p.photo || null, gender: p.gender }))} />
               </div>
               {/* 3rd Preference (Optional, requires 2nd) */}
@@ -2581,7 +2617,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 <PersonSearch value={potdThirdPref} onChange={setPotdThirdPref} disabled={!potdSecondPref} testId="potd-third"
                   placeholder={potdSecondPref ? 'Optional - type 3rd best...' : 'Pick 2nd first'}
                   options={game.selected_players
-                    .filter(p => p.user_id !== user?.id && String(p.user_id) !== potdFirstPref && String(p.user_id) !== potdSecondPref)
+                    .filter(p => !p.is_guest && p.user_id !== user?.id && String(p.user_id) !== potdFirstPref && String(p.user_id) !== potdSecondPref)
                     .map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name), search: `${p.name} ${p.display_name ?? ''} ${p.phone}`, photo: p.photo || null, gender: p.gender }))} />
               </div>
               <Button className="w-full bg-yellow-600 hover:bg-yellow-700"
