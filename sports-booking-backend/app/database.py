@@ -654,6 +654,8 @@ async def init_db():
         "ALTER TABLE users ADD COLUMN is_guest INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE users ADD COLUMN guest_of INTEGER",
         "ALTER TABLE users ADD COLUMN max_guests INTEGER",
+        "ALTER TABLE users ADD COLUMN merged_into INTEGER",
+        "ALTER TABLE game_players ADD COLUMN guest_label TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE users ADD COLUMN payout_upi TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE users ADD COLUMN payout_name TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE users ADD COLUMN cf_vendor_id TEXT NOT NULL DEFAULT ''",

@@ -150,6 +150,93 @@ function GuestLimits({ max }: { max: number }) {
   );
 }
 
+type GuestRow = { id: number; name: string; host_name: string; games: number; last_game: string };
+
+function GuestLinkCard() {
+  const [guests, setGuests] = useState<GuestRow[]>([]);
+  const [linking, setLinking] = useState<GuestRow | null>(null);
+  const [search, setSearch] = useState('');
+  const [results, setResults] = useState<UserLite[]>([]);
+  const [picked, setPicked] = useState<UserLite | null>(null);
+  const [message, setMessage] = useState('');
+
+  const load = () => api.listGuests().then(setGuests).catch(() => setGuests([]));
+  useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    if (search.trim().length < 2) { setResults([]); return; }
+    const t = setTimeout(() => {
+      api.searchUsers({ search: search.trim() })
+        .then((u: UserLite[]) => setResults(u.slice(0, 8)))
+        .catch(() => setResults([]));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const close = () => { setLinking(null); setPicked(null); setSearch(''); setResults([]); };
+  const link = async () => {
+    if (!linking || !picked) return;
+    try {
+      const r = await api.linkGuest(linking.id, picked.id);
+      setMessage(r.message); close(); load();
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Could not link');
+    }
+  };
+
+  return (
+    <Card data-testid="guest-link-card">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base">Link guests to players</CardTitle>
+        <p className="text-xs text-gray-500">When a guest joins the app, link them here. Their games, goals, Player of the Day votes and payments move to their account, and old games show their name.</p>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {guests.length === 0 && <p className="text-xs text-gray-400">No guests to link.</p>}
+        {guests.map(g => (
+          <div key={g.id} className="border rounded-md px-3 py-1.5 text-sm space-y-2" data-testid={`guest-row-${g.id}`}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0">
+                <span className="font-medium">{g.name}</span>
+                <span className="block text-xs text-gray-500">Guest of {g.host_name || 'unknown'} · {g.games} game{g.games === 1 ? '' : 's'}{g.last_game ? `, last ${g.last_game}` : ''}</span>
+              </span>
+              {linking?.id !== g.id && (
+                <Button size="sm" variant="outline" className="h-7 text-xs shrink-0" data-testid={`link-guest-${g.id}`}
+                  onClick={() => { close(); setLinking(g); setMessage(''); }}>Link to player</Button>
+              )}
+            </div>
+            {linking?.id === g.id && (
+              <div className="space-y-2">
+                {picked ? (
+                  <div className="flex items-center justify-between gap-2 bg-green-50 rounded px-2 py-1">
+                    <span>{g.name} → <b>{picked.name}</b></span>
+                    <div className="flex gap-1">
+                      <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700" data-testid="confirm-link" onClick={link}>Link</Button>
+                      <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setPicked(null)}>Change</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Input autoFocus placeholder="Type the player's name or phone" value={search} onChange={e => setSearch(e.target.value)} data-testid="link-guest-search" />
+                )}
+                {!picked && results.length > 0 && (
+                  <div className="border rounded-md divide-y max-h-48 overflow-y-auto">
+                    {results.map(u => (
+                      <button key={u.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-green-50 flex justify-between" onClick={() => setPicked(u)}>
+                        <span>{u.name}</span><span className="text-xs text-gray-400">{formatPhone(u.phone)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={close}>Cancel</Button>
+              </div>
+            )}
+          </div>
+        ))}
+        {message && <p className="text-xs text-gray-600" data-testid="guest-link-message">{message}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
 function GameDefaultsCard() {
   const [defaults, setDefaults] = useState<GameDefaults | null>(null);
   const [potd, setPotd] = useState('1440');
@@ -470,6 +557,7 @@ export default function ModeratorPreferences({ onBack }: Props) {
         </Card>
 
         <GameDefaultsCard />
+        <GuestLinkCard />
 
         {isAdmin && appSettings && (
           <Card>

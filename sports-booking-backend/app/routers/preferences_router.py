@@ -189,6 +189,64 @@ async def list_guest_limits(
     return [{"id": r["id"], "name": r["name"], "phone": r["phone"], "max_guests": r["max_guests"]} for r in rows]
 
 
+class LinkGuestRequest(BaseModel):
+    user_id: int
+
+
+@router.get("/guests")
+async def list_guests(
+    user_id: int = Depends(get_current_user_id),
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    """Guests not yet linked to a real player, with the games they played."""
+    await require_admin_or_moderator(user_id, db)
+    rows = await (await db.execute(
+        """SELECT u.id, u.name, h.name AS host_name, COUNT(gp.id) AS games, MAX(g.game_date) AS last_game
+           FROM users u LEFT JOIN users h ON h.id = u.guest_of
+           LEFT JOIN game_players gp ON gp.user_id = u.id LEFT JOIN games g ON g.id = gp.game_id
+           WHERE u.is_guest = 1 AND u.merged_into IS NULL
+           GROUP BY u.id HAVING COUNT(gp.id) > 0 ORDER BY last_game DESC, u.id DESC"""
+    )).fetchall()
+    return [{"id": r["id"], "name": r["name"], "host_name": r["host_name"] or "", "games": r["games"],
+             "last_game": r["last_game"] or ""} for r in rows]
+
+
+@router.post("/guests/{guest_id}/link")
+async def link_guest(
+    guest_id: int,
+    req: LinkGuestRequest,
+    user_id: int = Depends(get_current_user_id),
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    """Move a guest's games, goals, votes and payments to a real player. Old games then show the player,
+    with a note that they came as the guest (e.g. "Sarvagya +1")."""
+    await require_admin_or_moderator(user_id, db)
+    guest = await (await db.execute(
+        "SELECT id, name FROM users WHERE id = ? AND is_guest = 1 AND merged_into IS NULL", (guest_id,))).fetchone()
+    if not guest:
+        raise HTTPException(status_code=404, detail="Guest not found or already linked")
+    target = await (await db.execute(
+        "SELECT id, name FROM users WHERE id = ? AND COALESCE(is_guest, 0) = 0 AND deleted_at IS NULL", (req.user_id,))).fetchone()
+    if not target:
+        raise HTTPException(status_code=404, detail="Player not found")
+    clash = await (await db.execute(
+        """SELECT g.title, g.game_date FROM game_players a JOIN game_players b ON a.game_id = b.game_id
+           JOIN games g ON g.id = a.game_id WHERE a.user_id = ? AND b.user_id = ?""", (guest_id, req.user_id))).fetchall()
+    if clash:
+        games = ", ".join(f"{c['title']} ({c['game_date']})" for c in clash)
+        raise HTTPException(status_code=400, detail=f"{target['name']} and {guest['name']} are both in: {games}. Remove one of them first.")
+    await db.execute("UPDATE game_players SET guest_label = ? WHERE user_id = ?", (guest["name"], guest_id))
+    for table, col in (("game_players", "user_id"), ("payments", "user_id"), ("goal_scorers", "user_id"),
+                       ("goal_times", "user_id"), ("potd_votes", "player_id"), ("game_events", "user_id"),
+                       ("payment_reminders", "user_id"), ("payment_orders", "user_id"),
+                       ("payment_settlements", "user_id")):
+        await db.execute(f"UPDATE OR IGNORE {table} SET {col} = ? WHERE {col} = ?", (req.user_id, guest_id))
+    await db.execute("DELETE FROM payment_reminders WHERE user_id = ?", (guest_id,))
+    await db.execute("UPDATE users SET merged_into = ?, deleted_at = CURRENT_TIMESTAMP WHERE id = ?", (req.user_id, guest_id))
+    await db.commit()
+    return {"message": f"{guest['name']} is now linked to {target['name']}"}
+
+
 @router.put("/guest-limits/{target_user_id}")
 async def set_guest_limit(
     target_user_id: int,

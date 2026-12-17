@@ -95,6 +95,9 @@ function nomination(player: Player): { tone: keyof typeof NOMINATION_COLOR; text
   const who = player.display_name || player.name.split(' ')[0];
   const when = longDateTime(player.joined_at);
   const on = when ? ` on ${when}` : '';
+  if (player.guest_label) {
+    return { tone: 'guest', text: `${who} came as ${player.guest_label}, guest of ${player.nominated_by_name || 'another player'}${on}` };
+  }
   if (player.is_guest) {
     return { tone: 'guest', text: `Guest of ${player.nominated_by_name || 'another player'}, who pays for them. Added${on}` };
   }

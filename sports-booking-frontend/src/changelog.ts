@@ -7,6 +7,7 @@ export const CHANGELOG: Release[] = [
     'Guests take a seat (or wait in the waiting list), share the cost, and the player who brought them pays for them',
     'Tap a guest to see whose guest they are; if the player quits, their guests are removed too',
     'Game preferences: set Max guests per player (default 3), and turn guests off or lower the limit for particular players',
+    'When a guest later joins the app, a moderator can link them (Preferences → Link guests to players); their games, goals and votes move to their account',
   ] },
   { version: '1.71', date: '2026-12-16', changes: [
     'Chat is now one group per ground and game slot (e.g. "Bangalore - Whitefield United" + "Wed 8:00 – 9:30 PM"), like separate WhatsApp groups',

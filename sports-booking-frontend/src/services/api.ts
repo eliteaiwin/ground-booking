@@ -470,6 +470,9 @@ export const api = {
   getGameDefaults: () => request('/api/preferences/game-defaults'),
   getPayFirstPlayers: () => request('/api/preferences/pay-first-players'),
   getGuestLimits: () => request('/api/preferences/guest-limits'),
+  listGuests: () => request('/api/preferences/guests'),
+  linkGuest: (guestId: number, userId: number) =>
+    request(`/api/preferences/guests/${guestId}/link`, { method: 'POST', body: JSON.stringify({ user_id: userId }) }),
   setGuestLimit: (userId: number, maxGuests: number | null) =>
     request(`/api/preferences/guest-limits/${userId}`, { method: 'PUT', body: JSON.stringify({ max_guests: maxGuests }) }),
   addGuest: (gameId: number, name: string, hostUserId?: number) =>

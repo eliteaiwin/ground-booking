@@ -1029,9 +1029,10 @@ async def get_game_dict(db: aiosqlite.Connection, game_id: int) -> dict:
                 joined_display = jdt.strftime("%-d-%b-%y %-I:%M %p")
             except Exception:
                 joined_display = joined_at_str[:16] if len(joined_at_str) > 16 else joined_at_str
-        if p["is_guest"]:
+        if p["is_guest"] or p["guest_label"]:
             host = nominator_map.get(p["guest_of"] or nom_by)
-            nom_info = f"Guest of {host['name'] if host else 'another player'}" + (f", added on {joined_display}" if joined_display else "")
+            nom_info = (f"Came as {p['guest_label']}, " if p["guest_label"] else "") + \
+                f"Guest of {host['name'] if host else 'another player'}" + (f", added on {joined_display}" if joined_display else "")
         elif nom_by:
             if nom_by == p["user_id"]:
                 nom_info = f"Self Nominated" + (f" on {joined_display}" if joined_display else "")
@@ -1065,6 +1066,7 @@ async def get_game_dict(db: aiosqlite.Connection, game_id: int) -> dict:
             "tentative_nudged_at": p["tentative_nudged_at"] if "tentative_nudged_at" in p.keys() else None,
             "is_guest": bool(p["is_guest"]),
             "guest_of": p["guest_of"],
+            "guest_label": p["guest_label"] or "",
         }
         if p["is_guest"]:
             player_data["phone"] = ""

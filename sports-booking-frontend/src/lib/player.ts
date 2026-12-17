@@ -3,6 +3,7 @@ export interface Player {
   display_name?: string;
   is_guest?: boolean;
   guest_of?: number | null;
+  guest_label?: string;
   must_prepay?: boolean;
   always_prepay?: boolean;
   id: number;
