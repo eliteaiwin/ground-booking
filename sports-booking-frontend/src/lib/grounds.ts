@@ -275,7 +275,9 @@ export function joinGameMessage(opts: {
 }): string {
   const hi = opts.moderator ? `Hi ${opts.moderator.split(' ')[0]},` : 'Hi,';
   const me = [opts.userName, opts.userPhone].filter(Boolean).join(', ');
-  const target = opts.game ? `the game "${opts.game.title}" at ${opts.ground} on ${opts.game.when}` : `a game at ${opts.ground}`;
+  const title = opts.game?.title.trim();
+  const target = !opts.game ? `a game at ${opts.ground}`
+    : title ? `the game "${title}" at ${opts.ground} on ${opts.game.when}` : `the game at ${opts.ground} on ${opts.game.when}`;
   return `${hi} please add me to ${target}. I want to join it.${me ? `\n\nName / phone: ${me}` : ''}`;
 }
 
