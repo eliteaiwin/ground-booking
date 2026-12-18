@@ -6,6 +6,7 @@ export const CHANGELOG: Release[] = [
     'Notifications: swipe left on one to mark it read or delete it, or tap the bin icon to delete them all',
     'Notifications: only the ground or game name is shown in blue',
     'My Payments: show unpaid only, and sort by date, ground name or weekday',
+    'Chat: the slot time at the top is in a smaller font',
   ] },
   { version: '1.72', date: '2026-12-18', changes: [
     'Bring guests: after joining a game, tap Add guest to add a +1, +2 or +3 (name optional), e.g. "Sarvagya +1 (Rahul)"',
