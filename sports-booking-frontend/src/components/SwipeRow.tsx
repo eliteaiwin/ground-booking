@@ -16,11 +16,13 @@ export function SwipeRow({ children, actions, open, onOpenChange }: {
 
   return (
     <div className="relative overflow-hidden rounded-xl" data-testid="swipe-row">
-      <div className="absolute inset-y-0 right-0 flex items-stretch" style={{ width: ACTIONS_WIDTH }}>
-        {actions}
-      </div>
+      {offset < 0 && (
+        <div className="absolute inset-y-0 right-0 flex items-stretch" style={{ width: ACTIONS_WIDTH }}>
+          {actions}
+        </div>
+      )}
       <div
-        className={`relative touch-pan-y ${dx === null ? 'transition-transform duration-200' : ''}`}
+        className={`relative bg-white rounded-xl touch-pan-y ${dx === null ? 'transition-transform duration-200' : ''}`}
         style={{ transform: `translateX(${offset}px)` }}
         onPointerDown={e => { start.current = { x: e.clientX, y: e.clientY, base: open ? -ACTIONS_WIDTH : 0 }; moved.current = false; }}
         onPointerMove={e => {
