@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SportTile } from '@/components/SportTile';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Calendar, Camera, ChevronDown, ChevronRight, Clock, IndianRupee, Info, LayoutGrid, Mail, MapPin, MessageCircle, Navigation, Phone, Ruler, Shield, Trophy, UserPlus, Users } from 'lucide-react';
 import { sportIcon, sportLabel } from '@/lib/sports';
 import {
-  AMENITIES, EMPTY_SPORT_DETAIL, amenityStatusText, directionsUrl, mapEmbedUrl, pitchLabel, sportConfig, whatsappUrl,
+  AMENITIES, EMPTY_SPORT_DETAIL, amenityStatusText, directionsUrl, mapEmbedUrl, pitchLabel, sportConfig, whatsappUrl, joinGameMessage,
   type GroundDetails,
 } from '@/lib/grounds';
 import { formatMoney } from '@/lib/currency';
@@ -31,13 +32,13 @@ function formatGameDate(date: string, time: string) {
   return d.toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 }
 
-function ContactButtons({ phone, email }: { phone?: string; email?: string }) {
+function ContactButtons({ phone, email, text }: { phone?: string; email?: string; text?: string }) {
   return (
     <div className="flex gap-2">
       {phone && (
         <>
           <a href={`tel:${phone}`} className="p-2 rounded-full bg-green-50 text-green-700" aria-label="Call"><Phone size={16} /></a>
-          <a href={whatsappUrl(phone)} target="_blank" rel="noreferrer" className="p-2 rounded-full bg-emerald-50 text-emerald-600" aria-label="WhatsApp"><MessageCircle size={16} /></a>
+          <a href={whatsappUrl(phone, text)} target="_blank" rel="noreferrer" className="p-2 rounded-full bg-emerald-50 text-emerald-600" aria-label="WhatsApp"><MessageCircle size={16} /></a>
         </>
       )}
       {email && <a href={`mailto:${email}`} className="p-2 rounded-full bg-blue-50 text-blue-600" aria-label="Email"><Mail size={16} /></a>}
@@ -47,6 +48,7 @@ function ContactButtons({ phone, email }: { phone?: string; email?: string }) {
 
 export default function GroundPage({ groundId, onBack, onViewGame }: Props) {
   const { activeTheme } = useTheme();
+  const { user } = useAuth();
   const [ground, setGround] = useState<GroundDetails | null>(null);
   const [error, setError] = useState('');
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -92,6 +94,16 @@ export default function GroundPage({ groundId, onBack, onViewGame }: Props) {
   const availableAmenities = AMENITIES.filter(a => ground.amenities[a.key] && ground.amenities[a.key].status !== 'no');
   const sports = ground.sport_types;
   const games = sportFilter ? ground.upcoming_games.filter(g => g.sport_type === sportFilter) : ground.upcoming_games;
+  const groundLabel = ground.location ? `${ground.location} - ${ground.name}` : ground.name;
+  type UpcomingGame = GroundDetails['upcoming_games'][number];
+  const askToJoin = (moderator: string, sport?: string, game?: UpcomingGame) => {
+    const s = (sport || '').toLowerCase();
+    const g = game || ground.upcoming_games.find(x => !s || s === 'all sports' || x.sport_type === s);
+    return joinGameMessage({
+      moderator, userName: user?.name, userPhone: user?.phone, ground: groundLabel,
+      game: g ? { title: g.title, when: formatGameDate(g.game_date, g.game_time) } : null,
+    });
+  };
   const showGames = (sport: string) => { setSportFilter(sport); setTab('games'); };
   const hasOwner = ground.owner_name || ground.owner_phone || ground.owner_email;
 
@@ -195,7 +207,7 @@ export default function GroundPage({ groundId, onBack, onViewGame }: Props) {
                           {sportMods.map(m => (
                             <div key={m.user_id} className="flex items-center justify-between">
                               <span className="text-sm flex items-center gap-1"><Shield size={12} className="text-purple-600" /> {m.name} <span className="text-xs text-gray-400">· Moderator</span></span>
-                              <ContactButtons phone={m.phone} />
+                              <ContactButtons phone={m.phone} text={askToJoin(m.name, sport)} />
                             </div>
                           ))}
                         </div>
@@ -239,7 +251,7 @@ export default function GroundPage({ groundId, onBack, onViewGame }: Props) {
                   {game.organiser_name && (
                     <div className="flex items-center justify-between mt-2 pt-2 border-t">
                       <span className="text-xs text-gray-600">Organiser: {game.organiser_name}</span>
-                      <ContactButtons phone={game.organiser_phone} />
+                      <ContactButtons phone={game.organiser_phone} text={askToJoin(game.organiser_name, undefined, game)} />
                     </div>
                   )}
                 </CardContent></Card>
@@ -308,7 +320,7 @@ export default function GroundPage({ groundId, onBack, onViewGame }: Props) {
                     <p className="text-sm font-medium text-gray-800 flex items-center gap-1"><Shield size={12} className="text-purple-600" /> {m.name}</p>
                     <p className="text-xs text-gray-500">Moderator · {m.sport_type}</p>
                   </div>
-                  <ContactButtons phone={m.phone} />
+                  <ContactButtons phone={m.phone} text={askToJoin(m.name, m.sport_type)} />
                 </div>
               ))}
               {!hasOwner && ground.moderators.length === 0 && <p className="text-xs text-gray-500">No contacts listed yet.</p>}

@@ -13,10 +13,10 @@ import { Textarea } from '@/components/ui/textarea';
 import PlayerGrid, { type GridPlayer } from '../components/PlayerGrid';
 import PlayerProfileDialog from '../components/PlayerProfileDialog';
 import { sportIconChar } from '../lib/sportIcon';
-import { ArrowLeft, Search, MapPin, Building, Phone, Shield, Users, ChevronDown, ChevronUp, UserPlus, ChevronLeft, ChevronRight, LocateFixed, Navigation, Plus, Calendar } from 'lucide-react';
+import { ArrowLeft, Search, MapPin, Building, Phone, MessageCircle, Shield, Users, ChevronDown, ChevronUp, UserPlus, ChevronLeft, ChevronRight, LocateFixed, Navigation, Plus, Calendar } from 'lucide-react';
 import GroundPage from './GroundPage';
 import RegisterGround from './RegisterGround';
-import { directionsUrl, getCurrentPosition } from '@/lib/grounds';
+import { directionsUrl, getCurrentPosition, joinGameMessage, whatsappUrl } from '@/lib/grounds';
 
 interface Moderator {
   user_id: number;
@@ -408,9 +408,15 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
                             <div key={mod.user_id + '-' + idx} className="flex items-center gap-2 p-1.5 bg-purple-50 rounded text-xs">
                               <Shield size={10} className="text-purple-600 shrink-0" />
                               <span className="font-medium truncate">{mod.name}</span>
-                              <a href={'tel:' + mod.phone} className="ml-auto text-blue-600 hover:underline shrink-0">
+                              <a href={'tel:' + mod.phone} className="ml-auto text-blue-600 hover:underline shrink-0" aria-label="Call">
                                 <Phone size={10} />
                               </a>
+                              {mod.phone && (
+                                <a href={whatsappUrl(mod.phone, joinGameMessage({ moderator: mod.name, userName: user?.name, userPhone: user?.phone, ground: ground.display_name || ground.name }))}
+                                  target="_blank" rel="noreferrer" className="text-emerald-600 shrink-0" aria-label="WhatsApp moderator" data-testid="mod-whatsapp">
+                                  <MessageCircle size={12} />
+                                </a>
+                              )}
                             </div>
                           ))}
                           {ground.moderators.length > 2 && (

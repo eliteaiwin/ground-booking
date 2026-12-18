@@ -262,9 +262,21 @@ export function mapEmbedUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps?q=${lat},${lng}&z=15&output=embed`;
 }
 
-export function whatsappUrl(phone: string): string {
+export function whatsappUrl(phone: string, text?: string): string {
   const digits = phone.replace(/\D/g, '');
-  return `https://wa.me/${digits.length === 10 ? '91' + digits : digits}`;
+  const base = `https://wa.me/${digits.length === 10 ? '91' + digits : digits}`;
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+}
+
+/** Pre-filled WhatsApp message asking a moderator to add the user to a game (or to the ground). */
+export function joinGameMessage(opts: {
+  moderator?: string; userName?: string; userPhone?: string; ground: string;
+  game?: { title: string; when: string } | null;
+}): string {
+  const hi = opts.moderator ? `Hi ${opts.moderator.split(' ')[0]},` : 'Hi,';
+  const me = [opts.userName, opts.userPhone].filter(Boolean).join(', ');
+  const target = opts.game ? `the game "${opts.game.title}" at ${opts.ground} on ${opts.game.when}` : `a game at ${opts.ground}`;
+  return `${hi} please add me to ${target}. I want to join it.${me ? `\n\nName / phone: ${me}` : ''}`;
 }
 
 export function getCurrentPosition(): Promise<{ lat: number; lng: number }> {
