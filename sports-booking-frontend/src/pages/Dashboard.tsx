@@ -11,7 +11,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Bell, Plus, Trophy, CreditCard, Users, SlidersHorizontal, MapPin, Shield, Archive, Search, FileText, Calendar, UserCircle, ChevronDown, UserPlus, ArrowRightLeft, Pencil, LogOut, Info, BarChart3, RefreshCw, CalendarDays, Share2, Wallet, Trash2, MessageCircle } from 'lucide-react';
+import { Bell, Plus, Trophy, CreditCard, Users, SlidersHorizontal, MapPin, Shield, Archive, Search, FileText, Calendar, UserCircle, ChevronDown, UserPlus, ArrowRightLeft, Pencil, LogOut, Info, BarChart3, RefreshCw, CalendarDays, Share2, Wallet, Trash2, MessageCircle, Check } from 'lucide-react';
+import { SwipeRow } from '@/components/SwipeRow';
 import { WhatsNew } from '@/components/WhatsNew';
 import { AboutDialog } from '@/components/AboutDialog';
 import { ShareDialog } from '@/components/InviteDialog';
@@ -216,6 +217,20 @@ export default function Dashboard({ onNavigate }: Props) {
   const handleMarkAllRead = async () => {
     await api.markAllRead();
     setNotifications(notifications.map(n => ({ ...n, is_read: true })));
+    setUnreadCount(0);
+  };
+
+  const [swipedId, setSwipedId] = useState<number | null>(null);
+  const deleteOne = (n: Notification) => {
+    api.deleteNotification(n.id).catch(() => {});
+    setNotifications(prev => prev.filter(x => x.id !== n.id));
+    if (!n.is_read) setUnreadCount(c => Math.max(0, c - 1));
+    setSwipedId(null);
+  };
+  const handleDeleteAll = async () => {
+    if (!window.confirm(`Delete all ${notifications.length} notifications? This can't be undone.`)) return;
+    await api.deleteAllNotifications();
+    setNotifications([]);
     setUnreadCount(0);
   };
 
@@ -864,10 +879,14 @@ export default function Dashboard({ onNavigate }: Props) {
 
           <TabsContent value="notifications" className="mt-4 space-y-2">
             {notifications.length > 0 && (
-              <div className="flex justify-end mb-2">
+              <div className="flex items-center justify-end gap-1 mb-2">
+                <span className="mr-auto text-xs text-gray-400">Swipe left on a notification to mark it read or delete it</span>
                 <Button variant="ghost" size="sm" onClick={handleMarkAllRead} className="text-xs">
                   Mark all as read
                 </Button>
+                <button type="button" onClick={handleDeleteAll} data-testid="notif-delete-all"
+                  aria-label="Delete all notifications" title="Delete all notifications"
+                  className="p-2 rounded-md text-red-600 hover:bg-red-50"><Trash2 size={18} /></button>
               </div>
             )}
             {notifications.length === 0 && (
@@ -878,8 +897,20 @@ export default function Dashboard({ onNavigate }: Props) {
               </Card>
             )}
             {notifications.map(notif => (
+              <SwipeRow key={notif.id} open={swipedId === notif.id}
+                onOpenChange={o => setSwipedId(o ? notif.id : null)}
+                actions={<>
+                  <button type="button" data-testid="notif-mark-read" disabled={notif.is_read}
+                    onClick={() => { markOneRead(notif); setSwipedId(null); }}
+                    className="flex-1 flex flex-col items-center justify-center gap-0.5 bg-green-600 text-white text-[11px] disabled:bg-gray-300">
+                    <Check size={18} /> {notif.is_read ? 'Read' : 'Mark read'}
+                  </button>
+                  <button type="button" data-testid="notif-delete" onClick={() => deleteOne(notif)}
+                    className="flex-1 flex flex-col items-center justify-center gap-0.5 bg-red-600 text-white text-[11px]">
+                    <Trash2 size={18} /> Delete
+                  </button>
+                </>}>
               <Card
-                key={notif.id}
                 data-testid="notif-card"
                 onClick={() => openNotification(notif)}
                 className={`${!notif.is_read ? 'border-l-4 border-l-green-500 bg-green-50/50' : ''} ${notif.link || !notif.is_read ? 'cursor-pointer' : ''}`}
@@ -914,6 +945,7 @@ export default function Dashboard({ onNavigate }: Props) {
                   </div>
                 </CardContent>
               </Card>
+              </SwipeRow>
             ))}
           </TabsContent>
         </Tabs>

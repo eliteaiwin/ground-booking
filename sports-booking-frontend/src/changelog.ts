@@ -2,6 +2,11 @@
 export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '1.73', date: '2026-12-18', changes: [
+    'Notifications: swipe left on one to mark it read or delete it, or tap the bin icon to delete them all',
+    'Notifications: only the ground or game name is shown in blue',
+    'My Payments: show unpaid only, and sort by date, ground name or weekday',
+  ] },
   { version: '1.72', date: '2026-12-18', changes: [
     'Bring guests: after joining a game, tap Add guest to add a +1, +2 or +3 (name optional), e.g. "Sarvagya +1 (Rahul)"',
     'Guests take a seat (or wait in the waiting list), share the cost, and the player who brought them pays for them',

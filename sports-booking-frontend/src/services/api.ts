@@ -440,6 +440,8 @@ export const api = {
 
   // Notifications
   getNotifications: () => request('/api/notifications'),
+  deleteNotification: (id: number) => request(`/api/notifications/${id}`, { method: 'DELETE' }),
+  deleteAllNotifications: () => request('/api/notifications', { method: 'DELETE' }),
 
   markRead: (id: number) =>
     request(`/api/notifications/${id}/read`, { method: 'PUT' }),
