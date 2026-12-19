@@ -8,6 +8,20 @@ import aiosqlite
 
 from ..database import get_db, get_app_setting
 from ..auth import get_current_user_id
+from ..request_context import active_role
+
+ADMIN_NOTIFICATION_TYPES = ("new_ground", "turf_access_request")
+STAFF_NOTIFICATION_TYPES = ADMIN_NOTIFICATION_TYPES + (
+    "join_request", "low_turnout", "tentative_alert", "refund_due", "payment_proof", "settlement_update")
+
+
+def _role_filter(alias: str = "") -> str:
+    """Hide notifications meant for a role the user isn't acting as (e.g. admin alerts while in User role)."""
+    role = active_role.get()
+    if role in ("", "admin"):
+        return ""
+    hidden = STAFF_NOTIFICATION_TYPES if role in ("user", "user_read_only") else ADMIN_NOTIFICATION_TYPES
+    return f" AND COALESCE({alias}type, '') NOT IN ({', '.join(repr(t) for t in hidden)})"
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
 
@@ -135,7 +149,7 @@ async def get_notifications(
         """SELECT n.*, g.title as game_title, g.sport_type, g.status as game_status,
                   g.game_date, g.game_time, g.ground_name, g.id AS existing_game_id
            FROM notifications n LEFT JOIN games g ON n.game_id = g.id 
-           WHERE n.user_id = ? ORDER BY n.created_at DESC LIMIT 50""",
+           WHERE n.user_id = ?""" + _role_filter("n.") + """ ORDER BY n.created_at DESC LIMIT 50""",
         (user_id,)
     )
     notifications = await cursor.fetchall()
@@ -202,7 +216,7 @@ async def delete_all_notifications(
     user_id: int = Depends(get_current_user_id),
     db: aiosqlite.Connection = Depends(get_db)
 ):
-    await db.execute("DELETE FROM notifications WHERE user_id = ?", (user_id,))
+    await db.execute("DELETE FROM notifications WHERE user_id = ?" + _role_filter(), (user_id,))
     await db.commit()
     return {"message": "All notifications deleted"}
 
@@ -213,7 +227,7 @@ async def mark_all_read(
     db: aiosqlite.Connection = Depends(get_db)
 ):
     await db.execute(
-        "UPDATE notifications SET is_read = 1 WHERE user_id = ?",
+        "UPDATE notifications SET is_read = 1 WHERE user_id = ?" + _role_filter(),
         (user_id,)
     )
     await db.commit()
