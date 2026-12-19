@@ -161,7 +161,7 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
     }
   };
 
-  const userSports: string[] = user?.sports ? (typeof user.sports === 'string' ? (user.sports as string).split(',').filter(Boolean) : user.sports) : [];
+  const userSports: string[] = (user?.sports ? (typeof user.sports === 'string' ? (user.sports as string).split(',').filter(Boolean) : user.sports) : []).filter(sportVisible);
 
   useEffect(() => {
     api.listLocations().then(setLocations).catch(console.error);

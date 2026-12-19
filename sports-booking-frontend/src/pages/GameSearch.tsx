@@ -136,10 +136,11 @@ export default function GameSearch({ onBack, onViewGame }: Props) {
   const userSports: string[] = useMemo(() => {
     if (!user) return [];
     const sports = user.sports;
-    if (Array.isArray(sports)) return sports;
-    if (typeof sports === 'string' && sports) return (sports as string).split(',').filter(Boolean);
-    return [];
-  }, [user]);
+    const visible = new Set(enabledSports.map(s => s.key));
+    const list = Array.isArray(sports) ? sports
+      : typeof sports === 'string' && sports ? (sports as string).split(',').filter(Boolean) : [];
+    return list.filter(s => visible.has(s.toLowerCase()));
+  }, [user, enabledSports]);
 
   // Load locations on mount
   useEffect(() => {
