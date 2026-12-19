@@ -164,6 +164,20 @@ export function defaultPitchValue(layouts: PitchLayout[]): string {
   return layouts.length > 0 ? `${layouts[0].format}|0` : '';
 }
 
+/** "5-a-side" → 8–16 players: at least 80% of the 2n on the pitch, at most 2n plus 3 subs per team. */
+export function sideRange(format?: string | null): { n: number; min: number; max: number } | null {
+  const m = /(\d+)\s*-?\s*a\s*-?\s*side/i.exec(format || '');
+  if (!m) return null;
+  const onPitch = 2 * Number(m[1]);
+  return { n: Number(m[1]), min: Math.ceil(onPitch * 0.8), max: onPitch + 6 };
+}
+
+export function sideRangeWarning(format: string | null | undefined, maxPlayers: number): string {
+  const r = sideRange(format);
+  if (!r || (maxPlayers >= r.min && maxPlayers <= r.max)) return '';
+  return `${format} usually needs ${r.min}–${r.max} players (${r.min} is 80% of the ${2 * r.n} on the pitch, ${r.max} allows 3 subs per team). Max players is ${maxPlayers || 0}.`;
+}
+
 export function pitchLabel(format: string, number: number): string {
   if (!format) return '';
   return number ? `${format} · Pitch ${number}` : format;

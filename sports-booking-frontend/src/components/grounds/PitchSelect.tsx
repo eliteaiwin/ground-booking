@@ -1,4 +1,4 @@
-import { pitchLabel } from '@/lib/grounds';
+import { pitchLabel, sideRange, sideRangeWarning } from '@/lib/grounds';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { PitchLayout } from '@/lib/grounds';
@@ -33,4 +33,13 @@ export default function PitchSelect({ layouts, value, onChange, allowNumber = tr
       <p className="text-xs text-gray-500">Pitches sit side by side (A is leftmost); a bigger format can't be booked over a smaller pitch that is already taken.</p>
     </div>
   );
+}
+
+export function SidePlayersHint({ format, maxPlayers }: { format?: string | null; maxPlayers: number }) {
+  const r = sideRange(format);
+  if (!r) return null;
+  const warning = sideRangeWarning(format, maxPlayers);
+  return warning
+    ? <p className="text-xs text-amber-700" data-testid="side-players-warning">{warning} You can still create it.</p>
+    : <p className="text-xs text-gray-400" data-testid="side-players-hint">{format}: {r.min}–{r.max} players suggested</p>;
 }

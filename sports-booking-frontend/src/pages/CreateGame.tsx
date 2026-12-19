@@ -11,8 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Search, X, UserPlus, ChevronDown, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useSports } from '../lib/sports';
-import PitchSelect from '@/components/grounds/PitchSelect';
-import { defaultPitchValue, parsePitchValue, type PitchLayout } from '@/lib/grounds';
+import PitchSelect, { SidePlayersHint } from '@/components/grounds/PitchSelect';
+import { defaultPitchValue, parsePitchValue, sideRange, sideRangeWarning, type PitchLayout } from '@/lib/grounds';
 import { currencySymbol } from '@/lib/currency';
 import PaymentCollectionChoice from '@/components/PaymentCollectionChoice';
 import { ReceiverSelect } from '@/components/PaymentReceiver';
@@ -162,6 +162,12 @@ export default function CreateGame({ onBack, onCreated }: Props) {
   const layoutsFor = (ground: string, sport: string) =>
     grounds.find(g => g.display_name === ground)?.pitch_layouts?.[sport] || [];
   const pitchLayouts = layoutsFor(groundName, sportType);
+  const pitchFormat = pitchLayouts.length > 0 ? parsePitchValue(pitch).pitch_format || '' : '';
+  const sportCap = sportDefaults[sportType];
+  useEffect(() => {
+    const r = sideRange(pitchFormat);
+    if (r) setMaxPlayers(String(Math.min(r.max, sportCap || 100)));
+  }, [pitchFormat, sportCap]);
 
   const chosenGround = groundName === '__other__' ? customGround : groundName;
   const startMinute = gameTime ? toMinutes(gameTime) : -1;
@@ -211,6 +217,8 @@ export default function CreateGame({ onBack, onCreated }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const sideWarning = sideRangeWarning(pitchFormat, parseInt(maxPlayers) || 0);
+    if (sideWarning && !window.confirm(`${sideWarning}\n\nCreate it anyway?`)) return;
     setError('');
     setLoading(true);
     const finalGround = groundName === '__other__' ? customGround : groundName;
@@ -377,6 +385,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                   {sportDefaults[sportType] && (
                     <p className="text-xs text-gray-400">Maximum for {sportType}: {sportDefaults[sportType]}</p>
                   )}
+                  <SidePlayersHint format={pitchFormat} maxPlayers={parseInt(maxPlayers) || 0} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="groundCost">Ground Fee ({currency})</Label>

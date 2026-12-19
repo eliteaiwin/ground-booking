@@ -155,7 +155,7 @@ const inGamesView = (g: { game_date: string; game_time: string; duration_minutes
   if (view === 'all') return !g.is_archived || g.status === 'draft';
   const start = new Date(`${g.game_date}T${(g.game_time || '00:00').slice(0, 5)}`).getTime();
   const now = Date.now();
-  if (view === 'upcoming') return start + (g.duration_minutes || 0) * 60000 > now;
+  if (view === 'upcoming') return g.status !== 'completed' && start + (g.duration_minutes || 0) * 60000 > now;
   return start >= now - WEEK_MS && start <= now + WEEK_MS;
 };
 

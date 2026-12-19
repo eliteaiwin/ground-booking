@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useSports } from '../lib/sports';
-import PitchSelect from '@/components/grounds/PitchSelect';
-import { defaultPitchValue, parsePitchValue, type PitchLayout } from '@/lib/grounds';
+import PitchSelect, { SidePlayersHint } from '@/components/grounds/PitchSelect';
+import { defaultPitchValue, parsePitchValue, sideRange, sideRangeWarning, type PitchLayout } from '@/lib/grounds';
 import { localYmd } from '../lib/utils';
 import { currencySymbol } from '@/lib/currency';
 import PaymentCollectionChoice from '@/components/PaymentCollectionChoice';
@@ -107,6 +107,12 @@ export default function CreateSeries({ onBack }: Props) {
   const layoutsFor = (ground: string, sport: string): PitchLayout[] =>
     grounds.find(g => g.display_name === ground)?.pitch_layouts?.[sport] || [];
   const pitchLayouts = layoutsFor(groundName, sportType);
+  const pitchFormat = pitchLayouts.length > 0 ? parsePitchValue(pitch).pitch_format || '' : '';
+  const sportCap = sportDefaults[sportType];
+  useEffect(() => {
+    const r = sideRange(pitchFormat);
+    if (r) setMaxPlayers(String(Math.min(r.max, sportCap || 100)));
+  }, [pitchFormat, sportCap]);
 
   const handleSportChange = (val: string) => {
     setSportType(val);
@@ -131,6 +137,8 @@ export default function CreateSeries({ onBack }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const sideWarning = sideRangeWarning(pitchFormat, parseInt(maxPlayers) || 0);
+    if (sideWarning && !window.confirm(`${sideWarning}\n\nCreate it anyway?`)) return;
     setError('');
     setLoading(true);
     setResult(null);
@@ -240,6 +248,7 @@ export default function CreateSeries({ onBack }: Props) {
                       const cap = sportDefaults[sportType] || 100;
                       setMaxPlayers(String(Math.min(Math.max(val, 2), cap)));
                     }} required />
+                    <SidePlayersHint format={pitchFormat} maxPlayers={parseInt(maxPlayers) || 0} />
                   </div>
                   <div className="space-y-2">
                     <Label>Ground Fee ({currency})</Label>
