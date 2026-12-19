@@ -4,6 +4,7 @@ export interface Release { version: string; date: string; changes: string[] }
 export const CHANGELOG: Release[] = [
   { version: '1.74', date: '2026-12-19', changes: [
     'Games: filter by Active (last 7 days and next 7 days), Upcoming or All, and choose whether to include cancelled games. Your choice is remembered on all your devices',
+    'Quitting with guests: you are warned that your guests will be removed too. At short notice you can only quit if enough people are on the waiting list to take your place and your guests\' places',
     'Voting and game status notifications now go only to people who belong to the ground or have played there, and those games always appear in their Games list',
   ] },
   { version: '1.73', date: '2026-12-18', changes: [

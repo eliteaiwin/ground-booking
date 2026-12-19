@@ -2438,6 +2438,24 @@ async def _quit_game(game_id: int, user_id: int, db: aiosqlite.Connection, by_mo
         must_pay = waiting is None
         if must_pay and not by_moderator:
             raise HTTPException(status_code=400, detail=LATE_QUIT_NO_WL_DETAIL)
+    if not by_moderator and await _is_late_quit(db, game):
+        # A host's guests leave with them, so the waiting list must cover every confirmed place they free up.
+        guest_rows = await (await db.execute(
+            """SELECT gp.status FROM game_players gp JOIN users u ON u.id = gp.user_id
+               WHERE gp.game_id = ? AND u.is_guest = 1 AND u.guest_of = ?""", (game_id, user_id))).fetchall()
+        freed = (1 if was_selected else 0) + sum(1 for g in guest_rows if g["status"] == "selected")
+        if guest_rows and freed:
+            cover = (await (await db.execute(
+                """SELECT COUNT(*) AS n FROM game_players gp JOIN users u ON u.id = gp.user_id
+                   WHERE gp.game_id = ? AND gp.status = 'waiting' AND gp.user_id != ?
+                     AND NOT (u.is_guest = 1 AND COALESCE(u.guest_of, 0) = ?)""", (game_id, user_id, user_id))).fetchone())["n"]
+            if cover < freed:
+                n = len(guest_rows)
+                raise HTTPException(status_code=400, detail=(
+                    f"You can't quit now: it's short notice, and quitting also removes your {n} guest{'s' if n > 1 else ''}. "
+                    f"That frees {freed} confirmed place{'s' if freed > 1 else ''} but only {cover} "
+                    f"{'person is' if cover == 1 else 'people are'} on the waiting list to take them, "
+                    "so you still pay for yourself and your guests."))
 
     # Check quit penalty
     quit_penalty_hours = 0

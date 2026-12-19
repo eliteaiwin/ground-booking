@@ -776,11 +776,16 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
     setShowEditResultDialog(false);
   };
 
+  const myGuestIds = new Set(myGuests.map(g => g.user_id));
+  const otherWaiting = (game?.waiting_list ?? []).filter(p => p.user_id !== user?.id && !myGuestIds.has(p.user_id));
+  const freedPlaces = (isSelectedPlayer ? 1 : 0) + (game?.selected_players ?? []).filter(p => myGuestIds.has(p.user_id)).length;
+  const guestNames = myGuests.map(g => g.name).join(', ');
+
   const handleQuitClick = async () => {
     const confirmed = !!game?.selected_players.some(p => p.user_id === user?.id);
-    if (game?.late_quit_now && confirmed && !(isModerator || isAdmin)) {
+    if (game?.late_quit_now && freedPlaces > 0 && !(isModerator || isAdmin)) {
       setShowQuitConfirm(false);
-      setLateQuitWarning(game.waiting_list.length ? 'wl' : 'declined');
+      setLateQuitWarning(otherWaiting.length >= freedPlaces && otherWaiting.length > 0 ? 'wl' : 'declined');
       return;
     }
     if (confirmed && game?.status === 'in_progress' && game?.quit_penalty_hours > 0) {
@@ -1409,9 +1414,14 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 <>
                   <p className="text-sm text-amber-800 mb-3">
                     You are quitting at short notice (less than {game.late_quit_hours} hours before the game).
-                    Please tell <strong>{game.waiting_list[0] ? formatPlayerDisplay(game.waiting_list[0].name, game.waiting_list[0].phone, undefined, game.waiting_list[0].display_name) : 'the first player on the waiting list'}</strong> from
-                    the waiting list that he is now playing in your place.
+                    Please tell <strong>{otherWaiting.length ? otherWaiting.slice(0, Math.max(1, freedPlaces)).map(p => formatPlayerDisplay(p.name, p.phone, undefined, p.display_name)).join(', ') : 'the first player on the waiting list'}</strong> from
+                    the waiting list that {freedPlaces > 1 ? 'they are' : 'he is'} now playing in your place.
                   </p>
+                  {myGuests.length > 0 && (
+                    <p className="text-sm text-amber-900 font-medium mb-3" data-testid="quit-guests-warning">
+                      Your {myGuests.length === 1 ? 'guest' : `${myGuests.length} guests`} ({guestNames}) will be removed too.
+                    </p>
+                  )}
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => setLateQuitWarning('')}>Cancel</Button>
                     <Button size="sm" className="bg-red-600 hover:bg-red-700" data-testid="late-quit-anyway"
@@ -1420,10 +1430,19 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-red-700 mb-3">
-                    It's short notice (less than {game.late_quit_hours} hours before the game) and no one is on the
-                    waiting list to take your place, so you can't quit and you still pay for this game.
-                  </p>
+                  {myGuests.length > 0 ? (
+                    <p className="text-sm text-red-700 mb-3" data-testid="quit-guests-blocked">
+                      It's short notice (less than {game.late_quit_hours} hours before the game). Quitting also removes
+                      your {myGuests.length === 1 ? 'guest' : `${myGuests.length} guests`} ({guestNames}), which frees {freedPlaces} confirmed
+                      place{freedPlaces > 1 ? 's' : ''}, but only {otherWaiting.length} {otherWaiting.length === 1 ? 'person is' : 'people are'} on
+                      the waiting list to take them. So you can't quit, and you still pay for yourself and your guests.
+                    </p>
+                  ) : (
+                    <p className="text-sm text-red-700 mb-3">
+                      It's short notice (less than {game.late_quit_hours} hours before the game) and no one is on the
+                      waiting list to take your place, so you can't quit and you still pay for this game.
+                    </p>
+                  )}
                   <Button size="sm" variant="outline" onClick={() => setLateQuitWarning('')}>OK</Button>
                 </>
               )}
@@ -1448,6 +1467,11 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                   </p>
                 </div>
               ) : null}
+              {myGuests.length > 0 && (
+                <p className="text-sm text-red-800 font-semibold mb-2" data-testid="quit-guests-warning">
+                  Your {myGuests.length === 1 ? 'guest' : `${myGuests.length} guests`} ({guestNames}) will be removed from the game too.
+                </p>
+              )}
               <p className="text-sm text-red-700 font-medium mb-3" data-testid="quit-warning">
                 Are you sure you want to Quit? once done, you go in the queue last if you want to rejoin.
               </p>
