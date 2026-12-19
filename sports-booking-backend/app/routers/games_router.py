@@ -1585,8 +1585,8 @@ async def _hidden_draft_ids(db: aiosqlite.Connection, user_id: int) -> set:
 
 
 async def _hidden_ground_game_ids(db: aiosqlite.Connection, user_id: int) -> set:
-    """Players only see games at grounds they belong to (member, ground admin or ground management),
-    games they are or were in, games they created, and their moderator groups' games."""
+    """Players only see games at grounds they are subscribed to (member, ground admin, ground management,
+    or played there before), games they are or were in, games they created, and their moderator groups' games."""
     roles = {r["role"] for r in await (await db.execute(
         "SELECT role FROM user_roles WHERE user_id = ?", (user_id,)
     )).fetchall()}
@@ -1597,15 +1597,44 @@ async def _hidden_ground_game_ids(db: aiosqlite.Connection, user_id: int) -> set
            WHERE g.created_by IS NOT ?
              AND NOT EXISTS (SELECT 1 FROM game_players gp WHERE gp.game_id = g.id AND gp.user_id = ?)
              AND NOT EXISTS (SELECT 1 FROM moderator_group_members m WHERE m.group_id = g.moderator_group_id AND m.user_id = ?)
+             AND NOT EXISTS (SELECT 1 FROM game_players gp2 JOIN games g2 ON g2.id = gp2.game_id
+                             WHERE gp2.user_id = ? AND g2.ground_name = g.ground_name)
              AND NOT EXISTS (
                SELECT 1 FROM grounds gr
                WHERE (g.ground_name = gr.location || ' - ' || gr.name OR g.ground_name = gr.name)
                  AND (gr.id IN (SELECT ground_id FROM ground_members WHERE user_id = ?)
                       OR gr.id IN (SELECT ground_id FROM ground_admin_assignments WHERE user_id = ?)
                       OR gr.id IN (SELECT ground_id FROM ground_management_assignments WHERE user_id = ?)))""",
-        (user_id,) * 6
+        (user_id,) * 7
     )).fetchall()
     return {r["id"] for r in rows}
+
+
+async def _game_audience_ids(db: aiosqlite.Connection, game) -> list:
+    """People who see this game in their Games list (in User mode) and so get its broadcasts: the ground's
+    members, ground admins, ground management and past players, the game's players, its creator and moderator group.
+    A game hidden from players only reaches its creator and moderator group."""
+    if game["hidden_from_players"]:
+        audience = "u.id = ? OR u.id IN (SELECT user_id FROM moderator_group_members WHERE group_id = ?)"
+        params = [game["created_by"], game["moderator_group_id"]]
+    else:
+        audience = """u.id = ? OR u.id IN (SELECT user_id FROM moderator_group_members WHERE group_id = ?)
+             OR u.id IN (SELECT user_id FROM game_players WHERE game_id = ?)
+             OR u.id IN (SELECT gp.user_id FROM game_players gp JOIN games g2 ON g2.id = gp.game_id WHERE g2.ground_name = ?)
+             OR u.id IN (SELECT gm.user_id FROM ground_members gm JOIN grounds gr ON gr.id = gm.ground_id
+                         WHERE gr.location || ' - ' || gr.name = ? OR gr.name = ?)
+             OR u.id IN (SELECT a.user_id FROM ground_admin_assignments a JOIN grounds gr ON gr.id = a.ground_id
+                         WHERE gr.location || ' - ' || gr.name = ? OR gr.name = ?)
+             OR u.id IN (SELECT a.user_id FROM ground_management_assignments a JOIN grounds gr ON gr.id = a.ground_id
+                         WHERE gr.location || ' - ' || gr.name = ? OR gr.name = ?)"""
+        gn = game["ground_name"]
+        params = [game["created_by"], game["moderator_group_id"], game["id"], gn, gn, gn, gn, gn, gn, gn]
+    rows = await (await db.execute(
+        f"""SELECT u.id FROM users u
+            WHERE u.is_guest = 0 AND u.deleted_at IS NULL AND COALESCE(u.is_disabled, 0) = 0 AND ({audience})""",
+        params
+    )).fetchall()
+    return [r["id"] for r in rows]
 
 
 @router.get("")
@@ -1927,12 +1956,10 @@ async def open_voting(
 
     await db.execute("UPDATE games SET status = 'voting_open' WHERE id = ?", (game_id,))
 
-    # Notify all users
-    cursor = await db.execute("SELECT id FROM users")
-    all_users = await cursor.fetchall()
-    for u in all_users:
+    audience = await _game_audience_ids(db, game)
+    for uid in audience:
         await create_notification(
-            db, u["id"], game_id, "voting_opened",
+            db, uid, game_id, "voting_opened",
             f"Nominations are open{' for ' + game['title'].strip() if (game['title'] or '').strip() else ''} at {game['ground_name']} on {game['game_date']} at {game['game_time']}. Join now!"
         )
 
@@ -1940,9 +1967,9 @@ async def open_voting(
 
     ground = await (await db.execute("SELECT id FROM grounds WHERE name = ?", (game["ground_name"],))).fetchone()
     push_ids = [
-        u["id"] for u in all_users
-        if u["id"] != user_id and await should_notify_user(
-            db, u["id"], "voting_started", ground["id"] if ground else None, game["sport_type"] or ""
+        uid for uid in audience
+        if uid != user_id and await should_notify_user(
+            db, uid, "voting_started", ground["id"] if ground else None, game["sport_type"] or ""
         )
     ]
     try:
@@ -3699,17 +3726,14 @@ async def broadcast_game_status(
             msg += f"{i}. {p['name']}\n"
     msg += f"\nCost: ${game['cost_per_person']:.2f}/person"
 
-    # Notify all users who have matching sport or location preferences
-    cursor = await db.execute("SELECT id FROM users")
-    all_users = await cursor.fetchall()
-    for u in all_users:
+    for uid in await _game_audience_ids(db, game):
         await create_notification(
-            db, u["id"], game_id, "game_status",
+            db, uid, game_id, "game_status",
             msg
         )
 
     await db.commit()
-    return {"message": "Status broadcast sent to all users", "status_text": msg}
+    return {"message": "Status broadcast sent to the ground's players", "status_text": msg}
 
 
 @router.get("/{game_id}/log")

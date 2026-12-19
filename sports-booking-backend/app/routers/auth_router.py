@@ -679,13 +679,15 @@ async def get_profile(
     currency = "Rs"
     phone_verified = 0
     upi_id = ""
+    games_filter = ""
     try:
-        cursor2 = await db.execute("SELECT currency, phone_verified, payout_upi FROM users WHERE id = ?", (user_id,))
+        cursor2 = await db.execute("SELECT currency, phone_verified, payout_upi, games_filter FROM users WHERE id = ?", (user_id,))
         extra = await cursor2.fetchone()
         if extra:
             currency = extra["currency"] or "Rs"
             phone_verified = extra["phone_verified"] or 0
             upi_id = extra["payout_upi"] or ""
+            games_filter = extra["games_filter"] or ""
     except Exception:
         pass
 
@@ -737,8 +739,26 @@ async def get_profile(
         "upi_id": upi_id,
         "phone_verified": phone_verified,
         "roles": roles,
+        "games_filter": games_filter,
         "created_at": user["created_at"]
     }
+
+
+class GamesFilterRequest(BaseModel):
+    filter: str = ""
+
+
+@router.put("/me/games-filter")
+async def set_games_filter(
+    req: GamesFilterRequest,
+    user_id: int = Depends(get_current_user_id),
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    """Remember the user's Games tab filter (e.g. 'active' or 'upcoming,cancelled') across devices."""
+    value = req.filter.strip()[:40]
+    await db.execute("UPDATE users SET games_filter = ? WHERE id = ?", (value, user_id))
+    await db.commit()
+    return {"games_filter": value}
 
 
 @router.put("/me")

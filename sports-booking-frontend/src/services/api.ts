@@ -161,6 +161,8 @@ export const api = {
     request('/api/auth/apple', { method: 'POST', body: JSON.stringify(data) }),
 
   getProfile: () => request('/api/auth/me'),
+  setGamesFilter: (filter: string) =>
+    request('/api/auth/me/games-filter', { method: 'PUT', body: JSON.stringify({ filter }) }),
 
   updateProfile: (data: {
     first_name?: string; last_name?: string; email?: string; phone?: string;

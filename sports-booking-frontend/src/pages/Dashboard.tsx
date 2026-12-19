@@ -137,6 +137,28 @@ const roleDisplayNames: Record<string, string> = {
   readonly: 'User (Read Only)',
 };
 
+const GAME_VIEWS = [
+  { key: 'active', label: 'Active', title: 'Games from the last 7 days and the next 7 days' },
+  { key: 'upcoming', label: 'Upcoming', title: "Games that haven't finished yet" },
+  { key: 'all', label: 'All', title: 'Every game not yet archived' },
+] as const;
+type GamesView = typeof GAME_VIEWS[number]['key'];
+const WEEK_MS = 7 * 86400000;
+
+const parseGamesFilter = (raw?: string | null): { view: GamesView; cancelled: boolean } => {
+  const parts = (raw || '').split(',');
+  const view = GAME_VIEWS.find(v => v.key === parts[0])?.key ?? 'active';
+  return { view, cancelled: parts.includes('cancelled') };
+};
+
+const inGamesView = (g: { game_date: string; game_time: string; duration_minutes: number; is_archived: boolean; status: string }, view: GamesView): boolean => {
+  if (view === 'all') return !g.is_archived || g.status === 'draft';
+  const start = new Date(`${g.game_date}T${(g.game_time || '00:00').slice(0, 5)}`).getTime();
+  const now = Date.now();
+  if (view === 'upcoming') return start + (g.duration_minutes || 0) * 60000 > now;
+  return start >= now - WEEK_MS && start <= now + WEEK_MS;
+};
+
 interface ReceiverGame {
   id: number; title: string; series_name: string; game_date: string; status: string; nick_name: string; currency: string;
   players: number; owed: number; paid: number; confirmed: number; to_confirm: number; unpaid: number;
@@ -150,6 +172,17 @@ export default function Dashboard({ onNavigate }: Props) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [activeTab, setActiveTab] = useState('games');
   const [archivePeriod, setArchivePeriod] = useState<ArchivePeriod>('week');
+  const filterKey = `games_filter_${user?.id ?? ''}`;
+  const [gamesFilter, setGamesFilterState] = useState(() => parseGamesFilter(localStorage.getItem(filterKey)));
+  useEffect(() => {
+    if (user?.games_filter !== undefined) setGamesFilterState(parseGamesFilter(user.games_filter || localStorage.getItem(filterKey)));
+  }, [user?.id, user?.games_filter]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saveGamesFilter = (next: { view: GamesView; cancelled: boolean }) => {
+    setGamesFilterState(next);
+    const raw = next.view + (next.cancelled ? ',cancelled' : '');
+    localStorage.setItem(filterKey, raw);
+    api.setGamesFilter(raw).catch(() => {});
+  };
   const [showAbout, setShowAbout] = useState(false);
   const [showRefer, setShowRefer] = useState(false);
   const [appLinks, setAppLinks] = useState<AppLinks | null>(null);
@@ -261,7 +294,9 @@ export default function Dashboard({ onNavigate }: Props) {
     onNavigate('game-detail', n.game_id);
   };
 
-  const activeGames = games.filter(g => !g.is_archived || g.status === 'draft');
+  const viewGames = (view: GamesView) =>
+    games.filter(g => inGamesView(g, view) && (gamesFilter.cancelled || g.status !== 'cancelled'));
+  const activeGames = viewGames(gamesFilter.view);
   const archivedGames = games.filter(g => g.is_archived && g.status !== 'draft');
   const canDeleteDraft = (g: Game) => g.status === 'draft' && (isAdmin || g.created_by === user?.id);
   const deleteDraft = (e: { stopPropagation: () => void }, g: Game) => {
@@ -764,10 +799,38 @@ export default function Dashboard({ onNavigate }: Props) {
           </TabsList>
 
           <TabsContent value="games" className="mt-4 space-y-3">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1" data-testid="games-filter">
+              {GAME_VIEWS.map(v => {
+                const n = viewGames(v.key).length;
+                return (
+                  <button
+                    key={v.key}
+                    type="button"
+                    title={v.title}
+                    aria-pressed={gamesFilter.view === v.key}
+                    data-testid={`games-view-${v.key}`}
+                    onClick={() => saveGamesFilter({ ...gamesFilter, view: v.key })}
+                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${gamesFilter.view === v.key ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-100'}`}
+                  >
+                    {v.label}{n ? ` (${n})` : ''}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                title={gamesFilter.cancelled ? 'Hide cancelled games' : 'Show cancelled games too'}
+                aria-pressed={gamesFilter.cancelled}
+                data-testid="games-include-cancelled"
+                onClick={() => saveGamesFilter({ ...gamesFilter, cancelled: !gamesFilter.cancelled })}
+                className={`ml-auto shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${gamesFilter.cancelled ? 'bg-red-50 text-red-700 border-red-300' : 'bg-white text-gray-500 border-dashed border-gray-300 hover:bg-gray-100'}`}
+              >
+                {gamesFilter.cancelled ? <Check size={12} /> : <Plus size={12} />}Cancelled
+              </button>
+            </div>
             {activeGames.length === 0 && (
               <Card>
                 <CardContent className="py-8 text-center text-gray-500">
-                  No active games. {isAdmin && 'Create one to get started!'}
+                  No games in this view. {isAdmin && 'Create one to get started!'}
                 </CardContent>
               </Card>
             )}
