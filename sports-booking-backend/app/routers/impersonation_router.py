@@ -117,21 +117,25 @@ async def start(req: StartRequest, user_id: int = Depends(get_current_user_id), 
 
 @router.get("/sessions")
 async def my_sessions(user_id: int = Depends(get_current_user_id), db: aiosqlite.Connection = Depends(get_db)):
-    """People currently impersonating me."""
-    me = _real_user(user_id)
+    """People currently impersonating the profile being viewed (the impersonated user while impersonating)."""
+    me = user_id
     rows = await (await db.execute(
         """SELECT s.id, s.created_at, u.id AS uid, u.name, u.phone FROM impersonation_sessions s
            JOIN users u ON u.id = s.impersonator_id
            WHERE s.target_user_id = ? AND s.revoked_at IS NULL ORDER BY s.created_at DESC""", (me,))).fetchall()
-    return [{"id": r["id"], "since": r["created_at"], "user": {"id": r["uid"], "name": r["name"], "phone": r["phone"]}} for r in rows]
+    imp = impersonator_id.get()
+    return [{"id": r["id"], "since": r["created_at"], "is_me": r["uid"] == imp,
+             "user": {"id": r["uid"], "name": r["name"], "phone": r["phone"]}} for r in rows]
 
 
 @router.post("/sessions/{session_id}/revoke")
 async def revoke(session_id: int, user_id: int = Depends(get_current_user_id), db: aiosqlite.Connection = Depends(get_db)):
     me = _real_user(user_id)
     s = await (await db.execute("SELECT * FROM impersonation_sessions WHERE id = ?", (session_id,))).fetchone()
-    if not s or me not in (s["target_user_id"], s["impersonator_id"]):
+    if not s or (s["target_user_id"] != user_id and me not in (s["target_user_id"], s["impersonator_id"])):
         raise HTTPException(status_code=404, detail="Not found")
+    if impersonator_id.get() and s["impersonator_id"] == impersonator_id.get() and s["target_user_id"] == user_id:
+        raise HTTPException(status_code=400, detail="You can't log yourself off here. Switch back to your own account from the menu instead.")
     await db.execute("UPDATE impersonation_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?", (session_id,))
     await db.commit()
     return {"status": "logged_off"}

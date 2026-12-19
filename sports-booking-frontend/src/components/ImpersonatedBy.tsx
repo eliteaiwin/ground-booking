@@ -4,7 +4,7 @@ import { api } from '../services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
-type Session = { id: number; since: string; user: { id: number; name: string; phone: string } };
+type Session = { id: number; since: string; is_me?: boolean; user: { id: number; name: string; phone: string } };
 
 /** Profile: people currently impersonating me, with Log off. */
 export default function ImpersonatedBy() {
@@ -21,10 +21,12 @@ export default function ImpersonatedBy() {
         {sessions.map(s => (
           <div key={s.id} className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
             <div>
-              <p className="text-sm font-medium">{s.user.name}</p>
+              <p className="text-sm font-medium">{s.user.name}{s.is_me && <span className="ml-1 text-xs text-green-700">(You)</span>}</p>
               <p className="text-xs text-gray-500">since {new Date(`${s.since.replace(' ', 'T')}Z`).toLocaleString()}</p>
             </div>
-            <Button size="sm" variant="outline" onClick={() => api.revokeImpersonation(s.id).then(load)}>Log off</Button>
+            {!s.is_me && (
+              <Button size="sm" variant="outline" onClick={() => api.revokeImpersonation(s.id).then(load).catch((e: Error) => alert(e.message))}>Log off</Button>
+            )}
           </div>
         ))}
       </CardContent>

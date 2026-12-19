@@ -12,7 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Bell, Plus, Trophy, CreditCard, Users, SlidersHorizontal, MapPin, Shield, Archive, Search, FileText, Calendar, UserCircle, ChevronDown, UserPlus, ArrowRightLeft, Pencil, LogOut, Info, BarChart3, RefreshCw, CalendarDays, Share2, Wallet, Trash2, MessageCircle, Check } from 'lucide-react';
+import { Bell, Plus, Trophy, CreditCard, Users, SlidersHorizontal, MapPin, Shield, Archive, Search, FileText, Calendar, UserCircle, ChevronDown, UserPlus, ArrowRightLeft, LogOut, Info, BarChart3, RefreshCw, CalendarDays, Share2, Wallet, Trash2, MessageCircle, Check, Settings } from 'lucide-react';
 import { SwipeRow } from '@/components/SwipeRow';
 import { WhatsNew } from '@/components/WhatsNew';
 import { AboutDialog } from '@/components/AboutDialog';
@@ -382,8 +382,8 @@ export default function Dashboard({ onNavigate }: Props) {
                         onClick={() => { setShowUserMenu(false); onNavigate('profile'); }}
                         className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                       >
-                        <Pencil size={16} className="text-gray-400" />
-                        Edit Profile
+                        <Settings size={16} className="text-gray-400" />
+                        Settings
                       </button>
 
                       {/* Switch Role option */}

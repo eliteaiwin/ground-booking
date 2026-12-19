@@ -359,7 +359,7 @@ export default function ProfilePage({ onBack }: Props) {
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
           </button>
-          <h1 className="text-xl font-bold">My Profile</h1>
+          <h1 className="text-xl font-bold">Settings</h1>
         </div>
       </header>
       <div className="max-w-lg mx-auto px-4 py-4 space-y-4">
@@ -446,7 +446,7 @@ export default function ProfilePage({ onBack }: Props) {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-lg">Edit Profile</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-lg">Profile</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             {success && <div className="bg-green-50 text-green-600 p-3 rounded-md text-sm">Profile updated!</div>}
             <div className="grid grid-cols-2 gap-3">

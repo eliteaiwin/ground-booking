@@ -68,6 +68,21 @@ function getToken(): string | null {
   return localStorage.getItem('token');
 }
 
+const IMPERSONATION_ENDED = 'This impersonation was logged off';
+
+/** An impersonation was logged off: drop it and go straight back to the impersonator's own account. */
+function returnToOwner(token: string | null) {
+  try {
+    const owner = JSON.parse(localStorage.getItem('imp_owner') || 'null');
+    const accounts = JSON.parse(localStorage.getItem('imp_accounts') || '[]') as { token: string }[];
+    localStorage.setItem('imp_accounts', JSON.stringify(accounts.filter(a => a.token !== token)));
+    if (owner?.token && owner.token !== token) {
+      localStorage.setItem('token', owner.token);
+      window.location.reload();
+    }
+  } catch { /* keep the current session */ }
+}
+
 async function request(path: string, options: RequestInit = {}, retries = 2): Promise<ReturnType<typeof JSON.parse>> {
   const token = getToken();
   const headers: Record<string, string> = {
@@ -97,6 +112,7 @@ async function request(path: string, options: RequestInit = {}, retries = 2): Pr
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: 'Request failed' }));
+      if (res.status === 401 && err.detail === IMPERSONATION_ENDED) returnToOwner(token);
       throw new Error(err.detail || 'Request failed');
     }
 
