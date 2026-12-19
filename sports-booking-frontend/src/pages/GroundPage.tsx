@@ -116,7 +116,7 @@ export default function GroundPage({ groundId, onBack, onViewGame }: Props) {
           <h1 className="text-xl font-bold">{ground.name}</h1>
           <p className="text-sm opacity-90 flex items-center gap-1"><MapPin size={14} /> {ground.address || ground.location}</p>
           <div className="flex flex-wrap gap-1 mt-2">
-            {ground.sport_types.map(s => <Badge key={s} className="bg-white/20 text-white">{sportIcon(s)} {sportLabel(s)}</Badge>)}
+            {sports.map(s => <Badge key={s} className="bg-white/20 text-white">{sportIcon(s)} {sportLabel(s)}</Badge>)}
             {ground.is_approved === 0 && <Badge className="bg-yellow-400 text-yellow-900">Awaiting approval</Badge>}
             {ground.is_approved === -1 && <Badge className="bg-red-500">Not approved</Badge>}
           </div>
