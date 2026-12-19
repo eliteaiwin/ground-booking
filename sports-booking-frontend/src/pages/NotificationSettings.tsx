@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSportVisible } from '../lib/sports';
 import { api } from '../services/api';
+import MySlotsCard from '../components/MySlotsCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -322,6 +323,8 @@ export default function NotificationSettings({ onBack }: Props) {
             </CardContent>
           </Card>
         )}
+
+        {isUserRole && <MySlotsCard />}
 
         {/* Vacation Mode - User role only; collapsed by default */}
         {isUserRole && (<Card data-testid="vacation-card">

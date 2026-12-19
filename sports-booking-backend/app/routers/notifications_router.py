@@ -652,3 +652,97 @@ async def get_my_grounds_for_notifications(
             "sport_types": sports,
         })
     return results
+
+
+# --- Grounds and weekly slots the user follows; leaving one stops its games, chat and notifications ---
+
+SLOT_RE = re.compile(r"^[0-6]\|\d\d:\d\d\|\d+$")
+
+
+class SlotChoice(BaseModel):
+    ground_id: int
+    slot: str = "*"
+
+
+@router.get("/my-slots")
+async def get_my_slots(user_id: int = Depends(get_current_user_id), db: aiosqlite.Connection = Depends(get_db)):
+    from datetime import timedelta
+    from ..slots import SLOT_SQL, GROUND_JOIN, WHOLE_GROUND
+    from .discussion_router import slot_label, SLOT_MEMBER_DAYS
+    from .games_router import _local_now
+    subs = await (await db.execute(
+        "SELECT ground_id, slot, left_at FROM slot_subscriptions WHERE user_id = ?", (user_id,))).fetchall()
+    grounds = {g["id"]: g for g in await get_my_grounds_for_notifications(user_id, db)}
+    for gid in {s["ground_id"] for s in subs} - set(grounds):
+        r = await (await db.execute("SELECT id, name, location FROM grounds WHERE id = ?", (gid,))).fetchone()
+        if r:
+            grounds[gid] = {"id": r["id"], "display_name": f"{r['location']} - {r['name']}"}
+    cutoff = (_local_now() - timedelta(days=SLOT_MEMBER_DAYS)).strftime("%Y-%m-%d")
+    played = await (await db.execute(
+        f"""SELECT DISTINCT gr.id AS gid, {SLOT_SQL.format(g='g')} AS slot FROM games g JOIN grounds gr ON ({GROUND_JOIN.format(g='g')})
+            WHERE g.game_date >= ? AND (g.created_by = ? OR EXISTS (
+                SELECT 1 FROM game_players gp WHERE gp.game_id = g.id AND gp.user_id = ?))""",
+        (cutoff, user_id, user_id))).fetchall()
+    slots: dict = {}
+    for r in played:
+        if r["slot"]:
+            slots.setdefault(r["gid"], {})[r["slot"]] = False
+    for s in subs:
+        if s["slot"] != WHOLE_GROUND:
+            slots.setdefault(s["ground_id"], {})[s["slot"]] = s["left_at"] is not None
+    left_grounds = {s["ground_id"] for s in subs if s["slot"] == WHOLE_GROUND and s["left_at"] is not None}
+    out = []
+    for gid, g in grounds.items():
+        mine = sorted(slots.get(gid, {}).items(), key=lambda kv: (int(kv[0].split("|")[0]), kv[0]))
+        out.append({
+            "ground_id": gid, "display_name": g["display_name"], "left": gid in left_grounds,
+            "slots": [{"slot": k, "label": slot_label(k), "weekday": int(k.split("|")[0]), "left": v} for k, v in mine],
+        })
+    return sorted(out, key=lambda x: x["display_name"])
+
+
+async def _check_choice(db: aiosqlite.Connection, req: SlotChoice):
+    if req.slot != "*" and not SLOT_RE.match(req.slot):
+        raise HTTPException(status_code=400, detail="Unknown time slot")
+    if not await (await db.execute("SELECT 1 FROM grounds WHERE id = ?", (req.ground_id,))).fetchone():
+        raise HTTPException(status_code=404, detail="Ground not found")
+
+
+@router.post("/my-slots/leave")
+async def leave_slot(req: SlotChoice, user_id: int = Depends(get_current_user_id), db: aiosqlite.Connection = Depends(get_db)):
+    await _check_choice(db, req)
+    role = None
+    if req.slot == "*":
+        m = await (await db.execute("SELECT role FROM ground_members WHERE user_id = ? AND ground_id = ?",
+                                    (user_id, req.ground_id))).fetchone()
+        role = m["role"] if m else None
+        await db.execute("DELETE FROM ground_members WHERE user_id = ? AND ground_id = ?", (user_id, req.ground_id))
+    await db.execute(
+        """INSERT INTO slot_subscriptions (user_id, ground_id, slot, left_at, member_role) VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?)
+           ON CONFLICT(user_id, ground_id, slot) DO UPDATE SET left_at = CURRENT_TIMESTAMP,
+               member_role = COALESCE(excluded.member_role, member_role)""",
+        (user_id, req.ground_id, req.slot, role))
+    await db.commit()
+    return {"ok": True}
+
+
+@router.post("/my-slots/rejoin")
+async def rejoin_slot(req: SlotChoice, user_id: int = Depends(get_current_user_id), db: aiosqlite.Connection = Depends(get_db)):
+    await _check_choice(db, req)
+    if req.slot == "*":
+        row = await (await db.execute(
+            "SELECT member_role FROM slot_subscriptions WHERE user_id = ? AND ground_id = ? AND slot = '*'",
+            (user_id, req.ground_id))).fetchone()
+        await db.execute("DELETE FROM slot_subscriptions WHERE user_id = ? AND ground_id = ? AND slot = '*'",
+                         (user_id, req.ground_id))
+        if row and row["member_role"] and not await (await db.execute(
+                "SELECT 1 FROM ground_members WHERE user_id = ? AND ground_id = ?", (user_id, req.ground_id))).fetchone():
+            await db.execute("INSERT INTO ground_members (user_id, ground_id, role) VALUES (?, ?, ?)",
+                             (user_id, req.ground_id, row["member_role"]))
+    else:
+        await db.execute(
+            """INSERT INTO slot_subscriptions (user_id, ground_id, slot) VALUES (?, ?, ?)
+               ON CONFLICT(user_id, ground_id, slot) DO UPDATE SET left_at = NULL""",
+            (user_id, req.ground_id, req.slot))
+    await db.commit()
+    return {"ok": True}

@@ -996,6 +996,14 @@ export const api = {
   removeGroundAlertPause: (pauseId: number) =>
     request(`/api/notifications/ground-pauses/${pauseId}`, { method: 'DELETE' }),
 
+  getMySlots: () => request('/api/notifications/my-slots'),
+
+  leaveSlot: (groundId: number, slot: string) =>
+    request('/api/notifications/my-slots/leave', { method: 'POST', body: JSON.stringify({ ground_id: groundId, slot }) }),
+
+  rejoinSlot: (groundId: number, slot: string) =>
+    request('/api/notifications/my-slots/rejoin', { method: 'POST', body: JSON.stringify({ ground_id: groundId, slot }) }),
+
   getMyGroundsForNotifications: () =>
     request('/api/notifications/my-grounds'),
 

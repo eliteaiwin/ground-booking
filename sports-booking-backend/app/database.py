@@ -373,6 +373,16 @@ async def init_db():
             PRIMARY KEY (user_id, ground_id)
         );
 
+        CREATE TABLE IF NOT EXISTS slot_subscriptions (
+            user_id INTEGER NOT NULL,
+            ground_id INTEGER NOT NULL,
+            slot TEXT NOT NULL,
+            left_at TIMESTAMP,
+            member_role TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (user_id, ground_id, slot)
+        );
+
         CREATE TABLE IF NOT EXISTS chat_slot_reads (
             user_id INTEGER NOT NULL,
             ground_id INTEGER NOT NULL,

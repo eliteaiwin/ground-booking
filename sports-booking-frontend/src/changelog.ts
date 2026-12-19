@@ -4,6 +4,7 @@ export interface Release { version: string; date: string; changes: string[] }
 export const CHANGELOG: Release[] = [
   { version: '1.74', date: '2026-12-19', changes: [
     'Games: filter by Active (last 7 days and next 7 days), Upcoming or All, and choose whether to include cancelled games. Your choice is remembered on all your devices',
+    'Alert Settings → My grounds & slots: leave (or rejoin) a weekly slot or a whole ground to stop its games, chat and notifications',
     'Notifications follow your current role: in User role you only see player notifications, not admin or moderator ones. While impersonating you see that person\'s notifications',
     'Only Soccer is shown in the app for now. Admins choose in Preferences which sports are public, and can give chosen players early access to a sport first',
     'Creating a game on an "n-a-side" pitch suggests the player numbers (5-a-side: 8–16) and warns the moderator if Max players is outside that range',

@@ -13,6 +13,7 @@ from ..auth import get_current_user_id
 from .games_router import can_moderate_game, create_notification, APP_TIMEZONE, _local_now
 from ..pitches import user_group_ids
 from .users_router import is_super_admin
+from ..slots import SLOT_SQL, GROUND_JOIN, WHOLE_GROUND
 
 router = APIRouter(prefix="/api/discussions", tags=["discussions"])
 
@@ -53,8 +54,6 @@ def _ground_label(g) -> str:
     return f"{g['location']} - {g['name']}" if g["location"] else g["name"]
 
 
-SLOT_SQL = "strftime('%w', {g}.game_date) || '|' || substr({g}.game_time, 1, 5) || '|' || {g}.duration_minutes"
-GROUND_JOIN = "{g}.ground_name = gr.location || ' - ' || gr.name OR {g}.ground_name = gr.name"
 DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 SLOT_MEMBER_DAYS = 90
 
@@ -87,6 +86,11 @@ async def _chat_rooms(db: aiosqlite.Connection, user_id: int) -> dict:
         "SELECT ground_id FROM blocked_ground_users WHERE user_id = ?", (user_id,))).fetchall()}
     my_groups = await user_group_ids(db, user_id)
     cutoff = (_local_now() - timedelta(days=SLOT_MEMBER_DAYS)).strftime("%Y-%m-%d")
+    today = _local_now().strftime("%Y-%m-%d")
+    subs = await (await db.execute(
+        "SELECT ground_id, slot, left_at FROM slot_subscriptions WHERE user_id = ?", (user_id,))).fetchall()
+    joined = {(s["ground_id"], s["slot"]) for s in subs if s["left_at"] is None}
+    left = {(s["ground_id"], s["slot"]) for s in subs if s["left_at"] is not None}
     rows = await (await db.execute(
         f"""SELECT g.id, g.game_date, g.status, g.created_by, g.moderator_group_id, gr.id AS gid, gr.name AS gname,
                    gr.location AS location, {SLOT_SQL.format(g='g')} AS slot,
@@ -96,8 +100,11 @@ async def _chat_rooms(db: aiosqlite.Connection, user_id: int) -> dict:
     for r in rows:
         if r["gid"] in blocked or not r["slot"]:
             continue
-        member = admin or r["gid"] in ground_admin or (r["game_date"] >= cutoff and (
-            r["played"] or r["created_by"] == user_id or (r["moderator_group_id"] in my_groups)))
+        left_here = (r["gid"], WHOLE_GROUND) in left or (r["gid"], r["slot"]) in left
+        member = admin or r["gid"] in ground_admin or (not left_here and (
+            (r["gid"], r["slot"]) in joined or (r["game_date"] >= cutoff and (
+                r["played"] or r["created_by"] == user_id or (r["moderator_group_id"] in my_groups))))) or (
+            left_here and r["played"] and r["game_date"] >= today)
         room = rooms.setdefault((r["gid"], r["slot"]), {
             "ground_id": r["gid"], "ground_name": _ground_label({"name": r["gname"], "location": r["location"]}),
             "slot": r["slot"], "slot_label": slot_label(r["slot"]), "weekday": int(r["slot"].split("|")[0]),

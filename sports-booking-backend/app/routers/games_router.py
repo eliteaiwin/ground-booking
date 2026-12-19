@@ -12,6 +12,7 @@ from .. import cashfree
 from ..database import get_db, get_app_setting
 from ..auth import get_current_user_id
 from ..request_context import active_role
+from ..slots import game_slot, SLOT_SQL, GROUND_JOIN
 from ..pitches import resolve_game_slot, user_group_ids
 from .preferences_router import game_defaults
 from ..currency import ground_currency, format_money
@@ -1607,10 +1608,24 @@ async def _hidden_ground_game_ids(db: aiosqlite.Connection, user_id: int) -> set
                WHERE (g.ground_name = gr.location || ' - ' || gr.name OR g.ground_name = gr.name)
                  AND (gr.id IN (SELECT ground_id FROM ground_members WHERE user_id = ?)
                       OR gr.id IN (SELECT ground_id FROM ground_admin_assignments WHERE user_id = ?)
-                      OR gr.id IN (SELECT ground_id FROM ground_management_assignments WHERE user_id = ?)))""",
-        (user_id,) * 7
+                      OR gr.id IN (SELECT ground_id FROM ground_management_assignments WHERE user_id = ?)))
+             AND NOT EXISTS (
+               SELECT 1 FROM grounds gr JOIN slot_subscriptions s ON s.ground_id = gr.id
+               WHERE (""" + GROUND_JOIN.format(g="g") + """) AND s.user_id = ? AND s.left_at IS NULL
+                 AND s.slot = """ + SLOT_SQL.format(g="g") + """)""",
+        (user_id,) * 8
     )).fetchall()
-    return {r["id"] for r in rows}
+    # Players who left a ground or one of its slots stop seeing those games, unless they are in them.
+    left = await (await db.execute(
+        """SELECT g.id FROM games g JOIN grounds gr ON (""" + GROUND_JOIN.format(g="g") + """)
+           JOIN slot_subscriptions s ON s.ground_id = gr.id AND s.user_id = ? AND s.left_at IS NOT NULL
+                AND (s.slot = '*' OR s.slot = """ + SLOT_SQL.format(g="g") + """)
+           WHERE g.created_by IS NOT ?
+             AND NOT EXISTS (SELECT 1 FROM game_players gp WHERE gp.game_id = g.id AND gp.user_id = ?)
+             AND NOT EXISTS (SELECT 1 FROM moderator_group_members m WHERE m.group_id = g.moderator_group_id AND m.user_id = ?)""",
+        (user_id,) * 4
+    )).fetchall()
+    return {r["id"] for r in rows} | {r["id"] for r in left}
 
 
 async def _game_audience_ids(db: aiosqlite.Connection, game) -> list:
@@ -1632,6 +1647,16 @@ async def _game_audience_ids(db: aiosqlite.Connection, game) -> list:
                          WHERE gr.location || ' - ' || gr.name = ? OR gr.name = ?)"""
         gn = game["ground_name"]
         params = [game["created_by"], game["moderator_group_id"], game["id"], gn, gn, gn, gn, gn, gn, gn]
+        slot = game_slot(game["game_date"], game["game_time"], game["duration_minutes"])
+        in_ground = "(gr.location || ' - ' || gr.name = ? OR gr.name = ?)"
+        audience = f"""({audience}
+             OR u.id IN (SELECT s.user_id FROM slot_subscriptions s JOIN grounds gr ON gr.id = s.ground_id
+                         WHERE {in_ground} AND s.slot = ? AND s.left_at IS NULL))
+            AND (u.id = ? OR u.id IN (SELECT user_id FROM moderator_group_members WHERE group_id = ?)
+             OR u.id IN (SELECT user_id FROM game_players WHERE game_id = ?)
+             OR u.id NOT IN (SELECT s.user_id FROM slot_subscriptions s JOIN grounds gr ON gr.id = s.ground_id
+                             WHERE {in_ground} AND s.left_at IS NOT NULL AND s.slot IN ('*', ?)))"""
+        params += [gn, gn, slot, game["created_by"], game["moderator_group_id"], game["id"], gn, gn, slot]
     rows = await (await db.execute(
         f"""SELECT u.id FROM users u
             WHERE u.is_guest = 0 AND u.deleted_at IS NULL AND COALESCE(u.is_disabled, 0) = 0 AND ({audience})""",

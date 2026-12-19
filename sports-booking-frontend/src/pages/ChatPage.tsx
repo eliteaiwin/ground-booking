@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
+import { DAY_COLORS } from '../lib/slots';
 import { api, backendUrl } from '../services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,12 +19,6 @@ interface ChatFile {
 }
 type Tab = 'chat' | 'media' | 'docs';
 
-const DAY_COLORS = [
-  'bg-red-100 text-red-800 border-red-300', 'bg-orange-100 text-orange-800 border-orange-300',
-  'bg-amber-100 text-amber-800 border-amber-300', 'bg-green-100 text-green-800 border-green-300',
-  'bg-teal-100 text-teal-800 border-teal-300', 'bg-blue-100 text-blue-800 border-blue-300',
-  'bg-purple-100 text-purple-800 border-purple-300',
-];
 const DOC_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.odt,.ods,.zip';
 
 const fileSize = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
