@@ -20,8 +20,9 @@ export const statusLabel = (status: string) => {
   }
 };
 
+/** Game times are India time (the server's APP_TIMEZONE), whatever the device's timezone. */
 export const gameStartMs = (g: { game_date: string; game_time?: string | null }) =>
-  new Date(`${g.game_date}T${(g.game_time || '00:00').slice(0, 5)}`).getTime();
+  new Date(`${g.game_date}T${(g.game_time || '00:00').slice(0, 5)}:00+05:30`).getTime();
 
 /** Time until the game starts: "2d", "3h", "15m"; negative once it has started ("-15m", "-22d"). */
 export const timeToGame = (g: { game_date: string; game_time?: string | null }, now = Date.now()) => {
