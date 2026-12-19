@@ -1,3 +1,4 @@
+from typing import Optional
 import re
 import aiosqlite
 import os
@@ -40,6 +41,29 @@ async def set_app_setting(db: aiosqlite.Connection, key: str, value: str) -> Non
         (key, value),
     )
     await db.commit()
+
+
+async def sport_early_access(db: aiosqlite.Connection) -> dict:
+    """Sports an admin has opened to chosen players before making them public: {sport: [user ids]}."""
+    import json
+    try:
+        data = json.loads(await get_app_setting(db, 'sport_early_access', '{}') or '{}')
+    except ValueError:
+        return {}
+    return {str(k).lower(): [int(x) for x in v] for k, v in data.items() if isinstance(v, list)}
+
+
+async def public_sports(db: aiosqlite.Connection) -> list:
+    return [s.strip().lower() for s in (await get_app_setting(db, 'enabled_sports', 'soccer')).split(',') if s.strip()] or ['soccer']
+
+
+async def visible_sports(db: aiosqlite.Connection, user_id: Optional[int]) -> list:
+    """Public sports plus any the user has early access to."""
+    sports = await public_sports(db)
+    for sport, ids in (await sport_early_access(db)).items():
+        if user_id in ids and sport not in sports:
+            sports.append(sport)
+    return sports
 
 
 async def _migrate_user_country_codes(db: aiosqlite.Connection):

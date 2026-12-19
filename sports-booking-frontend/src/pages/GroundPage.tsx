@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Calendar, Camera, ChevronDown, ChevronRight, Clock, IndianRupee, Info, LayoutGrid, Mail, MapPin, MessageCircle, Navigation, Phone, Ruler, Shield, Trophy, UserPlus, Users } from 'lucide-react';
-import { sportIcon, sportLabel } from '@/lib/sports';
+import { sportIcon, sportLabel, useSportVisible } from '@/lib/sports';
 import {
   AMENITIES, EMPTY_SPORT_DETAIL, amenityStatusText, directionsUrl, mapEmbedUrl, pitchLabel, sportConfig, whatsappUrl, joinGameMessage,
   type GroundDetails,
@@ -47,6 +47,7 @@ function ContactButtons({ phone, email, text }: { phone?: string; email?: string
 }
 
 export default function GroundPage({ groundId, onBack, onViewGame }: Props) {
+  const sportVisible = useSportVisible();
   const { activeTheme } = useTheme();
   const { user } = useAuth();
   const [ground, setGround] = useState<GroundDetails | null>(null);
@@ -92,7 +93,7 @@ export default function GroundPage({ groundId, onBack, onViewGame }: Props) {
   const hasPin = ground.latitude != null && ground.longitude != null;
   const photo = ground.photos[photoIndex];
   const availableAmenities = AMENITIES.filter(a => ground.amenities[a.key] && ground.amenities[a.key].status !== 'no');
-  const sports = ground.sport_types;
+  const sports = ground.sport_types.filter(sportVisible);
   const games = sportFilter ? ground.upcoming_games.filter(g => g.sport_type === sportFilter) : ground.upcoming_games;
   const groundLabel = ground.location ? `${ground.location} - ${ground.name}` : ground.name;
   type UpcomingGame = GroundDetails['upcoming_games'][number];

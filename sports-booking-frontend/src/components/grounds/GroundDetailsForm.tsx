@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ExternalLink, LocateFixed, MapPin, Plus, X } from 'lucide-react';
-import { ALL_SPORTS, sportLabel } from '@/lib/sports';
+import { ALL_SPORTS, sportLabel, useSports } from '@/lib/sports';
 import {
   AMENITIES, AMENITY_STATUS_LABELS, EMPTY_SPORT_DETAIL, PRICED_STATUSES, getCurrentPosition, mapEmbedUrl, sportConfig,
   type AmenityMeta, type AmenityStatus, type AmenityValue, type GroundDetailsInput, type SportDetail,
@@ -140,6 +140,8 @@ function SportDetailEditor({ sport, detail, onChange }: { sport: string; detail:
 
 export default function GroundDetailsForm({ initial, submitLabel, saving, onSubmit }: Props) {
   const [values, setValues] = useState<GroundDetailsInput>(initial);
+  const visibleSports = useSports();
+  const shownSports = values.sports.filter(s => visibleSports.some(v => v.key === s));
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [activeSport, setActiveSport] = useState(initial.sports[0] || '');
@@ -283,25 +285,25 @@ export default function GroundDetailsForm({ initial, submitLabel, saving, onSubm
       <section className="space-y-2">
         <h3 className="text-sm font-semibold text-gray-700">Sports played here</h3>
         <div className="flex flex-wrap gap-2">
-          {ALL_SPORTS.map(sp => (
+          {visibleSports.map(sp => (
             <button type="button" key={sp.key} onClick={() => toggleSport(sp.key)}
               className={`px-3 py-1 rounded-full border text-sm ${values.sports.includes(sp.key) ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-700'}`}>
               {sp.emoji} {sp.label}
             </button>
           ))}
         </div>
-        {values.sports.length > 0 && (
+        {shownSports.length > 0 && (
           <div className="space-y-2 pt-1">
             <p className="text-xs text-gray-500">Details for each sport — timing, cost, equipment and contact:</p>
             <div className="flex gap-1 overflow-x-auto border-b">
-              {values.sports.map(sport => (
+              {shownSports.map(sport => (
                 <button type="button" key={sport} onClick={() => setActiveSport(sport)}
                   className={`shrink-0 px-3 py-1.5 text-sm border-b-2 -mb-px ${activeSport === sport ? 'border-green-600 text-green-700 font-medium' : 'border-transparent text-gray-500'}`}>
                   {ALL_SPORTS.find(x => x.key === sport)?.emoji} {sportLabel(sport)}
                 </button>
               ))}
             </div>
-            {activeSport && values.sports.includes(activeSport) && (
+            {activeSport && shownSports.includes(activeSport) && (
               <SportDetailEditor key={activeSport} sport={activeSport} detail={sportDetail(activeSport)}
                 onChange={d => setSportDetail(activeSport, d)} />
             )}

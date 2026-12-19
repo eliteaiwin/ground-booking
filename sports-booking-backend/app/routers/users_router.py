@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import Dict, List, Optional
 import aiosqlite
 import re
 import json as json_lib
@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 from datetime import datetime
 
-from ..database import get_db, get_app_setting, set_app_setting, DATABASE_PATH
+from ..database import get_db, get_app_setting, set_app_setting, DATABASE_PATH, public_sports, sport_early_access, visible_sports
 from ..auth import get_current_user_id, hash_password
 from ..routers.auth_router import generate_user_code, _assign_roles, UPLOAD_DIR
 from .games_router import payment_fee_settings
@@ -95,6 +95,7 @@ class AppSettingsRequest(BaseModel):
     payment_gst_percent: Optional[float] = None
     payment_app_fee_gst_percent: Optional[float] = None
     enabled_sports: Optional[List[str]] = None
+    sport_early_access: Optional[Dict[str, List[int]]] = None
     player_name_display: Optional[str] = None
 
 
@@ -510,8 +511,16 @@ async def get_app_settings(
     payments_enabled = (await get_app_setting(db, 'payments_enabled', 'false')).lower() == 'true'
     fees = await payment_fee_settings(db)
     gateway = float(await get_app_setting(db, 'payment_gateway_percent', '2'))
-    enabled_sports_raw = await get_app_setting(db, 'enabled_sports', 'soccer')
-    enabled_sports = [s.strip() for s in enabled_sports_raw.split(',') if s.strip()]
+    enabled_sports = await visible_sports(db, user_id)
+    early: dict = {}
+    try:
+        await require_admin(user_id, db)
+        for sport, ids in (await sport_early_access(db)).items():
+            rows = await (await db.execute(
+                f"SELECT id, name, phone FROM users WHERE id IN ({','.join('?' * len(ids))})", ids)).fetchall() if ids else []
+            early[sport] = [{"id": r["id"], "name": r["name"], "phone": ("•••• " + (r["phone"] or "")[-4:]) if r["phone"] else ""} for r in rows]
+    except HTTPException:
+        pass
     player_name_display = await get_app_setting(db, 'player_name_display', 'first_phone_masked')
     return {
         "payments_enabled": payments_enabled,
@@ -521,6 +530,8 @@ async def get_app_settings(
         "payment_gst_percent": fees["gst_percent"],
         "payment_app_fee_gst_percent": fees["app_fee_gst_percent"],
         "enabled_sports": enabled_sports,
+        "public_sports": await public_sports(db),
+        "sport_early_access": early,
         "player_name_display": player_name_display,
     }
 
@@ -550,7 +561,10 @@ async def update_app_settings(
             raise HTTPException(status_code=400, detail="GST must be between 0 and 100")
         await set_app_setting(db, 'payment_app_fee_gst_percent', str(req.payment_app_fee_gst_percent))
     if req.enabled_sports is not None:
-        await set_app_setting(db, 'enabled_sports', ','.join(req.enabled_sports))
+        await set_app_setting(db, 'enabled_sports', ','.join(s.strip().lower() for s in req.enabled_sports if s.strip()))
+    if req.sport_early_access is not None:
+        await set_app_setting(db, 'sport_early_access', json_lib.dumps(
+            {k.lower(): sorted(set(v)) for k, v in req.sport_early_access.items() if v}))
     if req.player_name_display is not None:
         await set_app_setting(db, 'player_name_display', req.player_name_display)
     return await get_app_settings(user_id, db)

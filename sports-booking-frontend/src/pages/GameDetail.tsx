@@ -559,6 +559,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
   useEffect(() => () => setPhoneHomeCountry(), []);
   const [game, setGame] = useState<Game | null>(null);
   const [allUsers, setAllUsers] = useState<UserItem[]>([]);
+  const [userListDenied, setUserListDenied] = useState(false);
+  const [searchedUsers, setSearchedUsers] = useState<UserItem[]>([]);
   const [waitingOpen, setWaitingOpen] = useState(false);
   const [potdFirstPref, setPotdFirstPref] = useState('');
   const [potdSecondPref, setPotdSecondPref] = useState('');
@@ -611,6 +613,14 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
   const [cancelReason, setCancelReason] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [addPlayerSearch, setAddPlayerSearch] = useState('');
+  useEffect(() => {
+    const term = addPlayerSearch.trim();
+    if (!userListDenied || term.length < 2) { setSearchedUsers([]); return; }
+    const t = setTimeout(() => {
+      api.playerSearch(term).then((u: UserItem[]) => setSearchedUsers(u)).catch(() => setSearchedUsers([]));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [addPlayerSearch, userListDenied]);
   const [addingPlayerId, setAddingPlayerId] = useState<number | null>(null);
   const [cancelPreview, setCancelPreview] = useState<{
     confirmed_players: number; total_players: number; paid_players: number; refund_amount: number;
@@ -678,10 +688,11 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
     try {
       const [gameData, usersData] = await Promise.all([
         api.getGame(gameId),
-        api.listUsers().catch(() => []),
+        api.listUsers().catch(() => null),
       ]);
       setPhoneHomeCountry(gameData.ground_country_code); setGame(gameData);
-      setAllUsers(usersData);
+      setAllUsers(usersData || []);
+      setUserListDenied(usersData === null);
       if (gameData.status === 'completed') {
         try {
           const potd: POTDData = await api.getPOTD(gameId);
@@ -989,7 +1000,12 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
     );
   }
 
-  const availableForNomination = allUsers.filter(
+  const matchesAddSearch = (u: UserItem) => {
+    if (userListDenied) return true;
+    const q = addPlayerSearch.toLowerCase();
+    return `${u.name} ${u.display_name ?? ''}`.toLowerCase().includes(q) || u.phone.includes(q);
+  };
+  const availableForNomination = (userListDenied ? searchedUsers : allUsers).filter(
     u => !game.selected_players.some(p => p.user_id === u.id) &&
       !game.waiting_list.some(p => p.user_id === u.id)
   );
@@ -2346,10 +2362,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                   {addPlayerSearch.trim() && (
                     <div className="border rounded-md divide-y max-h-36 overflow-y-auto">
                       {availableForNomination
-                        .filter(u => {
-                          const q = addPlayerSearch.toLowerCase();
-                          return `${u.name} ${u.display_name ?? ''}`.toLowerCase().includes(q) || u.phone.includes(q);
-                        })
+                        .filter(matchesAddSearch)
                         .slice(0, 6)
                         .map(u => (
                           <button
@@ -2379,10 +2392,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                             <Plus size={14} className="text-green-600 shrink-0" />
                           </button>
                         ))}
-                      {availableForNomination.filter(u => {
-                        const q = addPlayerSearch.toLowerCase();
-                        return `${u.name} ${u.display_name ?? ''}`.toLowerCase().includes(q) || u.phone.includes(q);
-                      }).length === 0 && (
+                      {availableForNomination.filter(matchesAddSearch).length === 0 && (
                         <p className="px-3 py-2 text-xs text-gray-400">No matching players</p>
                       )}
                     </div>

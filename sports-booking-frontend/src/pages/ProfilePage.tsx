@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { formatPhone, COUNTRY_CODES, cleanPhoneInput, phoneError } from '@/lib/phone';
 import { useAuth } from '../context/AuthContext';
+import { useSports } from '../lib/sports';
 import { api } from '../services/api';
 import { ImageCropDialog } from '../components/ImageCropDialog';
 import { PhotoSourceMenu } from '../components/PhotoSourceMenu';
@@ -83,6 +84,9 @@ export default function ProfilePage({ onBack }: Props) {
   const initNotifPrefs = (user?.notification_preference || 'whatsapp').split(',').filter(Boolean);
   const [notifPrefs, setNotifPrefs] = useState<string[]>(initNotifPrefs);
   const [sports, setSports] = useState<string[]>(user?.sports || []);
+  const visibleLabels = useSports().map(s => s.label);
+  const isVisible = (s: string) => visibleLabels.some(v => v.toLowerCase() === s.toLowerCase());
+  const shownSports = sports.filter(isVisible);
   const [locations, setLocations] = useState<string[]>(user?.locations || []);
   const [sportPositions, setSportPositions] = useState<Record<string, string[]>>(user?.sport_positions || {});
   const [currency, setCurrency] = useState(currencySymbol(user?.currency));
@@ -247,7 +251,7 @@ export default function ProfilePage({ onBack }: Props) {
   };
 
   const removeSport = (sport: string) => {
-    if (sports.length <= 1) return;
+    if (shownSports.length <= 1) return;
     setSports(prev => prev.filter(s => s !== sport));
     setSportPositions(prev => {
       const np = { ...prev };
@@ -398,10 +402,10 @@ export default function ProfilePage({ onBack }: Props) {
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
-            {user?.sports && user.sports.length > 0 && (
+            {user?.sports && user.sports.some(isVisible) && (
               <div className="flex items-center gap-2 text-gray-500 text-sm flex-wrap">
                 <span className="font-medium">Sports:</span>
-                {user.sports.map(s => <Badge key={s} variant="outline" className="text-xs">{s}</Badge>)}
+                {user.sports.filter(isVisible).map(s => <Badge key={s} variant="outline" className="text-xs">{s}</Badge>)}
               </div>
             )}
             {user?.sport_positions && Object.keys(user.sport_positions).length > 0 && (
@@ -553,7 +557,7 @@ export default function ProfilePage({ onBack }: Props) {
               </div>
 
               {/* Selected sports with positions */}
-              {sports.map(sport => (
+              {shownSports.map(sport => (
                 <div key={sport} className="border border-green-200 bg-green-50/50 rounded-lg p-3">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-semibold text-green-800">{sport}</span>
@@ -591,11 +595,11 @@ export default function ProfilePage({ onBack }: Props) {
               ))}
 
               {/* Add sport dropdown */}
-              {ALL_SPORTS.filter(s => !sports.includes(s)).length > 0 && (
+              {visibleLabels.filter(s => !sports.some(x => x.toLowerCase() === s.toLowerCase())).length > 0 && (
                 <div className="border border-dashed border-gray-300 rounded-lg p-3">
                   <p className="text-xs text-gray-500 mb-2">Add a sport:</p>
                   <div className="flex flex-wrap gap-2">
-                    {ALL_SPORTS.filter(s => !sports.some(x => x.toLowerCase() === s.toLowerCase())).map(sport => (
+                    {visibleLabels.filter(s => !sports.some(x => x.toLowerCase() === s.toLowerCase())).map(sport => (
                       <button key={sport} type="button" onClick={() => addSport(sport)}
                         className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium border border-gray-300 bg-white text-gray-600 hover:border-green-400 hover:bg-green-50 transition-all">
                         <Plus size={12} /> {sport}

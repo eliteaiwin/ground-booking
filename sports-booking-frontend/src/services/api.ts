@@ -463,7 +463,7 @@ export const api = {
   updateAppSettings: (data: {
     payments_enabled?: boolean; payment_surcharge_percent?: number; payment_gst_percent?: number;
     payment_dev_share_percent?: number; payment_app_fee_gst_percent?: number;
-    enabled_sports?: string[]; player_name_display?: string;
+    enabled_sports?: string[]; sport_early_access?: Record<string, number[]>; player_name_display?: string;
   }) =>
     request('/api/users/app-settings', { method: 'PUT', body: JSON.stringify(data) }),
 

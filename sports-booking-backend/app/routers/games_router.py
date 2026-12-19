@@ -1347,7 +1347,7 @@ async def get_game_dict(db: aiosqlite.Connection, game_id: int) -> dict:
 async def _validate_game_fields(
     db: aiosqlite.Connection, *, sport: str, ground_name: str, max_players: Optional[int], ground_cost: Optional[float],
     duration: Optional[int], date: str, time: str, check_sport: bool = True, check_ground: bool = True,
-    check_date: bool = True,
+    check_date: bool = True, user_id: Optional[int] = None,
 ):
     """Server-side checks so the app, old app builds and direct API calls can't save broken games."""
     if max_players is not None:
@@ -1363,7 +1363,8 @@ async def _validate_game_fields(
         if not (ground_name or "").strip() or not await find_ground(db, ground_name):
             raise HTTPException(status_code=400, detail=f"Ground '{ground_name}' doesn't exist")
     if check_sport:
-        enabled = {x.strip().lower() for x in (await get_app_setting(db, "enabled_sports", "soccer")).split(",") if x.strip()}
+        from ..database import visible_sports
+        enabled = set(await visible_sports(db, user_id))
         if (sport or "").strip().lower() not in enabled:
             raise HTTPException(status_code=400, detail=f"{sport} is not enabled")
     if check_date:
@@ -1385,6 +1386,7 @@ async def create_game(
     await _validate_game_fields(
         db, sport=req.sport_type, ground_name=req.ground_name, max_players=req.max_players,
         ground_cost=req.ground_cost, duration=req.duration_minutes, date=req.game_date, time=req.game_time,
+        user_id=user_id,
     )
 
     # Prevent overlapping games on the same ground unless the existing game is cancelled
@@ -1463,6 +1465,7 @@ async def create_game_series(
     await _validate_game_fields(
         db, sport=req.sport_type, ground_name=req.ground_name, max_players=req.max_players,
         ground_cost=req.ground_cost, duration=req.duration_minutes, date="", time="", check_date=False,
+        user_id=user_id,
     )
     defaults = await game_defaults(db)
     quit_penalty = req.quit_penalty_hours if req.quit_penalty_hours is not None else defaults["default_quit_penalty_hours"]
@@ -1844,7 +1847,7 @@ async def edit_game(
     await _validate_game_fields(
         db, sport=final_sport, ground_name=req.ground_name or game["ground_name"], max_players=req.max_players,
         ground_cost=req.ground_cost, duration=req.duration_minutes,
-        date=req.game_date or game["game_date"], time=req.game_time or game["game_time"],
+        date=req.game_date or game["game_date"], time=req.game_time or game["game_time"], user_id=user_id,
         check_sport=req.sport_type is not None and req.sport_type != game["sport_type"],
         check_ground=req.ground_name is not None and req.ground_name != game["ground_name"],
         check_date=(req.game_date is not None and req.game_date != game["game_date"])
@@ -2431,13 +2434,6 @@ async def _quit_game(game_id: int, user_id: int, db: aiosqlite.Connection, by_mo
     old_team_id = player["team_id"]
     must_pay = False
     late = was_selected and await _is_late_quit(db, game)
-    if late:
-        waiting = await (await db.execute(
-            "SELECT 1 FROM game_players WHERE game_id = ? AND status = 'waiting' LIMIT 1", (game_id,)
-        )).fetchone()
-        must_pay = waiting is None
-        if must_pay and not by_moderator:
-            raise HTTPException(status_code=400, detail=LATE_QUIT_NO_WL_DETAIL)
     if not by_moderator and await _is_late_quit(db, game):
         # A host's guests leave with them, so the waiting list must cover every confirmed place they free up.
         guest_rows = await (await db.execute(
@@ -2456,6 +2452,13 @@ async def _quit_game(game_id: int, user_id: int, db: aiosqlite.Connection, by_mo
                     f"That frees {freed} confirmed place{'s' if freed > 1 else ''} but only {cover} "
                     f"{'person is' if cover == 1 else 'people are'} on the waiting list to take them, "
                     "so you still pay for yourself and your guests."))
+    if late:
+        waiting = await (await db.execute(
+            "SELECT 1 FROM game_players WHERE game_id = ? AND status = 'waiting' LIMIT 1", (game_id,)
+        )).fetchone()
+        must_pay = waiting is None
+        if must_pay and not by_moderator:
+            raise HTTPException(status_code=400, detail=LATE_QUIT_NO_WL_DETAIL)
 
     # Check quit penalty
     quit_penalty_hours = 0

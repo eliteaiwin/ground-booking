@@ -53,6 +53,8 @@ interface AppSettings {
   payment_gateway_percent: number;
   payment_dev_share_percent: number;
   enabled_sports: string[];
+  public_sports?: string[];
+  sport_early_access?: Record<string, { id: number; name: string; phone: string }[]>;
   player_name_display: string;
 }
 

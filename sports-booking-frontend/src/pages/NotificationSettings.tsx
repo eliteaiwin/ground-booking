@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useSportVisible } from '../lib/sports';
 import { api } from '../services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,7 @@ interface Props {
 }
 
 export default function NotificationSettings({ onBack }: Props) {
+  const sportVisible = useSportVisible();
   const { isModerator, isAdmin, activeRole } = useAuth();
   const isUserRole = activeRole === 'user';
   const [settings, setSettings] = useState<NotifSettings | null>(null);
@@ -250,7 +252,7 @@ export default function NotificationSettings({ onBack }: Props) {
                       All Sports
                     </button>
                     {/* Per-sport toggles */}
-                    {ground.sport_types.map(sport => (
+                    {ground.sport_types.filter(sportVisible).map(sport => (
                       <button
                         key={sport}
                         onClick={() => toggleGroundPause(ground.id, sport, isGroundPaused(ground.id, sport))}

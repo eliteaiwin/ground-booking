@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ArrowLeft, Settings, Trophy, Eye, SlidersHorizontal, X } from 'lucide-react';
 import { formatPhone } from '@/lib/phone';
 import { useAuth } from '../context/AuthContext';
-import { ALL_SPORTS } from '../lib/sports';
+import { ALL_SPORTS, useSports } from '../lib/sports';
 import CurrencyIcon from '@/components/CurrencyIcon';
 import PaymentCollectionChoice from '@/components/PaymentCollectionChoice';
 import { Switch } from '@/components/ui/switch';
@@ -237,6 +237,96 @@ function GuestLinkCard() {
   );
 }
 
+function SportVisibilityCard() {
+  const { appSettings, refreshAppSettings } = useAuth();
+  const [openSport, setOpenSport] = useState('');
+  const [search, setSearch] = useState('');
+  const [results, setResults] = useState<UserLite[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const publicSports = appSettings?.public_sports ?? appSettings?.enabled_sports ?? ['soccer'];
+  const early = appSettings?.sport_early_access ?? {};
+
+  useEffect(() => {
+    if (search.trim().length < 2) { setResults([]); return; }
+    const t = setTimeout(() => {
+      api.playerSearch(search.trim()).then((u: UserLite[]) => setResults(u.slice(0, 8))).catch(() => setResults([]));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const save = async (body: { enabled_sports?: string[]; sport_early_access?: Record<string, number[]> }) => {
+    setSaving(true); setError('');
+    try {
+      await api.updateAppSettings(body);
+      await refreshAppSettings();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const earlyIds = (): Record<string, number[]> =>
+    Object.fromEntries(Object.entries(early).map(([k, v]) => [k, v.map(u => u.id)]));
+  const togglePublic = (key: string) => {
+    const next = publicSports.includes(key) ? publicSports.filter(s => s !== key) : [...publicSports, key];
+    if (next.length === 0) { setError('At least one sport must be public'); return; }
+    save({ enabled_sports: next });
+  };
+  const setEarly = (key: string, ids: number[]) => {
+    save({ sport_early_access: { ...earlyIds(), [key]: ids } });
+    setSearch(''); setResults([]);
+  };
+
+  return (
+    <Card data-testid="sport-visibility">
+      <CardHeader>
+        <CardTitle className="text-lg flex items-center gap-2"><Trophy size={18} /> Sports</CardTitle>
+        <p className="text-sm text-gray-500">Public sports are visible to everyone. Give early access to chosen players to try a sport before making it public.</p>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {error && <p className="text-xs text-red-600">{error}</p>}
+        {ALL_SPORTS.map(sport => {
+          const isPublic = publicSports.includes(sport.key);
+          const users = early[sport.key] ?? [];
+          return (
+            <div key={sport.key} className="border rounded-lg p-2.5" data-testid={`sport-row-${sport.key}`}>
+              <div className="flex items-center gap-2">
+                <span className="text-xl">{sport.icon}</span>
+                <span className="text-sm font-medium flex-1">{sport.label}</span>
+                {!isPublic && (
+                  <button type="button" className="text-xs text-blue-600" onClick={() => setOpenSport(openSport === sport.key ? '' : sport.key)}>
+                    Early access ({users.length})
+                  </button>
+                )}
+                <span className="text-xs text-gray-500">Public</span>
+                <Switch checked={isPublic} disabled={saving} onCheckedChange={() => togglePublic(sport.key)} aria-label={`${sport.label} public`} />
+              </div>
+              {!isPublic && openSport === sport.key && (
+                <div className="mt-2 space-y-1.5 pl-8">
+                  {users.length === 0 && <p className="text-xs text-gray-400">Nobody has early access yet.</p>}
+                  {users.map(u => (
+                    <div key={u.id} className="flex items-center justify-between text-sm border rounded-md px-2 py-1">
+                      <span>{u.name} <span className="text-xs text-gray-400">{u.phone}</span></span>
+                      <button type="button" aria-label={`Remove ${u.name}`} className="text-red-500" onClick={() => setEarly(sport.key, users.filter(x => x.id !== u.id).map(x => x.id))}><X size={14} /></button>
+                    </div>
+                  ))}
+                  <Input className="h-8 text-sm" placeholder="Search player to give early access" value={search} onChange={e => setSearch(e.target.value)} />
+                  {results.filter(r => !users.some(u => u.id === r.id)).map(r => (
+                    <button key={r.id} type="button" className="w-full text-left text-sm px-2 py-1 rounded hover:bg-green-50" onClick={() => setEarly(sport.key, [...users.map(x => x.id), r.id])}>
+                      {r.name} <span className="text-xs text-gray-400">{r.phone}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}
+
 function GameDefaultsCard() {
   const [defaults, setDefaults] = useState<GameDefaults | null>(null);
   const [potd, setPotd] = useState('1440');
@@ -376,6 +466,7 @@ function GameDefaultsCard() {
 
 export default function ModeratorPreferences({ onBack }: Props) {
   const { user, appSettings, refreshAppSettings, isAdmin } = useAuth();
+  const visibleSports = useSports();
   const [prefs, setPrefs] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState('');
   const [success, setSuccess] = useState('');
@@ -424,24 +515,6 @@ export default function ModeratorPreferences({ onBack }: Props) {
         await api.updatePreference(sport.key, prefs[sport.key] || sport.defaultPlayers);
       }
       setSuccess('all');
-      setTimeout(() => setSuccess(''), 2000);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setSaving('');
-    }
-  };
-
-  const toggleSportEnabled = async (sportKey: string) => {
-    if (!isAdmin || !appSettings) return;
-    const current = new Set(appSettings.enabled_sports || []);
-    if (current.has(sportKey)) current.delete(sportKey);
-    else current.add(sportKey);
-    setSaving('sports');
-    try {
-      await api.updateAppSettings({ enabled_sports: Array.from(current) });
-      await refreshAppSettings();
-      setSuccess('sports');
       setTimeout(() => setSuccess(''), 2000);
     } catch (err) {
       console.error(err);
@@ -526,7 +599,7 @@ export default function ModeratorPreferences({ onBack }: Props) {
           </CardHeader>
           <CardContent className="space-y-4">
             {success === 'all' && <div className="bg-green-50 text-green-600 p-3 rounded-md text-sm">All preferences saved!</div>}
-            {ALL_SPORTS.map(sport => (
+            {visibleSports.map(sport => (
               <div key={sport.key} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
                 <span className="text-2xl">{sport.icon}</span>
                 <div className="flex-1">
@@ -559,38 +632,7 @@ export default function ModeratorPreferences({ onBack }: Props) {
         <GameDefaultsCard />
         <GuestLinkCard />
 
-        {isAdmin && appSettings && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2"><Trophy size={18} /> Enabled Sports</CardTitle>
-              <p className="text-sm text-gray-500">Only enabled sports appear when creating games or filling profiles.</p>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {success === 'sports' && <div className="bg-green-50 text-green-600 p-3 rounded-md text-sm">Sports settings saved!</div>}
-              <div className="grid grid-cols-2 gap-3">
-                {ALL_SPORTS.map(sport => {
-                  const enabled = appSettings.enabled_sports?.includes(sport.key);
-                  return (
-                    <button
-                      key={sport.key}
-                      type="button"
-                      disabled={saving === 'sports'}
-                      onClick={() => toggleSportEnabled(sport.key)}
-                      className={`flex items-center gap-2 p-3 rounded-lg border text-left transition-all ${
-                        enabled
-                          ? 'bg-green-50 border-green-500 text-green-700'
-                          : 'bg-gray-50 border-gray-200 text-gray-400'
-                      }`}
-                    >
-                      <span className="text-xl">{sport.icon}</span>
-                      <span className="text-sm font-medium">{sport.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        {isAdmin && appSettings && <SportVisibilityCard />}
 
         {isAdmin && appSettings && (
           <Card>

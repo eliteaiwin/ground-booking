@@ -32,6 +32,11 @@ export function useSports() {
   return ALL_SPORTS.filter(s => enabled.includes(s.key));
 }
 
+export function useSportVisible() {
+  const enabled = new Set(useSports().map(s => s.key));
+  return (key: string) => enabled.has((key || '').toLowerCase());
+}
+
 export function sportIcon(key: string) {
   return SPORTS_BY_KEY[key]?.icon || '🏆';
 }

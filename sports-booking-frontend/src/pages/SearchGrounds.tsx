@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { SportTile } from '@/components/SportTile';
 import { useAuth } from '../context/AuthContext';
+import { useSportVisible } from '../lib/sports';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -86,6 +87,7 @@ const PLAYERS_PER_PAGE = 10;
 
 
 export default function SearchGrounds({ onBack, onViewGame }: Props) {
+  const sportVisible = useSportVisible();
   const { user } = useAuth();
   const { activeTheme } = useTheme();
   const [locations, setLocations] = useState<Location[]>([]);
@@ -293,7 +295,7 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
                   {g.main_photo ? (
                     <img src={api.getGroundPhotoUrl(g.main_photo)} alt={g.name} className="w-24 h-24 object-cover shrink-0" />
                   ) : (
-                    <SportTile sport={g.sport_types[0]} className="w-24 h-24 !rounded-none" />
+                    <SportTile sport={g.sport_types.filter(sportVisible)[0] || 'soccer'} className="w-24 h-24 !rounded-none" />
                   )}
                   <div className="flex-1 min-w-0 p-3">
                     <div className="flex items-start justify-between gap-2">
@@ -302,7 +304,7 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
                     </div>
                     <p className="text-xs text-gray-500 truncate flex items-center gap-1"><MapPin size={11} /> {g.address || g.location}</p>
                     <div className="flex items-center gap-2 mt-1 text-xs text-gray-600">
-                      <span>{g.sport_types.map(s => sportIconChar(s)).join(' ')}</span>
+                      <span>{g.sport_types.filter(sportVisible).map(s => sportIconChar(s)).join(' ')}</span>
                       <span className="flex items-center gap-1"><Calendar size={11} /> {g.upcoming_games} upcoming</span>
                       <a href={directionsUrl(g)} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} className="ml-auto text-blue-600 flex items-center gap-1">
                         <Navigation size={11} /> Directions
@@ -381,8 +383,8 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
                   )}
                   <CardHeader className="pb-2">
                     <CardTitle className="text-base flex items-center gap-2">
-                      {ground.sport_types && ground.sport_types.length > 0 ? (
-                        <span className="flex gap-0.5">{ground.sport_types.map(s => <span key={s} title={s}>{sportIconChar(s)}</span>)}</span>
+                      {ground.sport_types && ground.sport_types.some(sportVisible) ? (
+                        <span className="flex gap-0.5">{ground.sport_types.filter(sportVisible).map(s => <span key={s} title={s}>{sportIconChar(s)}</span>)}</span>
                       ) : (
                         <MapPin size={16} style={{ color: activeTheme.primary_color }} />
                       )}

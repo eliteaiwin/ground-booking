@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { formatPhone, cleanPhoneInput, phoneError, COUNTRY_CODES } from '@/lib/phone';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useSports } from '../lib/sports';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -60,9 +61,9 @@ interface Props {
   onBack: () => void;
 }
 
-const ALL_SPORTS = ['soccer', 'cricket', 'badminton', 'basketball', 'hockey'];
 
 export default function ManageUsers({ onBack }: Props) {
+  const ALL_SPORTS = useSports().map(s => s.key);
   const [users, setUsers] = useState<UserItem[]>([]);
   const { isAdmin } = useAuth();
   const [grounds, setGrounds] = useState<GroundItem[]>([]);
