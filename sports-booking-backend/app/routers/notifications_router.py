@@ -722,6 +722,13 @@ async def leave_slot(req: SlotChoice, user_id: int = Depends(get_current_user_id
            ON CONFLICT(user_id, ground_id, slot) DO UPDATE SET left_at = CURRENT_TIMESTAMP,
                member_role = COALESCE(excluded.member_role, member_role)""",
         (user_id, req.ground_id, req.slot, role))
+    from ..slots import SLOT_SQL, GROUND_JOIN
+    await db.execute(
+        f"""DELETE FROM notifications WHERE user_id = ? AND game_id IN (
+              SELECT g.id FROM games g JOIN grounds gr ON ({GROUND_JOIN.format(g='g')})
+              WHERE gr.id = ? AND (? = '*' OR {SLOT_SQL.format(g='g')} = ?)
+                AND NOT EXISTS (SELECT 1 FROM game_players gp WHERE gp.game_id = g.id AND gp.user_id = ?))""",
+        (user_id, req.ground_id, req.slot, req.slot, user_id))
     await db.commit()
     return {"ok": True}
 
