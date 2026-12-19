@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { SportTile } from '@/components/SportTile';
 import { maskedPhoneText } from '@/lib/player';
+import { statusColor, statusLabel, TimeToGame } from '../lib/gameStatus';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -101,27 +102,7 @@ const formatNamePhone = (name: string, phone?: string) => {
   return masked ? `${firstName} - ${masked}` : firstName;
 };
 
-const statusColor = (status: string) => {
-  switch (status) {
-    case 'draft': return 'bg-gray-100 text-gray-700';
-    case 'voting_open': return 'bg-green-100 text-green-700';
-    case 'in_progress': return 'bg-blue-100 text-blue-700';
-    case 'completed': return 'bg-purple-100 text-purple-700';
-    case 'cancelled': return 'bg-red-100 text-red-700';
-    default: return 'bg-gray-100 text-gray-700';
-  }
-};
 
-const statusLabel = (status: string) => {
-  switch (status) {
-    case 'draft': return 'Draft';
-    case 'voting_open': return 'Open for Nomination';
-    case 'in_progress': return 'Game Started';
-    case 'completed': return 'Completed';
-    case 'cancelled': return 'Cancelled';
-    default: return status;
-  }
-};
 
 interface Props {
   onBack: () => void;
@@ -365,6 +346,7 @@ export default function GameSearch({ onBack, onViewGame }: Props) {
                         <Badge className={`${statusColor(game.status)} text-xs shrink-0`}>
                           {statusLabel(game.status)}
                         </Badge>
+                        <TimeToGame game={game} />
                       </div>
                       <div className="text-sm text-gray-500 space-y-0.5">
                         <p className="flex items-center gap-1"><MapPin size={12} /> {game.ground_name}</p>

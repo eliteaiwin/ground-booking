@@ -6,6 +6,7 @@ import { maskedPhoneText } from '@/lib/player';
 import { formatPhone } from '@/lib/phone';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { statusColor, statusLabel, gameStartMs, TimeToGame } from '../lib/gameStatus';
 import { api } from '../services/api';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -100,28 +101,7 @@ const inArchivePeriod = (gameDate: string, period: ArchivePeriod): boolean => {
   return days <= ARCHIVE_PERIODS.find(p => p.key === period)!.maxDays;
 };
 
-const statusColor = (status: string, isArchived?: boolean) => {
-  if (isArchived) return 'bg-gray-200 text-gray-600';
-  switch (status) {
-    case 'draft': return 'bg-gray-100 text-gray-700';
-    case 'voting_open': return 'bg-green-100 text-green-700';
-    case 'in_progress': return 'bg-blue-100 text-blue-700';
-    case 'completed': return 'bg-purple-100 text-purple-700';
-    default: return 'bg-gray-100 text-gray-700';
-  }
-};
 
-const statusLabel = (status: string, isArchived?: boolean) => {
-  if (isArchived) return 'Archived';
-  switch (status) {
-    case 'draft': return 'Draft';
-    case 'voting_open': return 'Open for Nomination';
-    case 'in_progress': return 'Game Started';
-    case 'completed': return 'Completed';
-    case 'cancelled': return 'Cancelled';
-    default: return status;
-  }
-};
 
 interface Props {
   onNavigate: (page: string, gameId?: number) => void;
@@ -141,6 +121,7 @@ const GAME_VIEWS = [
   { key: 'active', label: 'Active', title: 'Games from the last 7 days and the next 7 days' },
   { key: 'upcoming', label: 'Upcoming', title: "Games that haven't finished yet" },
   { key: 'all', label: 'All', title: 'Every game not yet archived' },
+  { key: 'old', label: '60d+', title: 'Games older than 60 days, including archived ones' },
 ] as const;
 type GamesView = typeof GAME_VIEWS[number]['key'];
 const WEEK_MS = 7 * 86400000;
@@ -153,8 +134,9 @@ const parseGamesFilter = (raw?: string | null): { view: GamesView; cancelled: bo
 
 const inGamesView = (g: { game_date: string; game_time: string; duration_minutes: number; is_archived: boolean; status: string }, view: GamesView): boolean => {
   if (view === 'all') return !g.is_archived || g.status === 'draft';
-  const start = new Date(`${g.game_date}T${(g.game_time || '00:00').slice(0, 5)}`).getTime();
+  const start = gameStartMs(g);
   const now = Date.now();
+  if (view === 'old') return start < now - 60 * 86400000;
   if (view === 'upcoming') return g.status !== 'completed' && start + (g.duration_minutes || 0) * 60000 > now;
   return start >= now - WEEK_MS && start <= now + WEEK_MS;
 };
@@ -810,9 +792,9 @@ export default function Dashboard({ onNavigate }: Props) {
                     aria-pressed={gamesFilter.view === v.key}
                     data-testid={`games-view-${v.key}`}
                     onClick={() => saveGamesFilter({ ...gamesFilter, view: v.key })}
-                    className={`shrink-0 px-2.5 py-1.5 rounded-full text-[11px] font-medium border transition-colors ${gamesFilter.view === v.key ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-100'}`}
+                    className={`shrink-0 px-2 py-1.5 rounded-full text-[11px] font-medium border transition-colors ${gamesFilter.view === v.key ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-100'}`}
                   >
-                    {v.label}{n ? ` (${n})` : ''}
+                    {v.label}{n && gamesFilter.view === v.key ? ` (${n})` : ''}
                   </button>
                 );
               })}
@@ -849,6 +831,7 @@ export default function Dashboard({ onNavigate }: Props) {
                         <Badge className={`${statusColor(game.status)} text-xs shrink-0`}>
                           {statusLabel(game.status)}
                         </Badge>
+                        <TimeToGame game={game} />
                         {canDeleteDraft(game) && (
                           <button type="button" onClick={e => deleteDraft(e, game)} aria-label="Delete draft" title="Delete draft"
                             data-testid="delete-draft" className="ml-auto p-1 rounded-md text-red-500 hover:bg-red-50">
@@ -919,6 +902,7 @@ export default function Dashboard({ onNavigate }: Props) {
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="font-semibold text-gray-800 truncate">{game.ground_name}</h3>
                         <ArchivedIcon />
+                        <TimeToGame game={game} />
                       </div>
                       {game.title && <p className="text-sm text-gray-600 font-medium truncate">{game.title}</p>}
                       <p className="text-sm text-gray-500">{game.game_date}</p>

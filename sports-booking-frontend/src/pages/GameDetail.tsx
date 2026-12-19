@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { FeeBreakdownTable } from '@/components/CostBreakdown';
 import { computeFeeBreakdown, type FeeBreakdown, type FeeSettings } from '@/lib/fees';
 import { openCashfreeCheckout } from '@/lib/cashfree';
+import { statusColor, statusLabel, timeToGame } from '../lib/gameStatus';
 import { api, type GameInsights } from '../services/api';
 import { ArchivedIcon } from '@/components/ArchivedIcon';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -510,27 +511,7 @@ interface POTDData {
   voting_deadline: string | null;
 }
 
-const statusColor = (status: string) => {
-  switch (status) {
-    case 'draft': return 'bg-gray-100 text-gray-700';
-    case 'voting_open': return 'bg-green-100 text-green-700';
-    case 'in_progress': return 'bg-blue-100 text-blue-700';
-    case 'completed': return 'bg-purple-100 text-purple-700';
-    case 'cancelled': return 'bg-red-100 text-red-700';
-    default: return 'bg-gray-100 text-gray-700';
-  }
-};
 
-const statusLabel = (status: string) => {
-  switch (status) {
-    case 'draft': return 'Draft';
-    case 'voting_open': return 'Open for Nomination';
-    case 'in_progress': return 'Game Started';
-    case 'completed': return 'Completed';
-    case 'cancelled': return 'Cancelled';
-    default: return status;
-  }
-};
 
 interface Props {
   gameId: number;
@@ -1193,6 +1174,9 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                   <Badge className={`${statusColor(game.status)} mt-1`}>{statusLabel(game.status)}</Badge>
                 )}
                 {game.is_archived && <ArchivedIcon className="mt-1" />}
+                {timeToGame(game) && (
+                  <span className="mt-1 self-center text-[10px] font-medium tabular-nums text-white/80" data-testid="time-to-game">{timeToGame(game)}</span>
+                )}
                 {game.hidden_from_players && (
                   <Badge className="mt-1 bg-gray-700 text-white gap-1" data-testid="hidden-badge" title="Only moderators and Admins can see this game">
                     <EyeOff size={12} /> Hidden
