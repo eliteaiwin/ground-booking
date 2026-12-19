@@ -799,7 +799,7 @@ export default function Dashboard({ onNavigate }: Props) {
           </TabsList>
 
           <TabsContent value="games" className="mt-4 space-y-3">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1" data-testid="games-filter">
+            <div className="flex items-center gap-1.5" data-testid="games-filter">
               {GAME_VIEWS.map(v => {
                 const n = viewGames(v.key).length;
                 return (
@@ -810,7 +810,7 @@ export default function Dashboard({ onNavigate }: Props) {
                     aria-pressed={gamesFilter.view === v.key}
                     data-testid={`games-view-${v.key}`}
                     onClick={() => saveGamesFilter({ ...gamesFilter, view: v.key })}
-                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${gamesFilter.view === v.key ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-100'}`}
+                    className={`shrink-0 px-2.5 py-1.5 rounded-full text-[11px] font-medium border transition-colors ${gamesFilter.view === v.key ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-100'}`}
                   >
                     {v.label}{n ? ` (${n})` : ''}
                   </button>
@@ -822,7 +822,7 @@ export default function Dashboard({ onNavigate }: Props) {
                 aria-pressed={gamesFilter.cancelled}
                 data-testid="games-include-cancelled"
                 onClick={() => saveGamesFilter({ ...gamesFilter, cancelled: !gamesFilter.cancelled })}
-                className={`ml-auto shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${gamesFilter.cancelled ? 'bg-red-50 text-red-700 border-red-300' : 'bg-white text-gray-500 border-dashed border-gray-300 hover:bg-gray-100'}`}
+                className={`ml-auto shrink-0 inline-flex items-center gap-0.5 px-2 py-1.5 rounded-full text-[11px] font-medium border transition-colors ${gamesFilter.cancelled ? 'bg-red-50 text-red-700 border-red-300' : 'bg-white text-gray-500 border-dashed border-gray-300 hover:bg-gray-100'}`}
               >
                 {gamesFilter.cancelled ? <Check size={12} /> : <Plus size={12} />}Cancelled
               </button>
