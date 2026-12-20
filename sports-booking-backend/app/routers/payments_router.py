@@ -230,6 +230,11 @@ async def my_payments(
     )
     payments = await cursor.fetchall()
     currencies = {name: await ground_currency(db, name) for name in {p["ground_name"] for p in payments}}
+    from .games_router import _pays_in_advance
+    # Unpaid shares of games still to be played: "Due after game" unless this player pays before it (B13).
+    advance = {p["id"] for p in payments
+               if p["game_status"] in ("draft", "voting_open", "in_progress") and (p["paid_amount"] or 0) < p["amount"]
+               and await _pays_in_advance(db, p["game_id"], p["user_id"])}
     return [
         {
             "id": p["id"],
@@ -250,7 +255,7 @@ async def my_payments(
             "refund_due": bool(p["refund_due"]) and (p["paid_amount"] or 0) > 0,
             "refund_amount": (p["refund_amount"] or 0) if p["game_status"] != "cancelled" else (p["paid_amount"] or 0),
             "due_after_game": p["game_status"] in ("draft", "voting_open", "in_progress")
-                              and (p["paid_amount"] or 0) < p["amount"],
+                              and (p["paid_amount"] or 0) < p["amount"] and p["id"] not in advance,
         }
         for p in payments
         # A cancelled game with nothing paid owes nothing: don't list it as paid (B13).
