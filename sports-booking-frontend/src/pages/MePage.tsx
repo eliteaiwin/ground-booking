@@ -84,7 +84,7 @@ export default function MePage({ onNavigate }: Props) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-xl font-bold" data-testid="menu-user">{name}</p>
           <p className="truncate text-sm text-on-hero/80">{contact}</p>
-          <span className="mt-2 inline-block rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-text" data-testid="menu-role">
+          <span className="mt-2 inline-block rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent" data-testid="menu-role">
             {roleDisplayNames[activeRole] || activeRole}
           </span>
           {who?.impersonator && <span className="ml-2 text-xs text-on-hero/80">by {who.impersonator.name.split(' ')[0]}</span>}

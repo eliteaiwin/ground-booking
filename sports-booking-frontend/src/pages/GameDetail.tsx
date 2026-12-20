@@ -2713,7 +2713,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 const p = [...game.selected_players, ...game.waiting_list].find(x => x.user_id === r.player_id);
                 return (
                   <div key={r.player_id} className="flex items-center gap-2 mb-2 p-2 rounded" data-testid="potd-rank">
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${['bg-accent text-text', 'bg-surface-2 text-text', 'bg-warning-soft text-text'][idx] ?? 'text-muted'}`}>{idx + 1}</span>
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${['bg-accent text-on-accent', 'bg-surface-2 text-text', 'bg-warning-soft text-text'][idx] ?? 'text-muted'}`}>{idx + 1}</span>
                     <button type="button" onClick={() => setProfileUserId(r.player_id)} aria-label={`Open ${r.name}'s profile`} data-testid="potd-avatar">
                       <PlayerAvatar photo={p?.photo} gender={p?.gender} size="md" alt={r.name} />
                     </button>

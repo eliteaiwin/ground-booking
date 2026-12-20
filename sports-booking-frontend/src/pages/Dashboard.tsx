@@ -464,7 +464,7 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
       ) : (
         <div className="flex flex-col items-start gap-3 rounded-3xl bg-hero p-5 text-on-hero md:flex-row md:items-center" data-testid="next-game-empty">
           <div className="flex-1">
-            <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-text">YOUR NEXT GAME</span>
+            <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent">YOUR NEXT GAME</span>
             <p className="mt-3 font-display text-xl font-bold">You're not in a game yet</p>
             <p className="text-sm text-on-hero/80">Join one of this week's games below.</p>
           </div>
