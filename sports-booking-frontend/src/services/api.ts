@@ -95,7 +95,14 @@ function authHeaders(token: string | null): Record<string, string> {
 
 /** Leave the current impersonation (live or already logged off) and land in the impersonator's own session.
  * end=true also logs that impersonation off. If the own session can't be restored, sign out cleanly with a message. */
-export async function leaveImpersonation(end: boolean): Promise<never> {
+let leaving: Promise<never> | null = null;
+export function leaveImpersonation(end: boolean): Promise<never> {
+  // Several requests can fail at once when an impersonation is logged off; leave only once.
+  leaving ??= doLeaveImpersonation(end);
+  return leaving;
+}
+
+async function doLeaveImpersonation(end: boolean): Promise<never> {
   const token = getToken();
   const owner = readJSON<{ token: string } | null>('imp_owner', null);
   if (end) {
@@ -110,6 +117,7 @@ export async function leaveImpersonation(end: boolean): Promise<never> {
       body: JSON.stringify({ end }),
     });
     if (res.ok) ownerToken = (await res.json()).token || '';
+    else if (res.status === 400 && token) ownerToken = token; // already back in the own session (e.g. another tab)
   } catch { /* fall back to the stored token */ }
   if (!ownerToken && owner?.token && owner.token !== token) ownerToken = owner.token;
   if (ownerToken) {
