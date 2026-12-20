@@ -24,6 +24,10 @@ import HallOfFame from './pages/HallOfFame';
 import PaymentReceivers from './pages/PaymentReceivers';
 import NotificationSettings from './pages/NotificationSettings';
 import ChatPage from './pages/ChatPage';
+import MePage from './pages/MePage';
+import ManagePage from './pages/ManagePage';
+import { AppShell } from '@/components/AppShell';
+import { BrandMark } from './pages/LoginPage';
 import OnboardingProfile from './pages/OnboardingProfile';
 import ForgotPassword from './pages/ForgotPassword';
 import DeleteAccount from './pages/DeleteAccount';
@@ -36,7 +40,7 @@ import { ImpersonationBanner } from '@/components/ImpersonationBanner';
 import { initPush } from '@/lib/push';
 import { notify } from '@/lib/dialogs';
 
-const PAGES = ['dashboard', 'game-detail', 'create-game', 'create-series', 'my-payments', 'admin-summary', 'manage-users', 'profile', 'moderator-preferences', 'moderator-screens', 'admin-screens', 'search-grounds', 'backend-settlement', 'game-search', 'ground-management', 'hall-of-fame', 'notification-settings', 'payment-receivers', 'chat'] as const;
+const PAGES = ['dashboard', 'game-detail', 'create-game', 'create-series', 'my-payments', 'admin-summary', 'manage-users', 'profile', 'moderator-preferences', 'moderator-screens', 'admin-screens', 'search-grounds', 'backend-settlement', 'game-search', 'ground-management', 'hall-of-fame', 'notification-settings', 'payment-receivers', 'chat', 'games', 'notifications', 'me', 'manage'] as const;
 type Page = typeof PAGES[number];
 
 // Each screen has its own address (/game/12, /my-payments), so links and refreshes open the same screen.
@@ -169,13 +173,9 @@ function AppContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 bg-green-600 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <span className="text-white text-2xl inline-block animate-spin [animation-duration:1.5s]" aria-label="Loading">&#9917;</span>
-          </div>
-          <p className="text-gray-500">Loading...</p>
-        </div>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas">
+        <div className="animate-pulse"><BrandMark /></div>
+        <p className="text-sm text-muted">Loading...</p>
       </div>
     );
   }
@@ -241,7 +241,7 @@ function AppContent() {
     setGameOpenTab('');
   };
 
-  switch (currentPage) {
+  const page = (() => { switch (currentPage) {
     case 'game-detail':
       return selectedGameId ? (
         <GameDetail key={`${selectedGameId}-${gameOpenTab}`} gameId={selectedGameId} onBack={goHome} openTab={gameOpenTab}
@@ -289,11 +289,21 @@ function AppContent() {
       return <HallOfFame onBack={goHome} />;
     case 'notification-settings':
       return <NotificationSettings onBack={goHome} />;
+    case 'games':
+      return <Dashboard onNavigate={navigate} view="games" />;
+    case 'notifications':
+      return <Dashboard onNavigate={navigate} view="notifications" />;
+    case 'me':
+      return <MePage onNavigate={navigate} />;
+    case 'manage':
+      return <ManagePage onNavigate={navigate} />;
     case 'chat':
       return <ChatPage onBack={goHome} gameId={chatGameId} />;
     default:
       return <Dashboard onNavigate={navigate} />;
-  }
+  } })();
+
+  return <AppShell page={currentPage} onNavigate={navigate}>{page}</AppShell>;
 }
 
 function ThemedApp() {

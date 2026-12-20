@@ -362,7 +362,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                   <SelectContent>
                     {sports.map(s => (
                       <SelectItem key={s.key} value={s.key}>
-                        <span className="flex items-center gap-2">{s.icon} {s.label}</span>
+                        <span className="flex items-center gap-2">{s.label}</span>
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -1,4 +1,7 @@
+import os
 import re
+
+import phonenumbers
 from typing import Optional
 
 KNOWN_CODES = ["971", "966", "974", "977", "91", "44", "65", "61", "64", "49", "94", "1"]
@@ -57,7 +60,8 @@ _PHONE_CHARS = re.compile(r"\+?[\d\s\-()]+")
 
 
 def validate_phone(raw: str, country_code: Optional[str] = None) -> tuple[str, str]:
-    """split_phone, but rejects letters/symbols, unknown country codes and wrong lengths (India: 10 digits from 6-9) with ValueError."""
+    """split_phone, but rejects letters/symbols, unknown country codes and numbers that aren't valid for
+    their country (per-country length and pattern from libphonenumber) with ValueError."""
     s = (raw or "").strip()
     if not s or not _PHONE_CHARS.fullmatch(s):
         raise ValueError("Mobile number can only have digits, with + before a country code")
@@ -68,10 +72,51 @@ def validate_phone(raw: str, country_code: Optional[str] = None) -> tuple[str, s
         if not _match_code(digits):
             raise ValueError("Unknown country code. Start with + and the country code, e.g. +44")
     cc, national = split_phone(s, country_code)
-    if cc == "91" and len(national) != 10:
-        raise ValueError("Enter a 10-digit Indian mobile number")
-    if cc == "91" and national[0] not in "6789":
-        raise ValueError("Indian mobile numbers start with 6, 7, 8 or 9")
-    if not 6 <= len(national) <= 12:
-        raise ValueError("Enter a valid mobile number")
+    if not is_valid_e164(e164(cc, national)):
+        raise ValueError(f"Enter a valid mobile number for {country_name(cc, national)}")
     return cc, national
+
+
+def is_valid_e164(number: str) -> bool:
+    try:
+        return phonenumbers.is_valid_number(phonenumbers.parse(number, None))
+    except phonenumbers.NumberParseException:
+        return False
+
+
+def region_of(cc: str, national: str) -> str:
+    """ISO country (e.g. 'IN') of a number; the main country for its calling code wins when the number is valid
+    there too (+44 7911… is the UK, not Guernsey)."""
+    main = phonenumbers.region_code_for_country_code(int(re.sub(r"\D", "", cc or "") or "91"))
+    try:
+        n = phonenumbers.parse(e164(cc, national), None)
+    except phonenumbers.NumberParseException:
+        return main if main != "ZZ" else "IN"
+    if main != "ZZ" and phonenumbers.is_valid_number_for_region(n, main):
+        return main
+    return phonenumbers.region_code_for_number(n) or main
+
+
+def country_name(cc: str, national: str = "") -> str:
+    region = region_of(cc, national)
+    return _COUNTRY_NAMES.get(region, region)
+
+
+# SMS can be limited to some countries (cost): SMS_ALLOWED_COUNTRIES=IN,GB,AE. Empty or "all" allows every country.
+def sms_allowed_countries() -> Optional[list[str]]:
+    raw = os.environ.get("SMS_ALLOWED_COUNTRIES", "").strip().upper()
+    if not raw or raw == "ALL":
+        return None
+    return [c.strip() for c in raw.split(",") if c.strip()]
+
+
+def check_sms_country(cc: str, national: str) -> None:
+    allowed = sms_allowed_countries()
+    if allowed is not None and region_of(cc, national) not in allowed:
+        raise ValueError(f"We can't send SMS codes to {country_name(cc, national)} numbers yet. Continue with email instead.")
+
+
+_COUNTRY_NAMES = {"IN": "India", "GB": "United Kingdom", "AE": "United Arab Emirates", "US": "United States",
+                  "CA": "Canada", "SG": "Singapore", "AU": "Australia", "NZ": "New Zealand", "DE": "Germany",
+                  "SA": "Saudi Arabia", "QA": "Qatar", "NP": "Nepal", "LK": "Sri Lanka", "NL": "Netherlands",
+                  "OM": "Oman", "KW": "Kuwait", "BH": "Bahrain", "FR": "France", "IE": "Ireland"}

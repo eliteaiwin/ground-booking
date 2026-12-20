@@ -1767,7 +1767,7 @@ export default function GroundManagement({ onBack }: Props) {
             <Card className="mb-4 border-amber-300 bg-amber-50" data-testid="unallotted-games">
               <CardContent className="p-3 space-y-2">
                 <p className="text-sm font-semibold text-amber-800">
-                  ⚠ {pending.length} planned game{pending.length > 1 ? 's' : ''} not confirmed by the ground (no allotment yet)
+                  {pending.length} planned game{pending.length > 1 ? 's' : ''} not confirmed by the ground (no allotment yet)
                 </p>
                 {pending.map(g => (
                   <div key={g.game_id} className="flex items-center justify-between gap-2 text-sm bg-white rounded-md border px-2 py-1.5">

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import PlayerProfileDialog from '@/components/PlayerProfileDialog';
 import { MessageBubble, SMILEYS, type DiscussionMessage, type Member } from './Discussion';
-import { ArrowLeft, Send, Smile, Paperclip, X, Reply, FileText, Download, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Trash2, Video, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Send, Smile, Paperclip, X, Reply, FileText, Download, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Trash2, Video, ExternalLink, Image as ImageIcon } from 'lucide-react';
 import { notify, appConfirm } from '@/lib/dialogs';
 
 interface Room {
@@ -347,7 +347,7 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
             )}
             {attachFile && (
               <div className="mb-1 px-2 py-1.5 bg-gray-50 border rounded text-xs flex items-center gap-2" data-testid="chat-attachment">
-                {attachFile.type.startsWith('image/') ? '🖼️' : attachFile.type.startsWith('video/') ? <Video size={12} /> : <FileText size={12} />}
+                {attachFile.type.startsWith('image/') ? <ImageIcon size={12} /> : attachFile.type.startsWith('video/') ? <Video size={12} /> : <FileText size={12} />}
                 <span className="truncate flex-1">{attachFile.name}</span>
                 <button type="button" onClick={() => { setAttachFile(null); if (attachRef.current) attachRef.current.value = ''; }} aria-label="Remove attachment"><X size={12} /></button>
               </div>
@@ -405,7 +405,7 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
 
       {tab === 'docs' && groundId && (
         <div className="flex-1 overflow-y-auto p-2 space-y-1.5" data-testid="chat-docs-tab">
-          {files.filter(f => f.media_type === 'doc').length === 0 ? <p className="text-center text-gray-400 text-sm py-10">No documents shared yet. Use the 📎 in Chat to share one.</p> :
+          {files.filter(f => f.media_type === 'doc').length === 0 ? <p className="text-center text-gray-400 text-sm py-10">No documents shared yet. Use the paperclip in Chat to share one.</p> :
             files.filter(f => f.media_type === 'doc').map(f => (
               <div key={f.id} className="flex items-center gap-3 bg-white border rounded-lg p-2.5" data-testid="doc-row">
                 <FileText size={28} className="text-red-500 shrink-0" />

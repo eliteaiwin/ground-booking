@@ -16,7 +16,7 @@ from pathlib import Path
 from ..database import get_db
 from ..auth import hash_password, verify_password, create_access_token, get_current_user_id
 from ..otp_service import send_otp, check_otp, is_email, normalize_identifier
-from ..phone_utils import split_phone, e164, validate_phone
+from ..phone_utils import split_phone, e164, validate_phone, check_sms_country, sms_allowed_countries
 
 # Profile pictures upload directory
 UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", "/data/uploads" if os.path.exists("/data") else "./uploads"))
@@ -336,9 +336,21 @@ async def _resolve_login(db: aiosqlite.Connection, raw: str, country_code: Optio
     return row, e164(cc, national), cc, national
 
 
+@router.get("/sms-countries")
+async def sms_countries():
+    """Countries we send SMS codes to (ISO codes), or null for every country."""
+    return {"allowed": sms_allowed_countries()}
+
+
 @router.post("/otp/request")
 async def request_otp(req: OTPRequestModel, db: aiosqlite.Connection = Depends(get_db)):
     """Send a login OTP to a phone number or email; the account is created on verification if new."""
+    ident = normalize_identifier(req.phone)
+    if not is_email(ident):
+        try:
+            check_sms_country(*validate_phone(ident, req.country_code))
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
     user, otp_id, cc, _ = await _resolve_login(db, req.phone, req.country_code)
     result = await send_otp(otp_id)
     result["new_user"] = user is None

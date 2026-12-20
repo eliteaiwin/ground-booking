@@ -197,6 +197,7 @@ export const api = {
   requestPhoneVerification: () => request('/api/auth/me/verify-phone/request', { method: 'POST' }),
   confirmPhoneVerification: (otp: string) =>
     request('/api/auth/me/verify-phone/confirm', { method: 'POST', body: JSON.stringify({ otp }) }),
+  getSmsCountries: (): Promise<{ allowed: string[] | null }> => request('/api/auth/sms-countries'),
   requestOTP: (data: { phone: string; country_code?: string }) =>
     request('/api/auth/otp/request', { method: 'POST', body: JSON.stringify(data) }),
 

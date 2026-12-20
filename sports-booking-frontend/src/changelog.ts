@@ -2,6 +2,13 @@
 export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '1.8', date: '2026-12-20', changes: [
+    'New look: one turf-green design everywhere, with a bottom tab bar on phones (Home, Games, Chat, Payments, Profile), a top bar on tablets and a side bar on computers',
+    'Home: "Your next game" with your status, spots and amount, a 7-day date strip, sport filter and game cards with one clear button (Join game, Join waitlist, Full)',
+    'Manage: all admin and moderator tools in one place, grouped as Games, People, Grounds, Money and Settings, with this week\'s games, pending money and users on top',
+    'Mobile number: pick your country (searchable, all countries), the number is checked for that country and formatted as you type. A leading 0 or a pasted +91 / 0091 / 91 is removed automatically',
+    'Sign in: new design with Send code, Continue with Google and Continue with email',
+  ] },
   { version: '1.75', date: '2026-12-20', changes: [
     'Sign-in code: "Resend code" link on the code screen (SMS and email), ready after 30 seconds. A new code replaces the old one, up to 5 resends in 15 minutes',
     'If a sign-in code can\'t be sent, you now see "Couldn\'t send the code, try again."',

@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
-import { formatPhone, cleanPhoneInput, phoneError, COUNTRY_CODES } from '@/lib/phone';
+import { formatPhone, cleanPhoneInput, phoneError } from '@/lib/phone';
+import { PhoneInput } from '@/components/PhoneInput';
+import { parseSavedPhone, type CountryCode } from '@/lib/phoneNumber';
+import { getCountryCallingCode } from 'libphonenumber-js/max';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useSports } from '../lib/sports';
@@ -77,6 +80,7 @@ export default function ManageUsers({ onBack }: Props) {
 
   // Edit modal state
   const [editUser, setEditUser] = useState<UserItem | null>(null);
+  const [editIso, setEditIso] = useState<CountryCode>('IN');
   const [editForm, setEditForm] = useState({
     first_name: '', last_name: '', email: '', phone: '', country_code: '91',
     notification_preference: 'whatsapp', sports: [] as string[], locations: [] as string[],
@@ -206,6 +210,7 @@ export default function ManageUsers({ onBack }: Props) {
 
   const openEdit = (user: UserItem) => {
     setEditUser(user);
+    setEditIso(parseSavedPhone(user.phone, user.country_code || '91').iso);
     setEditForm({
       first_name: user.first_name,
       last_name: user.last_name,
@@ -616,16 +621,8 @@ export default function ManageUsers({ onBack }: Props) {
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Phone</label>
-                <div className="flex gap-2">
-                  <select aria-label="Country code" value={editForm.country_code} onChange={e => setEditForm({ ...editForm, country_code: e.target.value })}
-                    className="border rounded px-2 text-sm w-24 shrink-0">
-                    {COUNTRY_CODES.map(c => <option key={c.code} value={c.code}>+{c.code} {c.name}</option>)}
-                  </select>
-                  <input type="tel" inputMode="tel" value={editForm.phone} data-testid="edit-phone"
-                    onChange={e => setEditForm({ ...editForm, phone: cleanPhoneInput(e.target.value) })}
-                    className="flex-1 min-w-0 border rounded px-3 py-1.5 text-sm" />
-                </div>
-                {phoneError(editForm.phone, editForm.country_code) && <p className="text-xs text-red-600 mt-1" data-testid="edit-phone-error">{phoneError(editForm.phone, editForm.country_code)}</p>}
+                <PhoneInput id="edit-phone" iso={editIso} national={editForm.phone}
+                  onChange={v => { setEditIso(v.iso); setEditForm({ ...editForm, phone: v.national, country_code: getCountryCallingCode(v.iso) }); }} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Notification Preference</label>

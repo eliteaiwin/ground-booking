@@ -657,6 +657,14 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
     loadGame();
   }, [gameId]);
 
+  // "Join game" on a Home card opens the game with the join question already showing.
+  useEffect(() => {
+    if (!game || sessionStorage.getItem('open_join_game') !== String(game.id)) return;
+    sessionStorage.removeItem('open_join_game');
+    const mine = [...game.selected_players, ...game.waiting_list].some(p => p.user_id === user?.id);
+    if (!mine && game.status === 'voting_open') { setJoinTentative(false); setShowJoinConfirm(true); }
+  }, [game?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!game || sessionStorage.getItem('open_cancel_game') !== String(game.id)) return;
     sessionStorage.removeItem('open_cancel_game');
@@ -1208,8 +1216,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           <div className="flex items-center justify-between gap-2 text-sm font-medium" data-testid="my-status-line">
             <span className={isSelectedPlayer ? 'text-green-700' : 'text-orange-700'}>
               {game.status === 'completed'
-                ? (isSelectedPlayer ? '\u{1F389} You played it.' : 'You stayed on the waiting list')
-                : (isSelectedPlayer ? '\u{1F389} You are playing' : `You're on the waiting list (#${game.waiting_list.findIndex(p => p.user_id === user?.id) + 1})`)}
+                ? (isSelectedPlayer ? 'You played it.' : 'You stayed on the waiting list')
+                : (isSelectedPlayer ? 'You are playing' : `You're on the waiting list (#${game.waiting_list.findIndex(p => p.user_id === user?.id) + 1})`)}
               {myTentative && ' (tentative)'}
             </span>
             <div className="ml-auto flex items-center gap-2">
@@ -1720,7 +1728,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           {/* Cancel Game - for Moderator/Admin on active games that aren't over yet */}
           {(isModerator || isAdmin) && (game.status === 'voting_open' || game.status === 'in_progress' || game.status === 'draft') && !gameIsOver && !game.is_archived && (
             <>
-              <Button className="w-full bg-red-400 hover:bg-red-500 text-white" data-testid="cancel-game"
+              <Button variant="outline" className="w-full border-[#F5B4AE] text-danger hover:bg-[#FEECEB]" data-testid="cancel-game"
                 disabled={actionLoading === 'cancel-preview' || actionLoading === 'cancel'}
                 onClick={async () => {
                   setActionLoading('cancel-preview');
@@ -2705,7 +2713,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 const p = [...game.selected_players, ...game.waiting_list].find(x => x.user_id === r.player_id);
                 return (
                   <div key={r.player_id} className="flex items-center gap-2 mb-2 p-2 rounded" data-testid="potd-rank">
-                    <span className="w-6 text-center text-lg leading-none">{['\u{1F947}', '\u{1F948}', '\u{1F949}'][idx] ?? <span className="text-xs text-gray-400">{idx + 1}</span>}</span>
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${['bg-[#F5C518] text-ink', 'bg-[#C9D1CB] text-ink', 'bg-[#D9A066] text-ink'][idx] ?? 'text-gray-500'}`}>{idx + 1}</span>
                     <button type="button" onClick={() => setProfileUserId(r.player_id)} aria-label={`Open ${r.name}'s profile`} data-testid="potd-avatar">
                       <PlayerAvatar photo={p?.photo} gender={p?.gender} size="md" alt={r.name} />
                     </button>

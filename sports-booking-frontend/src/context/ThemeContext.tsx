@@ -27,6 +27,8 @@ const DEFAULT_THEMES: RoleThemes = {
   readonly: { primary_color: '#16a34a', header_bg: '#16a34a', button_bg: '#16a34a', button_hover: '#15803d', accent_color: '#16a34a' },
 };
 
+const UNIFIED_THEME: RoleTheme = { primary_color: '#12A150', header_bg: '#0F3D24', button_bg: '#12A150', button_hover: '#0E7A3E', accent_color: '#12A150' };
+
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children, activeRole }: { children: ReactNode; activeRole: string }) {
@@ -45,9 +47,9 @@ export function ThemeProvider({ children, activeRole }: { children: ReactNode; a
     loadThemes();
   }, []);
 
-  const activeTheme = useMemo(() => {
-    return themes[activeRole] || themes.user || DEFAULT_THEMES.user;
-  }, [themes, activeRole]);
+  // Ver 1.8: one turf-green design for every role; the role shows as a badge instead of a colour.
+  const activeTheme = useMemo(() => UNIFIED_THEME, []);
+  void activeRole;
 
   // Apply CSS custom properties whenever activeTheme changes
   useEffect(() => {

@@ -81,8 +81,14 @@
     height: 1.75rem;
   }
   #root {
-    width: 97%;
-    margin-inline: auto;
+    width: 100%;
+  }
+  body {
+    color: #0F1A14;
+    font-family: Inter, system-ui, sans-serif;
+  }
+  h1, h2, h3 {
+    font-family: "Space Grotesk", Inter, sans-serif;
   }
   /* iOS gives date/time inputs a fixed intrinsic width that overflows narrow cards. */
   input[type="date"],
@@ -91,6 +97,23 @@
     -webkit-appearance: none;
     appearance: none;
     min-width: 0;
+  }
+}
+
+/* Ver 1.8 design: every older page header is the deep-green bar, green text is the darker shade (4.5:1). */
+main header.text-white { background: #0F3D24 !important; }
+.text-green-600 { color: #0E7A3E; }
+@media (min-width: 768px) {
+  main header { padding-top: 0; top: 64px; }
+}
+@media (min-width: 1280px) {
+  main header { top: 0; }
+}
+/* Older pages were one phone-width column; give them more room on big screens. */
+@media (min-width: 1024px) {
+  main > div > :is(.max-w-md, .max-w-lg, .max-w-xl, .max-w-2xl),
+  main > div > header > :is(.max-w-md, .max-w-lg, .max-w-xl, .max-w-2xl) {
+    max-width: 880px;
   }
 }
 
@@ -262,3 +285,16 @@
 
 /* Keep the browser's "Please fill out this field" bubble below sticky headers. */
 input, select, textarea { scroll-margin-top: 6rem; }
+
+/* The "Get the app" bar sits above the bottom tab bar on phones. */
+@media (max-width: 767px) {
+  body:has([data-testid="tabbar"]) [data-testid="get-app-banner"] { bottom: calc(60px + max(6px, var(--sab, 0px))); }
+}
+
+/* Chat fills the screen between the navigation bars. */
+@media (max-width: 767px) {
+  main [data-testid="chat-page"] { height: calc(100dvh - 60px - max(6px, var(--sab, 0px)) - var(--sab, 0px)); }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  main [data-testid="chat-page"] { height: calc(100dvh - 64px - var(--sat, 0px)); }
+}

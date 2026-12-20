@@ -1,5 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { formatPhone, COUNTRY_CODES, cleanPhoneInput, phoneError } from '@/lib/phone';
+import { formatPhone, phoneError } from '@/lib/phone';
+import { PhoneInput } from '@/components/PhoneInput';
+import { parseSavedPhone } from '@/lib/phoneNumber';
+import { getCountryCallingCode } from 'libphonenumber-js/max';
 import { useAuth } from '../context/AuthContext';
 import { useSports } from '../lib/sports';
 import { api } from '../services/api';
@@ -82,6 +85,7 @@ export default function ProfilePage({ onBack }: Props) {
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [countryCode, setCountryCode] = useState(user?.country_code || '91');
+  const [phoneIso, setPhoneIso] = useState(() => parseSavedPhone(user?.phone, user?.country_code || '91').iso);
   const initNotifPrefs = (user?.notification_preference || 'whatsapp').split(',').filter(Boolean);
   const [notifPrefs, setNotifPrefs] = useState<string[]>(initNotifPrefs);
   const [sports, setSports] = useState<string[]>(user?.sports || []);
@@ -473,20 +477,18 @@ export default function ProfilePage({ onBack }: Props) {
                   </span>
                 ) : null}
               </Label>
-              <div className="flex gap-2">
-                <select aria-label="Country code" data-testid="profile-country" value={countryCode} onChange={e => setCountryCode(e.target.value)}
-                  className="border rounded-md px-2 text-sm bg-white w-24 shrink-0">
-                  {COUNTRY_CODES.map(c => <option key={c.code} value={c.code}>+{c.code} {c.name}</option>)}
-                </select>
-                <Input id="prof-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(cleanPhoneInput(e.target.value))} className="flex-1 min-w-0" />
+              <div className="flex items-start gap-2">
+                <div className="flex-1 min-w-0">
+                  <PhoneInput id="prof-phone" iso={phoneIso} national={phone}
+                    onChange={v => { setPhoneIso(v.iso); setPhone(v.national); setCountryCode(getCountryCallingCode(v.iso)); }} />
+                </div>
                 {!(user?.phone_verified && phone === user?.phone) && (
-                  <Button type="button" size="sm" variant="outline" onClick={handleVerifyPhone} disabled={verifyBusy} data-testid="verify-phone"
-                    className="text-green-600 border-green-300 hover:bg-green-50 shrink-0">
+                  <Button type="button" variant="outline" onClick={handleVerifyPhone} disabled={verifyBusy} data-testid="verify-phone"
+                    className="h-12 shrink-0">
                     <ShieldCheck size={14} className="mr-1" /> Verify
                   </Button>
                 )}
               </div>
-              {phoneError(phone, countryCode) && <p className="text-xs text-red-600">{phoneError(phone, countryCode)}</p>}
               {otpSent && (
                 <div className="flex gap-2">
                   <Input data-testid="verify-otp" inputMode="numeric" maxLength={6} placeholder="Enter the code from SMS"
