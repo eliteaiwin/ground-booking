@@ -58,12 +58,14 @@ export default function MyPayments({ onBack, onOpenGame }: Props) {
     api.myPayments().then(setPayments).finally(() => setLoading(false));
   }, []);
 
-  const byCurrency = (list: Payment[]) => {
-    const t = sumByCurrency(list, p => p.currency, p => p.amount);
+  const byCurrency = (list: Payment[], value: (p: Payment) => number = p => p.amount) => {
+    const t = sumByCurrency(list, p => p.currency, value);
     return (t.length ? t : [['₹', 0] as [string, number]]).map(([c, n]) => formatMoney(n.toFixed(2), c)).join(' · ');
   };
   const totalPending = byCurrency(payments.filter(p => p.status === 'pending' && p.game_status !== 'cancelled' && !p.due_after_game));
-  const totalPaid = byCurrency(payments.filter(p => p.status === 'paid'));
+  // What was actually paid, before any refund is settled (a refund due doesn't lower it).
+  const totalPaid = byCurrency(payments.filter(p => (p.paid_amount ?? (p.status === 'paid' ? p.amount : 0)) > 0),
+    p => p.paid_amount ?? p.amount);
   const byDate = (a: Payment, b: Payment) => `${a.game_date} ${a.game_time}`.localeCompare(`${b.game_date} ${b.game_time}`);
   const shown = payments.filter(p => !unpaidOnly || p.status !== 'paid').sort((a, b) => {
     if (sortBy === 'oldest') return byDate(a, b);

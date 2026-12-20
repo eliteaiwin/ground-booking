@@ -239,6 +239,9 @@ function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProo
   if (awaiting) {
     color = 'text-primary';
     text = `Says they paid ${rs(pending)}: awaiting confirmation by the moderator.`;
+  } else if (refund && pd && excess > 0 && pd.amount > 0) {
+    color = 'text-primary';
+    text = `Paid ${rs(paid)}, share is now ${rs(pd.amount)}: refund of ${rs(excess)} due. Offline settlement to be done by the Payment Receiver.`;
   } else if (refund) {
     color = 'text-primary';
     text = `Game cancelled: refund of ${rs(paid)} due. Offline settlement to be done by the Payment Receiver.`;
