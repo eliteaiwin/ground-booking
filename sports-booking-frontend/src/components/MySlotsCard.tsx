@@ -3,6 +3,7 @@ import { CalendarClock } from 'lucide-react';
 import { api } from '../services/api';
 import { DAY_COLORS } from '../lib/slots';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { notify, appConfirm } from '@/lib/dialogs';
 
 type Slot = { slot: string; label: string; weekday: number; left: boolean };
 type Ground = { ground_id: number; display_name: string; left: boolean; slots: Slot[] };
@@ -14,14 +15,14 @@ export default function MySlotsCard() {
   useEffect(() => { load(); }, []);
 
   const act = async (g: Ground, slot: string, leave: boolean) => {
-    if (leave && slot === '*' && !window.confirm(
+    if (leave && slot === '*' && !await appConfirm(
       `Leave ${g.display_name}? You'll stop seeing its games, chats and notifications (except games you're already in). You can rejoin here.`)) return;
     setBusy(`${g.ground_id}${slot}`);
     try {
       await (leave ? api.leaveSlot(g.ground_id, slot) : api.rejoinSlot(g.ground_id, slot));
       await load();
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Failed');
+      notify(e instanceof Error ? e.message : 'Failed');
     } finally {
       setBusy('');
     }

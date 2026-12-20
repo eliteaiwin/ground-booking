@@ -15,6 +15,7 @@ import { localYmd } from '../lib/utils';
 import { currencySymbol } from '@/lib/currency';
 import PaymentCollectionChoice from '@/components/PaymentCollectionChoice';
 import { ReceiverSelect } from '@/components/PaymentReceiver';
+import { appConfirm } from '@/lib/dialogs';
 
 
 interface Ground {
@@ -138,7 +139,7 @@ export default function CreateSeries({ onBack }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const sideWarning = sideRangeWarning(pitchFormat, parseInt(maxPlayers) || 0);
-    if (sideWarning && !window.confirm(`${sideWarning}\n\nCreate it anyway?`)) return;
+    if (sideWarning && !await appConfirm(`${sideWarning}\n\nCreate it anyway?`)) return;
     setError('');
     setLoading(true);
     setResult(null);

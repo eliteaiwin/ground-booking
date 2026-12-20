@@ -70,17 +70,59 @@ function getToken(): string | null {
 
 const IMPERSONATION_ENDED = 'This impersonation was logged off';
 
-/** An impersonation was logged off: drop it and go straight back to the impersonator's own account. */
-function returnToOwner(token: string | null) {
-  try {
-    const owner = JSON.parse(localStorage.getItem('imp_owner') || 'null');
-    const accounts = JSON.parse(localStorage.getItem('imp_accounts') || '[]') as { token: string }[];
+const LOGIN_NOTICE_KEY = 'login_notice';
+export const setLoginNotice = (msg: string) => sessionStorage.setItem(LOGIN_NOTICE_KEY, msg);
+export const takeLoginNotice = () => {
+  const msg = sessionStorage.getItem(LOGIN_NOTICE_KEY) || '';
+  sessionStorage.removeItem(LOGIN_NOTICE_KEY);
+  return msg;
+};
+
+const readJSON = <T,>(key: string, fallback: T): T => {
+  try { return JSON.parse(localStorage.getItem(key) || '') as T ?? fallback; } catch { return fallback; }
+};
+
+function authHeaders(token: string | null): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (_proxyBasicAuth) {
+    headers['Authorization'] = `Basic ${_proxyBasicAuth}`;
+    if (token) headers['X-Auth-Token'] = `Bearer ${token}`;
+  } else if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+/** Leave the current impersonation (live or already logged off) and land in the impersonator's own session.
+ * end=true also logs that impersonation off. If the own session can't be restored, sign out cleanly with a message. */
+export async function leaveImpersonation(end: boolean): Promise<never> {
+  const token = getToken();
+  const owner = readJSON<{ token: string } | null>('imp_owner', null);
+  if (end) {
+    const accounts = readJSON<{ token: string }[]>('imp_accounts', []);
     localStorage.setItem('imp_accounts', JSON.stringify(accounts.filter(a => a.token !== token)));
-    if (owner?.token && owner.token !== token) {
-      localStorage.setItem('token', owner.token);
-      window.location.reload();
-    }
-  } catch { /* keep the current session */ }
+  }
+  let ownerToken = '';
+  try {
+    const res = await fetch(`${API_URL}/api/impersonation/exit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+      body: JSON.stringify({ end }),
+    });
+    if (res.ok) ownerToken = (await res.json()).token || '';
+  } catch { /* fall back to the stored token */ }
+  if (!ownerToken && owner?.token && owner.token !== token) ownerToken = owner.token;
+  if (ownerToken) {
+    if (owner) localStorage.setItem('imp_owner', JSON.stringify({ ...owner, token: ownerToken }));
+    localStorage.setItem('token', ownerToken);
+  } else {
+    localStorage.removeItem('imp_owner');
+    localStorage.removeItem('imp_accounts');
+    localStorage.removeItem('token');
+    setLoginNotice('Your impersonation ended and your own session has expired. Please sign in again.');
+  }
+  window.location.reload();
+  return new Promise<never>(() => {});
 }
 
 async function request(path: string, options: RequestInit = {}, retries = 2): Promise<ReturnType<typeof JSON.parse>> {
@@ -88,18 +130,8 @@ async function request(path: string, options: RequestInit = {}, retries = 2): Pr
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string> || {}),
+    ...authHeaders(token),
   };
-
-  if (_proxyBasicAuth) {
-    // Proxy mode: Basic Auth goes in Authorization, JWT in X-Auth-Token
-    headers['Authorization'] = `Basic ${_proxyBasicAuth}`;
-    if (token) {
-      headers['X-Auth-Token'] = `Bearer ${token}`;
-    }
-  } else if (token) {
-    // Normal mode: JWT in Authorization
-    headers['Authorization'] = `Bearer ${token}`;
-  }
 
   const activeRole = localStorage.getItem('active_role');
   if (activeRole) headers['X-Active-Role'] = activeRole;
@@ -112,7 +144,7 @@ async function request(path: string, options: RequestInit = {}, retries = 2): Pr
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: 'Request failed' }));
-      if (res.status === 401 && err.detail === IMPERSONATION_ENDED) returnToOwner(token);
+      if (res.status === 401 && err.detail === IMPERSONATION_ENDED) await leaveImpersonation(true);
       throw new Error(err.detail || 'Request failed');
     }
 

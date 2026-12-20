@@ -1,5 +1,5 @@
 import { cleanPhoneInput, phoneError } from '@/lib/phone';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import AppLogo from '../components/AppLogo';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -56,6 +56,12 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpDemo, setOtpDemo] = useState('');
+  const [resendIn, setResendIn] = useState(0);
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn(s => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
   const [otpVerified, setOtpVerified] = useState(false);
 
   const toggleSport = (sport: string) => {
@@ -91,6 +97,8 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
       const res = await api.requestRegistrationOTP({ phone });
       setOtpSent(true);
       setOtpStep(true);
+      setOtpCode('');
+      setResendIn(30);
       if (res.otp_demo) setOtpDemo(res.otp_demo);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to send OTP');
@@ -205,9 +213,9 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
                     variant="outline"
                     className="shrink-0 border-green-300 text-green-600 hover:bg-green-50"
                     onClick={handleSendOtp}
-                    disabled={loading || !phone || !!phoneError(phone)}
+                    disabled={loading || !phone || !!phoneError(phone) || resendIn > 0}
                   >
-                    {otpSent ? 'Resend' : 'Verify'}
+                    {otpSent ? (resendIn > 0 ? `Resend (${resendIn}s)` : 'Resend') : 'Verify'}
                   </Button>
                 )}
               </div>

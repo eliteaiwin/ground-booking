@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { MessageCircle, Send, Image, Video, Upload, Smile, Reply, Trash2, X, ChevronDown, ChevronUp, Paperclip, Maximize2, Minimize2, ArrowLeft, FileText } from 'lucide-react';
+import { appConfirm } from '@/lib/dialogs';
 
 export const SMILEYS = ['😀', '😁', '😂', '🤣', '😊', '😍', '😘', '😎', '🤩', '🥳', '😇', '🙂', '😉', '😜', '🤔', '😮', '😢', '😭', '😡', '😴', '🤯', '🥵', '🥶', '😅', '🙏', '👍', '👎', '👏', '🙌', '💪', '🤝', '✌️', '👌', '🔥', '⭐', '❤️', '💯', '🎉', '⚽', '🏏', '🏆', '🥅', '⏰', '✅', '❌'];
 
@@ -300,7 +301,7 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
   };
 
   const handleDeleteMedia = async (mediaId: number) => {
-    if (!window.confirm('Delete this photo/video permanently?')) return;
+    if (!await appConfirm('Delete this photo/video permanently?')) return;
     try {
       await api.deleteMedia(mediaId);
       setSelectedMedia(null);
@@ -312,7 +313,7 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
   };
 
   const handleDelete = async (messageId: number) => {
-    if (!window.confirm('Delete this message permanently?')) return;
+    if (!await appConfirm('Delete this message permanently?')) return;
     try {
       await api.deleteDiscussionMessage(messageId);
       await loadData();

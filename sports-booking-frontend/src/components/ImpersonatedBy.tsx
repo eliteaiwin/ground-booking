@@ -3,6 +3,7 @@ import { UserCheck } from 'lucide-react';
 import { api } from '../services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { notify } from '@/lib/dialogs';
 
 type Session = { id: number; since: string; is_me?: boolean; user: { id: number; name: string; phone: string } };
 
@@ -25,7 +26,7 @@ export default function ImpersonatedBy() {
               <p className="text-xs text-gray-500">since {new Date(`${s.since.replace(' ', 'T')}Z`).toLocaleString()}</p>
             </div>
             {!s.is_me && (
-              <Button size="sm" variant="outline" onClick={() => api.revokeImpersonation(s.id).then(load).catch((e: Error) => alert(e.message))}>Log off</Button>
+              <Button size="sm" variant="outline" onClick={() => api.revokeImpersonation(s.id).then(load).catch((e: Error) => notify(e.message))}>Log off</Button>
             )}
           </div>
         ))}

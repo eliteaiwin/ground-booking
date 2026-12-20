@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { ArrowLeft, Bell, BellOff, ChevronDown, Palmtree, MapPin, Shield, Volume2, VolumeX } from 'lucide-react';
+import { notify } from '@/lib/dialogs';
 
 interface NotifSettings {
   voting_started: boolean;
@@ -95,7 +96,7 @@ export default function NotificationSettings({ onBack }: Props) {
       await api.updateNotificationSettings({ [key]: value });
       setSettings({ ...settings, [key]: value });
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to update');
+      notify(err instanceof Error ? err.message : 'Failed to update');
     } finally {
       setSaving(false);
     }
@@ -111,7 +112,7 @@ export default function NotificationSettings({ onBack }: Props) {
       const s = await api.getNotificationSettings();
       setSettings(s);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to update');
+      notify(err instanceof Error ? err.message : 'Failed to update');
     } finally {
       setSaving(false);
     }
@@ -126,7 +127,7 @@ export default function NotificationSettings({ onBack }: Props) {
       const s = await api.getNotificationSettings();
       setSettings(s);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to update');
+      notify(err instanceof Error ? err.message : 'Failed to update');
     } finally {
       setSaving(false);
     }
@@ -147,7 +148,7 @@ export default function NotificationSettings({ onBack }: Props) {
       const p = await api.getGroundAlertPauses();
       setPauses(p);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to update');
+      notify(err instanceof Error ? err.message : 'Failed to update');
     }
   };
 

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import ImpersonationGrants from '../components/ImpersonationGrants';
 import { ArrowLeft, Shield, Users, Search, Edit2, Key, X, Plus, Trash2, Lock, Ban, CheckCircle, Upload } from 'lucide-react';
+import { notify, appConfirm } from '@/lib/dialogs';
 
 interface GroundItem {
   id: number;
@@ -277,7 +278,7 @@ export default function ManageUsers({ onBack }: Props) {
       fetchUsers();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to update roles';
-      alert(msg);
+      notify(msg);
     }
   };
 
@@ -330,12 +331,12 @@ export default function ManageUsers({ onBack }: Props) {
   };
 
   const deleteUser = async (u: UserItem) => {
-    if (!confirm(`Delete ${u.display_name || u.name}? They have never played a game. This can't be undone.`)) return;
+    if (!await appConfirm(`Delete ${u.display_name || u.name}? They have never played a game. This can't be undone.`)) return;
     try {
       await api.deleteUser(u.id);
       fetchUsers();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Failed to delete user');
+      notify(err instanceof Error ? err.message : 'Failed to delete user');
     }
   };
 
@@ -350,7 +351,7 @@ export default function ManageUsers({ onBack }: Props) {
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to remove assignment';
-      alert(msg);
+      notify(msg);
     }
   };
 
@@ -363,7 +364,7 @@ export default function ManageUsers({ onBack }: Props) {
       fetchUsers();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to disable user';
-      alert(msg);
+      notify(msg);
     } finally {
       setDisableLoading(false);
     }
@@ -375,7 +376,7 @@ export default function ManageUsers({ onBack }: Props) {
       fetchUsers();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to enable user';
-      alert(msg);
+      notify(msg);
     }
   };
 

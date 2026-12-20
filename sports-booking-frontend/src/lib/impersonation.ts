@@ -1,4 +1,4 @@
-import { api } from '../services/api';
+import { api, leaveImpersonation } from '../services/api';
 
 // The real user's token is kept aside while acting as someone else; impersonated users stay signed in.
 export type ImpUser = { id: number; name: string; phone: string; role: string };
@@ -19,9 +19,10 @@ const activate = (token: string) => {
 };
 
 export async function impersonate(target: ImpUser) {
+  const me: { user: ImpUser; impersonator: ImpUser | null } = await api.impersonationWhoami();
   const res: { token: string; user: ImpUser } = await api.startImpersonation(target.id);
-  if (!impersonationOwner()) {
-    const me: { user: ImpUser } = await api.impersonationWhoami();
+  if (!me.impersonator) {
+    // Started from the admin's own session: keep its current token aside (replaces any stale one).
     localStorage.setItem(OWNER_KEY, JSON.stringify({ ...me.user, token: localStorage.getItem('token') || '' }));
   }
   const others = impersonatedAccounts().filter(a => a.id !== res.user.id);
@@ -34,9 +35,16 @@ export function switchToImpersonated(userId: number) {
   if (a) activate(a.token);
 }
 
+/** Back to the admin's own account; the impersonated user stays in the switch list. */
 export function backToOwner() {
+  if (impersonationOwner()) void leaveImpersonation(false);
+}
+
+/** True while the active token is an impersonation rather than the admin's own session. */
+export function isImpersonating() {
   const owner = impersonationOwner();
-  if (owner) activate(owner.token);
+  const token = localStorage.getItem('token');
+  return !!owner && !!token && owner.token !== token;
 }
 
 export function forgetImpersonated(userId: number) {

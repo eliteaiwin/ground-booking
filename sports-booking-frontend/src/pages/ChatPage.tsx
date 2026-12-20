@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import PlayerProfileDialog from '@/components/PlayerProfileDialog';
 import { MessageBubble, SMILEYS, type DiscussionMessage, type Member } from './Discussion';
 import { ArrowLeft, Send, Smile, Paperclip, X, Reply, FileText, Download, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Trash2, Video, ExternalLink } from 'lucide-react';
+import { notify, appConfirm } from '@/lib/dialogs';
 
 interface Room {
   ground_id: number; ground_name: string; slot: string; slot_label: string; weekday: number;
@@ -244,12 +245,12 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
     loadMessages();
   };
   const deleteMessage = async (id: number) => {
-    if (!window.confirm('Delete this message for everyone?')) return;
+    if (!await appConfirm('Delete this message for everyone?')) return;
     await api.deleteDiscussionMessage(id).catch(e => setError(e.message));
     { loadMessages(); loadFiles(tab); }
   };
   const deleteFile = async (f: ChatFile) => {
-    if (!window.confirm(`Delete this ${f.media_type === 'doc' ? 'document' : f.media_type} for everyone?`)) return;
+    if (!await appConfirm(`Delete this ${f.media_type === 'doc' ? 'document' : f.media_type} for everyone?`)) return;
     await api.deleteMedia(f.id).catch(e => setError(e.message));
     setViewer(null);
     { loadMessages(); loadFiles(tab); }
@@ -257,10 +258,10 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
   const deleteRange = async () => {
     if (!groundId || !slot) return;
     const name = `${currentRoom?.ground_name} · ${currentRoom?.slot_label}`;
-    if (!window.confirm(`Permanently delete every message, photo and document in ${name} from ${rangeFrom} to ${rangeTo}?`)) return;
+    if (!await appConfirm(`Permanently delete every message, photo and document in ${name} from ${rangeFrom} to ${rangeTo}?`)) return;
     try {
       const r = await api.deleteChatRange(groundId, slot, rangeFrom, rangeTo);
-      window.alert(`Deleted ${r.deleted_messages} messages and ${r.deleted_media} files.`);
+      notify(`Deleted ${r.deleted_messages} messages and ${r.deleted_media} files.`);
       setShowRange(false);
       loadMessages();
       loadFiles(tab);

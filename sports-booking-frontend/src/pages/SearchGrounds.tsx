@@ -18,6 +18,7 @@ import { ArrowLeft, Search, MapPin, Building, Phone, MessageCircle, Shield, User
 import GroundPage from './GroundPage';
 import RegisterGround from './RegisterGround';
 import { directionsUrl, getCurrentPosition, joinGameMessage, whatsappUrl } from '@/lib/grounds';
+import { notify, appPrompt } from '@/lib/dialogs';
 
 interface Moderator {
   user_id: number;
@@ -118,13 +119,13 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
   }, []);
 
   const requestTurfAccess = async () => {
-    const note = window.prompt('Tell Admin about the turf (name, area) — optional:', '');
+    const note = await appPrompt('Tell Admin about the turf (name, area) — optional:', '');
     if (note === null) return;
     try {
       setRegisterAccess(await api.requestRegisterAccess(note));
-      alert('Admin has been informed. You will get a notification once approved.');
+      notify('Admin has been informed. You will get a notification once approved.');
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to send request');
+      notify(err instanceof Error ? err.message : 'Failed to send request');
     }
   };
   const [nearby, setNearby] = useState<NearbyGround[] | null>(null);
@@ -145,7 +146,7 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
   };
 
   const handleJoinRequest = async (groundId: number) => {
-    if (!joinSports.trim()) { alert('Please specify your sport interests'); return; }
+    if (!joinSports.trim()) { notify('Please specify your sport interests'); return; }
     setJoinLoading(true);
     try {
       await api.requestJoinGround(groundId, joinSports, joinMessage);
@@ -155,7 +156,7 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
       setJoinMessage('');
       setTimeout(() => setJoinSuccess(''), 4000);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to submit request');
+      notify(err instanceof Error ? err.message : 'Failed to submit request');
     } finally {
       setJoinLoading(false);
     }

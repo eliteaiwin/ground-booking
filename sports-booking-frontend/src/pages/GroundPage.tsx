@@ -16,6 +16,7 @@ import {
   type GroundDetails,
 } from '@/lib/grounds';
 import { formatMoney } from '@/lib/currency';
+import { notify } from '@/lib/dialogs';
 
 interface Props {
   groundId: number;
@@ -72,18 +73,18 @@ export default function GroundPage({ groundId, onBack, onViewGame }: Props) {
       await api.requestJoinGround(groundId, '', '');
       setGround(g => g && { ...g, is_member: true });
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to join');
+      notify(err instanceof Error ? err.message : 'Failed to join');
     }
   };
 
   const submitJoin = async () => {
-    if (!joinSports.trim()) { alert('Please enter the sports you play'); return; }
+    if (!joinSports.trim()) { notify('Please enter the sports you play'); return; }
     try {
       await api.requestJoinGround(groundId, joinSports, joinMessage);
       setJoinStatus('pending');
       setShowJoin(false);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to send request');
+      notify(err instanceof Error ? err.message : 'Failed to send request');
     }
   };
 

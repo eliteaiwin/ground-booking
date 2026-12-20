@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { openCashfreeCheckout } from '@/lib/cashfree';
 import { formatMoney, currencySymbol } from '@/lib/currency';
 import MarkPaidDialog from '@/components/MarkPaidDialog';
+import { appConfirm } from '@/lib/dialogs';
 
 export interface PaymentHistoryItem {
   game_id: number;
@@ -100,7 +101,7 @@ export default function PaymentHistory({ userId, gameId, showGame = false }: Pro
     }
     if (kind === 'settle') {
       const what = item.remaining > 0 ? `due of ${money(item.remaining, item.currency)} was paid` : `excess of ${money(-item.remaining, item.currency)} was returned`;
-      if (!window.confirm(`Confirm the ${what} offline for ${item.title} (${shortDate(item.game_date)})? Balance becomes 0.`)) return;
+      if (!await appConfirm(`Confirm the ${what} offline for ${item.title} (${shortDate(item.game_date)})? Balance becomes 0.`)) return;
     }
     setBusy(item.game_id);
     setNote('');

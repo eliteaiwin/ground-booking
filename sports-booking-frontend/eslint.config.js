@@ -19,6 +19,9 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // System dialogs look different on every device; use appConfirm / appPrompt / notify from '@/lib/dialogs'.
+      'no-alert': 'error',
+      'no-restricted-globals': ['error', 'alert', 'confirm', 'prompt'],
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },

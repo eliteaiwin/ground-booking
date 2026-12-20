@@ -5,6 +5,7 @@ import { api } from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { appConfirm, appPrompt } from '@/lib/dialogs';
 
 export interface ModeratorGroupMember { user_id: number; name: string }
 export interface ModeratorGroup { id: number; name: string; parent_id?: number | null; members: ModeratorGroupMember[] }
@@ -124,8 +125,8 @@ export default function ModeratorGroups({ groundId, location, groups, canManage,
                   type="button"
                   aria-label={`Rename ${g.name}`}
                   className="text-gray-400 hover:text-blue-600"
-                  onClick={() => {
-                    const name = window.prompt('New group name', g.name)?.trim();
+                  onClick={async () => {
+                    const name = (await appPrompt('New group name', g.name))?.trim();
                     if (name && name !== g.name) run(() => api.renameModeratorGroup(g.id, name));
                   }}
                 >
@@ -135,7 +136,7 @@ export default function ModeratorGroups({ groundId, location, groups, canManage,
                   type="button"
                   aria-label={`Delete ${g.name}`}
                   className="text-gray-400 hover:text-red-600"
-                  onClick={() => window.confirm(`Delete group “${g.name}”?`) && run(() => api.deleteModeratorGroup(g.id))}
+                  onClick={async () => await appConfirm(`Delete group “${g.name}”?`) && run(() => api.deleteModeratorGroup(g.id))}
                 >
                   <Trash2 size={14} />
                 </button>

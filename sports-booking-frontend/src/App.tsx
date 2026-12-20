@@ -31,7 +31,10 @@ import { api } from './services/api';
 import { gameIdFromOrderId } from './lib/cashfree';
 import { captureInviteFromUrl, takePendingJoinGame } from '@/lib/invite';
 import { GetAppBanner } from '@/components/GetAppBanner';
+import { DialogHost } from '@/lib/dialogs';
+import { ImpersonationBanner } from '@/components/ImpersonationBanner';
 import { initPush } from '@/lib/push';
+import { notify } from '@/lib/dialogs';
 
 const PAGES = ['dashboard', 'game-detail', 'create-game', 'create-series', 'my-payments', 'admin-summary', 'manage-users', 'profile', 'moderator-preferences', 'moderator-screens', 'admin-screens', 'search-grounds', 'backend-settlement', 'game-search', 'ground-management', 'hall-of-fame', 'notification-settings', 'payment-receivers', 'chat'] as const;
 type Page = typeof PAGES[number];
@@ -151,7 +154,7 @@ function AppContent() {
     const gameId = gameIdFromOrderId(orderId);
     api.verifyPaymentOrder(orderId)
       .then((r: { status: string }) => {
-        alert(r.status === 'paid'
+        notify(r.status === 'paid'
           ? 'Payment received. Thank you!'
           : 'Payment not completed yet. If money was deducted, it will update automatically.');
       })
@@ -297,8 +300,10 @@ function ThemedApp() {
   const { activeRole } = useAuth();
   return (
     <ThemeProvider activeRole={activeRole || 'user'}>
+      <ImpersonationBanner />
       <AppContent />
       <GetAppBanner />
+      <DialogHost />
     </ThemeProvider>
   );
 }

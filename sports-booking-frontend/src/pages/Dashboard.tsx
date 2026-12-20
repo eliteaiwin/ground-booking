@@ -21,6 +21,7 @@ import { inviteUrl, installMessage, type AppLinks } from '@/lib/invite';
 import ImpersonateDialog from '../components/ImpersonateDialog';
 import { impersonatedAccounts, impersonationOwner, switchToImpersonated, backToOwner, type ImpUser } from '../lib/impersonation';
 import { formatMoney, currencySymbol } from '@/lib/currency';
+import { notify, appConfirm } from '@/lib/dialogs';
 
 interface Game {
   id: number;
@@ -243,7 +244,7 @@ export default function Dashboard({ onNavigate }: Props) {
     setSwipedId(null);
   };
   const handleDeleteAll = async () => {
-    if (!window.confirm(`Delete all ${notifications.length} notifications? This can't be undone.`)) return;
+    if (!await appConfirm(`Delete all ${notifications.length} notifications? This can't be undone.`)) return;
     await api.deleteAllNotifications();
     setNotifications([]);
     setUnreadCount(0);
@@ -270,7 +271,7 @@ export default function Dashboard({ onNavigate }: Props) {
     const start = new Date(`${n.game_date}T${(n.game_time || '00:00').slice(0, 5)}`).getTime();
     const open = !!n.game_date && ['draft', 'voting_open'].includes(n.game_status || '') && start > Date.now();
     if (!open) {
-      window.alert('Too late! This game has already started or is no longer open for nomination.');
+      notify('Too late! This game has already started or is no longer open for nomination.');
       return;
     }
     onNavigate('game-detail', n.game_id);
@@ -283,7 +284,7 @@ export default function Dashboard({ onNavigate }: Props) {
   const canDeleteDraft = (g: Game) => g.status === 'draft' && (isAdmin || g.created_by === user?.id);
   const deleteDraft = (e: { stopPropagation: () => void }, g: Game) => {
     e.stopPropagation();
-    api.deleteGame(g.id).then(() => setGames(prev => prev.filter(x => x.id !== g.id))).catch(err => alert(err.message));
+    api.deleteGame(g.id).then(() => setGames(prev => prev.filter(x => x.id !== g.id))).catch(err => notify(err.message));
   };
   const archiveCounts: Record<string, number> = Object.fromEntries(
     ARCHIVE_PERIODS.map(p => [p.key, archivedGames.filter(g => inArchivePeriod(g.game_date, p.key)).length])

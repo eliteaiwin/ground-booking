@@ -6,10 +6,10 @@ everyone else only the people an Admin or Moderator granted them. Nobody may imp
 from typing import Optional
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 
-from ..auth import create_access_token, get_current_user_id
+from ..auth import create_access_token, get_current_user_id, _decode
 from ..database import get_db
 from ..request_context import impersonator_id
 from .users_router import is_super_admin, _ground_user_ids
@@ -139,6 +139,33 @@ async def revoke(session_id: int, user_id: int = Depends(get_current_user_id), d
     await db.execute("UPDATE impersonation_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?", (session_id,))
     await db.commit()
     return {"status": "logged_off"}
+
+
+class ExitRequest(BaseModel):
+    end: bool = False
+
+
+@router.post("/exit")
+async def exit_impersonation(req: ExitRequest, request: Request, db: aiosqlite.Connection = Depends(get_db)):
+    """Swap an impersonation token (even a logged-off one) for a fresh token of the impersonator's own account,
+    so the impersonator always lands back in their own session. end=True also logs the impersonation off."""
+    token = request.headers.get("Authorization", "").removeprefix("Bearer ").strip() \
+        or request.headers.get("X-Auth-Token", "").removeprefix("Bearer ").strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    _, payload = _decode(token)
+    imp = int(payload.get("imp") or 0)
+    if not imp:
+        raise HTTPException(status_code=400, detail="Not impersonating anyone")
+    owner = await (await db.execute(
+        "SELECT id FROM users WHERE id = ? AND deleted_at IS NULL AND COALESCE(is_disabled, 0) = 0", (imp,))).fetchone()
+    if not owner:
+        raise HTTPException(status_code=401, detail="Your account is no longer active")
+    if req.end:
+        await db.execute("UPDATE impersonation_sessions SET revoked_at = COALESCE(revoked_at, CURRENT_TIMESTAMP) WHERE id = ?",
+                         (payload.get("sid"),))
+        await db.commit()
+    return {"token": create_access_token(imp), "user": await _user_brief(db, imp)}
 
 
 async def _require_granter(db: aiosqlite.Connection, actor: int):

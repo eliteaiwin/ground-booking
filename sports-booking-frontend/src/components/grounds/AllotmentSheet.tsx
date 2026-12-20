@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { sportLabel } from '@/lib/sports';
 import { PersonSearch } from '@/components/PersonSearch';
 import { formatMoney, currencySymbol } from '@/lib/currency';
+import { appConfirm } from '@/lib/dialogs';
 
 const SLOT_MINUTES = 30;
 const SLOT_PX = 22;
@@ -178,7 +179,7 @@ export default function AllotmentSheet({ groundId, groups, date: dateProp, onDat
   };
 
   const cancel = async (item: OccupancyItem, series: boolean) => {
-    if (!window.confirm(series ? 'Cancel this and all later weeks of this allotment?' : 'Cancel this allotment?')) return;
+    if (!await appConfirm(series ? 'Cancel this and all later weeks of this allotment?' : 'Cancel this allotment?')) return;
     try {
       await api.cancelAllotment(item.id, series);
       setSelected(null);

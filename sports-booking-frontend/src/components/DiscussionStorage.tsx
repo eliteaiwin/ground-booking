@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { HardDrive, Trash2, Video } from 'lucide-react';
+import { appConfirm } from '@/lib/dialogs';
 
 interface GameUsage { game_id: number | null; title: string; game_date?: string; messages: number; media: number; bytes: number; oldest?: string }
 interface MediaUsage { id: number; media_type: string; bytes: number; created_at: string; user_name: string; game_title: string; game_date?: string; in_gallery: boolean; file_path: string }
@@ -33,7 +34,7 @@ export default function DiscussionStorage() {
   useEffect(() => { load(); }, []);
 
   const run = async (body: { older_than_days?: number; game_id?: number; what: What }, confirmText: string) => {
-    if (!window.confirm(`${confirmText}\n\nThis can't be undone.`)) return;
+    if (!await appConfirm(`${confirmText}\n\nThis can't be undone.`)) return;
     setBusy(true);
     try {
       const r = await api.cleanupDiscussions(body);
@@ -47,7 +48,7 @@ export default function DiscussionStorage() {
   };
 
   const deleteItem = async (id: number) => {
-    if (!window.confirm('Delete this photo/video permanently?')) return;
+    if (!await appConfirm('Delete this photo/video permanently?')) return;
     await api.deleteMedia(id).catch(() => undefined);
     await load();
   };

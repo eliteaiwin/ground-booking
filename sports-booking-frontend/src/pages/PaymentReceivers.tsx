@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Pencil, Plus, Trash2, Wallet, X } from 'lucide-react';
 import { AppBadge, METHOD_LABELS, methodApp, type ReceiverMethod, type ReceiverMethodKind } from '@/components/PaymentReceiver';
+import { appConfirm } from '@/lib/dialogs';
 
 interface Receiver {
   id: number;
@@ -77,7 +78,7 @@ export default function PaymentReceivers({ onBack }: { onBack: () => void }) {
   };
 
   const remove = async (r: Receiver) => {
-    if (!window.confirm(`Remove ${r.nick_name}? Upcoming games that pay to it will show no receiver.`)) return;
+    if (!await appConfirm(`Remove ${r.nick_name}? Upcoming games that pay to it will show no receiver.`)) return;
     try { await api.deleteReceiver(r.id); await load(); } catch (e) { setError((e as Error).message); }
   };
 

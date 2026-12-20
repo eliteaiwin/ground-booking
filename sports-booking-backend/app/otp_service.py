@@ -7,9 +7,11 @@ import random
 import string
 import hmac
 import re
+import logging
 import smtplib
 import time
 from email.message import EmailMessage
+from urllib.parse import quote
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
@@ -20,6 +22,8 @@ TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
 TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
 TWILIO_VERIFY_SERVICE_SID = os.environ.get("TWILIO_VERIFY_SERVICE_SID", "")
 DEFAULT_COUNTRY_CODE = os.environ.get("DEFAULT_COUNTRY_CODE", "+91")
+
+logger = logging.getLogger(__name__)
 
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 SENDGRID_API_KEY = os.environ.get("SENDGRID_API_KEY", "")
@@ -35,8 +39,8 @@ DEMO_OTP_CODE = os.environ.get("DEMO_OTP_CODE", "")
 DEMO_OTP_IDENTIFIERS = {i.strip().lower() for i in os.environ.get("DEMO_OTP_IDENTIFIERS", "").split(",") if i.strip()}
 
 OTP_TTL_MINUTES = 5
-RATE_LIMIT_MAX = 3          # OTP sends per phone
-RATE_LIMIT_WINDOW = 10 * 60  # seconds
+RATE_LIMIT_MAX = 6          # first send + 5 resends per phone/email
+RATE_LIMIT_WINDOW = 15 * 60  # seconds
 
 _demo_otps: dict[str, dict] = {}
 _send_log: dict[str, deque] = defaultdict(deque)
@@ -92,7 +96,8 @@ def _check_rate_limit(phone: str):
     while log and now - log[0] > RATE_LIMIT_WINDOW:
         log.popleft()
     if len(log) >= RATE_LIMIT_MAX:
-        raise HTTPException(status_code=429, detail="Too many OTP requests. Please try again in a few minutes.")
+        wait = int(RATE_LIMIT_WINDOW - (now - log[0])) // 60 + 1
+        raise HTTPException(status_code=429, detail=f"Too many codes requested. Please try again in {wait} minutes.")
     log.append(now)
 
 
@@ -119,6 +124,14 @@ def _check_local_code(identifier: str, otp: str) -> bool:
     return ok
 
 
+SEND_FAILED = "Couldn't send the code, try again."
+
+
+def _send_failed(provider: str, status, body: str):
+    logger.warning("OTP send via %s failed (%s): %s", provider, status, body[:300])
+    raise HTTPException(status_code=502, detail=SEND_FAILED)
+
+
 async def _send_email(to: str, subject: str, text: str):
     if RESEND_API_KEY:
         async with httpx.AsyncClient(timeout=15) as client:
@@ -128,7 +141,7 @@ async def _send_email(to: str, subject: str, text: str):
                 json={"from": EMAIL_FROM, "to": [to], "subject": subject, "text": text},
             )
         if resp.status_code >= 400:
-            raise HTTPException(status_code=502, detail="Failed to send OTP email. Please try again.")
+            _send_failed("Resend", resp.status_code, resp.text)
         return
     if SENDGRID_API_KEY:
         from_name, _, from_addr = EMAIL_FROM.rpartition("<")
@@ -145,7 +158,7 @@ async def _send_email(to: str, subject: str, text: str):
                 },
             )
         if resp.status_code >= 400:
-            raise HTTPException(status_code=502, detail="Failed to send OTP email. Please try again.")
+            _send_failed("SendGrid", resp.status_code, resp.text)
         return
     msg = EmailMessage()
     msg["From"] = EMAIL_FROM
@@ -158,8 +171,8 @@ async def _send_email(to: str, subject: str, text: str):
             if SMTP_USER:
                 smtp.login(SMTP_USER, SMTP_PASSWORD)
             smtp.send_message(msg)
-    except (smtplib.SMTPException, OSError):
-        raise HTTPException(status_code=502, detail="Failed to send OTP email. Please try again.")
+    except (smtplib.SMTPException, OSError) as e:
+        _send_failed("SMTP", type(e).__name__, str(e))
 
 
 async def send_otp(identifier: str) -> dict:
@@ -189,13 +202,20 @@ async def send_otp(identifier: str) -> dict:
 
     url = f"https://verify.twilio.com/v2/Services/{TWILIO_VERIFY_SERVICE_SID}/Verifications"
     async with httpx.AsyncClient(timeout=15) as client:
+        # A resend must issue a new code: cancel any pending verification first (404 when there is none).
+        try:
+            await client.post(f"{url}/{quote(to_e164(phone))}", data={"Status": "canceled"},
+                              auth=(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN))
+        except httpx.HTTPError:
+            pass
         resp = await client.post(
             url,
             data={"To": to_e164(phone), "Channel": "sms"},
             auth=(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN),
         )
     if resp.status_code >= 400:
-        detail = "Failed to send OTP. Please check the phone number and try again."
+        logger.warning("OTP SMS via Twilio failed (%s): %s", resp.status_code, resp.text[:300])
+        detail = SEND_FAILED
         try:
             msg = resp.json().get("message", "")
             if "Invalid parameter `To`" in msg or "not a valid phone number" in msg:

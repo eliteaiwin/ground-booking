@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ArrowLeft, User, MapPin, MessageCircle, MessageSquare, ShieldCheck, Camera, Trophy, Target, Award, Plus, X, Trash2, ImageIcon, Wallet, ChevronDown, Sun, Moon, Smartphone } from 'lucide-react';
 import { currencySymbol } from '@/lib/currency';
 import { getColorMode, setColorMode, type ColorMode } from '@/lib/colorMode';
+import { notify, appConfirm } from '@/lib/dialogs';
 
 const ALL_SPORTS = ['Soccer', 'Cricket', 'Badminton', 'Basketball', 'Hockey'];
 const canonSport = (s: string) => ALL_SPORTS.find(a => a.toLowerCase() === s.toLowerCase()) || s;
@@ -156,8 +157,8 @@ export default function ProfilePage({ onBack }: Props) {
   const handleUploadPic = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) { alert('Only image files allowed'); return; }
-    if (file.size > 5 * 1024 * 1024) { alert('Max 5MB file size'); return; }
+    if (!file.type.startsWith('image/')) { notify('Only image files allowed'); return; }
+    if (file.size > 5 * 1024 * 1024) { notify('Max 5MB file size'); return; }
     e.target.value = '';
     setCropFile(file);
   };
@@ -180,8 +181,8 @@ export default function ProfilePage({ onBack }: Props) {
   const handleUploadMultiPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) { alert('Only image files allowed'); return; }
-    if (file.size > 5 * 1024 * 1024) { alert('Max 5MB file size'); return; }
+    if (!file.type.startsWith('image/')) { notify('Only image files allowed'); return; }
+    if (file.size > 5 * 1024 * 1024) { notify('Max 5MB file size'); return; }
     setUploadingMulti(true);
     try {
       await api.uploadUserPhoto(file, uploadPurpose);
@@ -212,7 +213,7 @@ export default function ProfilePage({ onBack }: Props) {
   };
 
   const handleDeletePhoto = async (photoId: number) => {
-    if (!confirm('Delete this photo?')) return;
+    if (!await appConfirm('Delete this photo?')) return;
     try {
       await api.deleteUserPhoto(photoId);
       await loadUserPhotos();
@@ -307,7 +308,7 @@ export default function ProfilePage({ onBack }: Props) {
   };
 
   const handleSave = async () => {
-    if ((phone !== user?.phone || countryCode !== (user?.country_code || '91')) && phoneError(phone, countryCode)) { alert(phoneError(phone, countryCode)); return; }
+    if ((phone !== user?.phone || countryCode !== (user?.country_code || '91')) && phoneError(phone, countryCode)) { notify(phoneError(phone, countryCode)); return; }
     setSaving(true);
     setSuccess(false);
     try {

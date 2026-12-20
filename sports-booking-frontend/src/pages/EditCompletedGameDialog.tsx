@@ -11,6 +11,7 @@ import { formatMoney, shareChangeText } from '@/lib/currency';
 import CurrencyIcon from '@/components/CurrencyIcon';
 import GoalTimeInputs, { goalWindow, inGoalWindow } from '@/components/GoalTimeInputs';
 import { PersonSearch } from '@/components/PersonSearch';
+import { appConfirm } from '@/lib/dialogs';
 
 interface Team {
   id: number;
@@ -182,7 +183,7 @@ export default function EditCompletedGameDialog({
   const handleBack = () => setStep(steps[Math.max(0, stepIndex() - 1)].key);
 
   const handleSave = async () => {
-    if (shareWarning && !window.confirm(`${shareWarning} Continue?`)) return;
+    if (shareWarning && !await appConfirm(`${shareWarning} Continue?`)) return;
     const assignments: Record<number, number | null> = {};
     playedPlayers.forEach(p => { assignments[p.user_id] = teamAssignments[p.user_id] ?? null; });
     const scores = teams.map(t => ({ team_id: t.id, score: teamScores[t.id] || 0 }));

@@ -35,6 +35,7 @@ import PaymentCollectionChoice from '@/components/PaymentCollectionChoice';
 import GameLog from '@/components/GameLog';
 import GoalTimeInputs, { goalWindow, inGoalWindow, formatGoalTime } from '@/components/GoalTimeInputs';
 import { PayTo, ReceiverSelect, type PublicReceiver } from '@/components/PaymentReceiver';
+import { notify, appConfirm } from '@/lib/dialogs';
 
 const sportIconSmall = (type: string) => {
   if (type === 'soccer' || type === 'football') return '\u26BD';
@@ -147,7 +148,7 @@ function RemovePlayerButton({ allowed, paid, onRemove }: { allowed: boolean; pai
   if (allowed && paid) {
     return (
       <button type="button" aria-label="Already paid" title="Already paid – can't remove" data-testid="remove-player-paid"
-        onClick={() => window.alert("This player has already paid, so their name can't be removed.")} className="text-gray-300">
+        onClick={() => notify("This player has already paid, so their name can't be removed.")} className="text-gray-300">
         <X size={15} />
       </button>
     );
@@ -1014,10 +1015,10 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
   const potdWinnerId = game.potd_player_id ?? game.player_of_the_day?.player_id
     ?? (potdResults[0] && potdResults[0].points > 0 && !potdVotingOpen ? potdResults[0].player_id : null);
   const canRemove = (p: Player) => isModerator || isAdmin || p.user_id === user?.id || p.nominated_by === user?.id;
-  const removePlayer = (p: Player) => {
+  const removePlayer = async (p: Player) => {
     if (p.user_id === user?.id) { handleQuitClick(); return; }
     const name = p.display_name || p.name.split(' ')[0];
-    if (window.confirm(`Are you sure you want to remove ${name}'s name?`)) {
+    if (await appConfirm(`Are you sure you want to remove ${name}'s name?`)) {
       handleAction('remove', () => api.removePlayer(game.id, p.user_id));
     }
   };  const payOnlineAvailable = game.payment_collection === 'app' && !!game.online_payment_ready;
@@ -1112,7 +1113,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                   aria-label={game.hidden_from_players ? 'Show game to players' : 'Hide game from players'}
                   title={game.hidden_from_players ? 'Hidden from players. Tap to show it again' : 'Hide from players'}
                   disabled={actionLoading === 'hide'}
-                  onClick={() => (game.hidden_from_players || window.confirm('Hide this game from players? Moderators and Admins will still see it.')) &&
+                  onClick={async () => (game.hidden_from_players || await appConfirm('Hide this game from players? Moderators and Admins will still see it.')) &&
                     handleAction('hide', () => api.setGameHidden(game.id, !game.hidden_from_players))}
                   className={`p-1.5 rounded-md hover:bg-white/20 ${game.hidden_from_players ? 'bg-white/25' : ''}`}>
                   {game.hidden_from_players ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -1140,7 +1141,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                       setCloneOpen(false);
                       onOpenGame?.(g.id);
                     } catch (e) {
-                      alert(e instanceof Error ? e.message : 'Could not clone the game');
+                      notify(e instanceof Error ? e.message : 'Could not clone the game');
                     } finally {
                       setCloning(false);
                     }
@@ -1405,7 +1406,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         )}
 
         {lateQuitWarning && (
-          <Card className={lateQuitWarning === 'wl' ? 'border-amber-300 bg-amber-50' : 'border-red-300 bg-red-50'} data-testid="late-quit-warning">
+          <div className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4" onClick={() => setLateQuitWarning('')}>
+          <Card className={`w-full max-w-sm ${lateQuitWarning === 'wl' ? 'border-amber-300 bg-amber-50' : 'border-red-300 bg-red-50'}`} data-testid="late-quit-warning" onClick={e => e.stopPropagation()}>
             <CardContent className="p-4">
               <h4 className={`font-semibold mb-2 flex items-center gap-2 ${lateQuitWarning === 'wl' ? 'text-amber-800' : 'text-red-800'}`}>
                 <AlertTriangle size={16} /> {lateQuitWarning === 'wl' ? 'Quitting late' : "You can't quit now"}
@@ -1448,14 +1450,28 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               )}
             </CardContent>
           </Card>
+          </div>
         )}
 
         {showQuitConfirm && (
-          <Card className="border-red-300 bg-red-50">
+          <div className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4" onClick={() => setShowQuitConfirm(false)}>
+          <Card className="border-red-300 bg-red-50 w-full max-w-sm" data-testid="leave-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <CardContent className="p-4">
               <h4 className="font-semibold text-red-800 mb-2 flex items-center gap-2">
-                <AlertTriangle size={16} /> Quit Confirmation
+                <AlertTriangle size={16} /> Leave game?
               </h4>
+              <p className="text-sm text-gray-800 mb-2" data-testid="leave-game-info">
+                <strong>{game.title || game.ground_name}</strong><br />
+                {formatGameDate(game.game_date)} at {formatTime12h(game.game_time)}
+              </p>
+              {(() => {
+                const h = (new Date(`${game.game_date}T${game.game_time || '00:00'}:00+05:30`).getTime() - Date.now()) / 3600000;
+                return h > 0 && h < 2 ? (
+                  <p className="text-sm text-red-800 font-semibold mb-2" data-testid="leave-late-warning">
+                    The game starts in less than 2 hours. Leaving this late makes it hard for the team to find a replacement.
+                  </p>
+                ) : null;
+              })()}
               {quitPenaltyInfo?.must_pay ? (
                 <div>
                   <p className="text-sm text-red-700 mb-2">
@@ -1473,16 +1489,17 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 </p>
               )}
               <p className="text-sm text-red-700 font-medium mb-3" data-testid="quit-warning">
-                Are you sure you want to Quit? once done, you go in the queue last if you want to rejoin.
+                If you rejoin later, you go to the end of the queue.
               </p>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setShowQuitConfirm(false)}>Cancel</Button>
-                <Button size="sm" className="bg-red-600 hover:bg-red-700" onClick={confirmQuit}>
-                  {quitPenaltyInfo?.must_pay ? 'Quit (Must Pay)' : 'Confirm Quit'}
+                <Button size="sm" className="bg-red-600 hover:bg-red-700" onClick={confirmQuit} data-testid="leave-confirm">
+                  {quitPenaltyInfo?.must_pay ? 'Leave game (you still pay)' : 'Leave game'}
                 </Button>
               </div>
             </CardContent>
           </Card>
+          </div>
         )}
 
         <Card>
@@ -1561,21 +1578,21 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               </div>
               <Button className="w-full bg-green-600 hover:bg-green-700" data-testid="confirm-played"
                 disabled={!!actionLoading}
-                onClick={() => window.confirm('Mark this game as played by the confirmed players? Their payments will open.') &&
+                onClick={async () => await appConfirm('Mark this game as played by the confirmed players? Their payments will open.') &&
                   handleAction('confirm-played', () => api.confirmPlayed(game.id))}>
                 {actionLoading === 'confirm-played' ? 'Confirming...' : 'Confirm Game (it was played)'}
               </Button>
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="outline" className="border-red-300 text-red-600" data-testid="cancel-draft"
                   disabled={!!actionLoading}
-                  onClick={() => window.confirm('Cancel this game? Players will be told it did not happen.') &&
+                  onClick={async () => await appConfirm('Cancel this game? Players will be told it did not happen.') &&
                     handleAction('cancel-draft', () => api.cancelGame(game.id, 'Not played'))}>
                   {actionLoading === 'cancel-draft' ? 'Cancelling...' : 'Cancel Game'}
                 </Button>
                 {canDeleteGame && (
                   <Button variant="outline" className="border-red-300 text-red-600" data-testid="delete-draft"
                     disabled={!!actionLoading}
-                    onClick={() => window.confirm('Delete this game permanently?') && handleDelete()}>
+                    onClick={async () => await appConfirm('Delete this game permanently?') && handleDelete()}>
                     {actionLoading === 'delete' ? 'Deleting...' : 'Delete Game'}
                   </Button>
                 )}
@@ -1691,8 +1708,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
             game.selected_players.length > 0 && game.selected_players.length < game.max_players && game.in_confirm_window && (
             <Button className="w-full bg-green-600 hover:bg-green-700 text-white" data-testid="announce-confirmed"
               disabled={!!game.confirmed_announced || actionLoading === 'announce'}
-              onClick={() => {
-                if (!window.confirm(`Tell all ${game.selected_players.length} joined players "Game is Confirmed"?`)) return;
+              onClick={async () => {
+                if (!await appConfirm(`Tell all ${game.selected_players.length} joined players "Game is Confirmed"?`)) return;
                 handleAction('announce', () => api.announceConfirmed(game.id));
               }}>
               <Check size={16} className="mr-2" />
@@ -1793,7 +1810,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                           const refunds = cancelPreview.refund_amount > 0;
                           handleAction('cancel', async () => {
                             await api.cancelGame(game.id, cancelReason.trim());
-                            if (refunds) window.alert('Game cancelled. Offline settlement to be done by the Payment Receiver.');
+                            if (refunds) notify('Game cancelled. Offline settlement to be done by the Payment Receiver.');
                           });
                           setShowCancelPreview(false);
                           setCancelPreview(null);
@@ -2279,7 +2296,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                         <Button variant="outline" onClick={() => navigator.clipboard.writeText(generateRemindMsg())}>Copy</Button>
                       </div>
                       <Button variant="outline" className="w-full mt-2 border-green-300 text-green-700"
-                        onClick={() => handleAction('remind', async () => { const r = await api.remindUnpaid(game.id); window.alert(r.message); })}
+                        onClick={() => handleAction('remind', async () => { const r = await api.remindUnpaid(game.id); notify(r.message); })}
                         disabled={actionLoading === 'remind'}>
                         <Bell size={16} className="mr-2" />
                         {actionLoading === 'remind' ? 'Sending...' : 'Send In-App Reminder to Unpaid'}
@@ -2356,7 +2373,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                             onClick={async () => {
                               if (game.status === 'completed') {
                                 const n = game.selected_players.length;
-                                if (!window.confirm(`Add ${u.name}? ${shareChangeText(game.ground_cost, n, n + 1, currency)} Continue?`)) return;
+                                if (!await appConfirm(`Add ${u.name}? ${shareChangeText(game.ground_cost, n, n + 1, currency)} Continue?`)) return;
                               }
                               setAddingPlayerId(u.id);
                               try {
@@ -2426,8 +2443,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                               due={game.status === 'completed' || game.payment_timing === 'before' || (!!game.pay_first_enabled && !!player.must_prepay)}
                               currency={currency}
                               hasReceiver={!!game.receiver}
-                              onReceived={(game.is_receiver || (isAdmin && !!game.receiver)) ? (ok) => {
-                                if (ok || window.confirm(`Not received from ${player.name}? Their payment is cleared and they are asked to pay again.`)) {
+                              onReceived={(game.is_receiver || (isAdmin && !!game.receiver)) ? async (ok) => {
+                                if (ok || await appConfirm(`Not received from ${player.name}? Their payment is cleared and they are asked to pay again.`)) {
                                   handleAction(ok ? 'received' : 'not-received', () => api.confirmReceived(game.id, player.user_id, ok));
                                 }
                               } : undefined}
@@ -2441,13 +2458,13 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                               onConfirmProof={(isModerator || isAdmin) ? () => {
                                 handleAction('confirm-proof', () => api.markPaidWithComment(game.id, player.user_id, 'Confirmed payment details'));
                               } : undefined}
-                              onRejectProof={(isModerator || isAdmin || game.is_receiver) ? () => {
-                                if (window.confirm(`Reject ${player.name}'s payment details? They are asked to check and send them again.`)) {
+                              onRejectProof={(isModerator || isAdmin || game.is_receiver) ? async () => {
+                                if (await appConfirm(`Reject ${player.name}'s payment details? They are asked to check and send them again.`)) {
                                   handleAction('reject-proof', () => api.rejectProof(game.id, player.user_id));
                                 }
                               } : undefined}
-                              onSettle={(isModerator || isAdmin) ? (amt) => {
-                                if (window.confirm(`Returned ${formatMoney(amt, currency)} to this player offline? This marks the excess as settled.`)) {
+                              onSettle={(isModerator || isAdmin) ? async (amt) => {
+                                if (await appConfirm(`Returned ${formatMoney(amt, currency)} to this player offline? This marks the excess as settled.`)) {
                                   handleAction('settle', () => api.settleExcess(game.id, player.user_id));
                                 }
                               } : undefined}
@@ -2803,7 +2820,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     disabled={actionLoading === 'broadcast' || actionLoading === 'remind'}
                     onClick={() => shareKind === 'invite'
                       ? handleAction('broadcast', () => api.broadcastStatus(game.id))
-                      : handleAction('remind', async () => { const r = await api.remindUnpaid(game.id); window.alert(r.message); })}>
+                      : handleAction('remind', async () => { const r = await api.remindUnpaid(game.id); notify(r.message); })}>
                     <Bell size={16} className="mr-2" />
                     {actionLoading === 'broadcast' || actionLoading === 'remind' ? 'Sending...' : shareKind === 'invite' ? 'Send as In-App Notification' : 'Send In-App Reminder to Unpaid'}
                   </Button>
@@ -2834,7 +2851,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                         <span className="flex-1">• {n.note} <span className="text-[11px] text-amber-600">({n.by_name})</span></span>
                         {(isAdmin || isModerator) && (
                           <button type="button" aria-label="Delete note" className="text-amber-500 hover:text-red-600 p-0.5"
-                            onClick={() => api.deleteGameNote(game.id, n.id).then(setInsights).catch(e => alert(e.message))}><X size={14} /></button>
+                            onClick={() => api.deleteGameNote(game.id, n.id).then(setInsights).catch(e => notify(e.message))}><X size={14} /></button>
                         )}
                       </li>
                     ))}
@@ -2847,7 +2864,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                       <Input value={noteText} onChange={e => setNoteText(e.target.value)} maxLength={500} data-testid="note-input"
                         placeholder="Add an insight, e.g. Anish had a scuffle with Peter today" className="text-sm bg-white" />
                       <Button size="sm" className="bg-amber-600 hover:bg-amber-700" disabled={!noteText.trim()} data-testid="note-add"
-                        onClick={() => api.addGameNote(game.id, noteText).then(r => { setInsights(r); setNoteText(''); }).catch(e => alert(e.message))}>
+                        onClick={() => api.addGameNote(game.id, noteText).then(r => { setInsights(r); setNoteText(''); }).catch(e => notify(e.message))}>
                         <Plus size={14} />
                       </Button>
                     </div>

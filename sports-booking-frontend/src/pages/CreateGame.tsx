@@ -16,6 +16,7 @@ import { defaultPitchValue, parsePitchValue, sideRange, sideRangeWarning, type P
 import { currencySymbol } from '@/lib/currency';
 import PaymentCollectionChoice from '@/components/PaymentCollectionChoice';
 import { ReceiverSelect } from '@/components/PaymentReceiver';
+import { appConfirm, notify } from '@/lib/dialogs';
 
 interface UserItem {
   id: number;
@@ -84,6 +85,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
   const [paymentTiming, setPaymentTiming] = useState('after');
   const [durationMinutes, setDurationMinutes] = useState('90');
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [sportDefaults, setSportDefaults] = useState<Record<string, number>>({});
   const [grounds, setGrounds] = useState<Ground[]>([]);
@@ -215,10 +217,42 @@ export default function CreateGame({ onBack, onCreated }: Props) {
     }
   };
 
+  const validate = (): [string, string][] => {
+    const errs: [string, string][] = [];
+    if (titleType === 'other' && !title.trim()) errs.push(['title', 'Enter a game title']);
+    if (!(groundName === '__other__' ? customGround : groundName).trim()) errs.push(['ground', 'Select a ground']);
+    if (!gameDate) errs.push(['date', 'Pick the game date']);
+    if (!gameTime) errs.push(['time', 'Pick the start time']);
+    if (!(parseInt(maxPlayers) >= 2)) errs.push(['maxPlayers', 'Enter at least 2 players']);
+    if (groundCost.trim() === '' || !(parseFloat(groundCost) >= 0)) errs.push(['groundCost', 'Enter the ground fee (0 if free)']);
+    return errs;
+  };
+
+  // Clear a field's error as soon as it is fixed.
+  useEffect(() => {
+    setFieldErrors(prev => {
+      if (!Object.keys(prev).length) return prev;
+      const still = Object.fromEntries(validate());
+      return Object.fromEntries(Object.entries(prev).filter(([k]) => still[k]));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, titleType, groundName, customGround, gameDate, gameTime, maxPlayers, groundCost]);
+
+  const fieldError = (key: string) => fieldErrors[key]
+    ? <p className="text-xs text-red-600" data-testid={`err-${key}`}>{fieldErrors[key]}</p> : null;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const errs = validate();
+    setFieldErrors(Object.fromEntries(errs));
+    if (errs.length) {
+      const el = document.getElementById(errs[0][0]);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus({ preventScroll: true });
+      return;
+    }
     const sideWarning = sideRangeWarning(pitchFormat, parseInt(maxPlayers) || 0);
-    if (sideWarning && !window.confirm(`${sideWarning}\n\nCreate it anyway?`)) return;
+    if (sideWarning && !await appConfirm(`${sideWarning}\n\nCreate it anyway?`)) return;
     setError('');
     setLoading(true);
     const finalGround = groundName === '__other__' ? customGround : groundName;
@@ -227,7 +261,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
       setLoading(false);
       return;
     }
-    if (notAllotted && !window.confirm('The Ground Manager has not allotted this ground to you for this time. Create the game anyway?')) {
+    if (notAllotted && !await appConfirm('The Ground Manager has not allotted this ground to you for this time. Create the game anyway?')) {
       setLoading(false);
       return;
     }
@@ -263,6 +297,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
         );
       }
 
+      notify('Game created');
       onCreated(game.id);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to create game');
@@ -285,7 +320,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
         <Card>
           <CardHeader><CardTitle className="text-lg">Game Details</CardTitle></CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {error && <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm">{error}</div>}
               {allotments.length > 0 && (
                 <div className="space-y-1">
@@ -316,8 +351,9 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                   </SelectContent>
                 </Select>
                 {titleType === 'other' && (
-                  <Input id="title" placeholder="Enter game title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+                  <Input id="title" placeholder="Enter game title" value={title} onChange={(e) => setTitle(e.target.value)} required aria-invalid={!!fieldErrors.title} />
                 )}
+                {fieldError('title')}
               </div>
               <div className="space-y-2">
                 <Label>Sport Type</Label>
@@ -335,7 +371,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
               <div className="space-y-2">
                 <Label>Ground / Venue</Label>
                 <Select value={groundName} onValueChange={handleGroundChange}>
-                  <SelectTrigger><SelectValue placeholder="Select a ground" /></SelectTrigger>
+                  <SelectTrigger id="ground" aria-invalid={!!fieldErrors.ground}><SelectValue placeholder="Select a ground" /></SelectTrigger>
                   <SelectContent>
                     {grounds.map(g => (
                       <SelectItem key={g.id} value={g.display_name}>{g.display_name}</SelectItem>
@@ -346,6 +382,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                 {groundName === '__other__' && (
                   <Input placeholder="Enter ground name" value={customGround} onChange={(e) => setCustomGround(e.target.value)} />
                 )}
+                {fieldError('ground')}
               </div>
               <PitchSelect layouts={pitchLayouts} value={pitch} onChange={setPitch} />
               {matchingAllotment && (
@@ -367,11 +404,13 @@ export default function CreateGame({ onBack, onCreated }: Props) {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="date">Date</Label>
-                  <Input id="date" type="date" value={gameDate} onChange={(e) => setGameDate(e.target.value)} required />
+                  <Input id="date" type="date" value={gameDate} onChange={(e) => setGameDate(e.target.value)} required aria-invalid={!!fieldErrors.date} />
+                  {fieldError('date')}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="time">Time</Label>
-                  <Input id="time" type="time" value={gameTime} onChange={(e) => setGameTime(e.target.value)} required />
+                  <Input id="time" type="time" value={gameTime} onChange={(e) => setGameTime(e.target.value)} required aria-invalid={!!fieldErrors.time} />
+                  {fieldError('time')}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -381,7 +420,8 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                     const val = parseInt(e.target.value);
                     const cap = sportDefaults[sportType] || 100;
                     setMaxPlayers(Number.isNaN(val) ? '' : String(Math.min(Math.max(val, 0), cap)));
-                  }} required />
+                  }} required aria-invalid={!!fieldErrors.maxPlayers} />
+                  {fieldError('maxPlayers')}
                   {sportDefaults[sportType] && (
                     <p className="text-xs text-gray-400">Maximum for {sportType}: {sportDefaults[sportType]}</p>
                   )}
@@ -389,7 +429,8 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="groundCost">Ground Fee ({currency})</Label>
-                  <Input id="groundCost" type="number" min="0" step="0.01" placeholder="0.00" value={groundCost} onChange={(e) => setGroundCost(e.target.value)} required />
+                  <Input id="groundCost" type="number" min="0" step="0.01" placeholder="0.00" value={groundCost} onChange={(e) => setGroundCost(e.target.value)} required aria-invalid={!!fieldErrors.groundCost} />
+                  {fieldError('groundCost')}
                 </div>
               </div>
               <CostBreakdown groundCost={parseFloat(groundCost) || 0} players={parseInt(maxPlayers) || 0} collection={paymentCollection} currency={currency} />

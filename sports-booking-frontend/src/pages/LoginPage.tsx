@@ -1,6 +1,7 @@
 import { COUNTRY_CODES } from '@/lib/phone';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { takeLoginNotice } from '../services/api';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -68,6 +69,14 @@ export default function LoginPage({ isAddUserMode }: Props) {
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpDemo, setOtpDemo] = useState('');
+  const [resendIn, setResendIn] = useState(0);
+  const [info, setInfo] = useState(takeLoginNotice);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn(s => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
   const [countryChoices, setCountryChoices] = useState<string[]>([]);
   const [countryCode, setCountryCode] = useState('');
   const [isNewUser, setIsNewUser] = useState(false);
@@ -171,8 +180,9 @@ export default function LoginPage({ isAddUserMode }: Props) {
     }
   }, [loginMode, handleGoogleCallback]);
 
-  const handleRequestOTP = async () => {
+  const handleRequestOTP = async (resend?: unknown) => {
     setError('');
+    setInfo('');
     if (!identifier.trim()) {
       setError(loginMode === 'email' ? 'Please enter your email' : 'Please enter your phone number');
       return;
@@ -181,6 +191,11 @@ export default function LoginPage({ isAddUserMode }: Props) {
     try {
       const res = await requestOTP(identifier, countryChoices.length ? countryCode : undefined);
       setOtpSent(true);
+      setResendIn(30);
+      if (resend === true) {
+        setOtp('');
+        setInfo('A new code was sent. Use the latest code; earlier ones no longer work.');
+      }
       localStorage.setItem('last_login_identifier', identifier);
       setIsNewUser(Boolean(res.new_user));
       if (res.otp_demo) {
@@ -233,6 +248,9 @@ export default function LoginPage({ isAddUserMode }: Props) {
     <CardContent className="space-y-4 pt-4">
       {error && (
         <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm">{error}</div>
+      )}
+      {info && (
+        <div className="bg-green-50 text-green-700 p-3 rounded-md text-sm" data-testid="login-info">{info}</div>
       )}
 
       {loginMode === 'choose' && (
@@ -341,7 +359,16 @@ export default function LoginPage({ isAddUserMode }: Props) {
               </Button>
               <button
                 type="button"
-                onClick={() => { setOtpSent(false); setOtpDemo(''); setOtp(''); setIsNewUser(false); }}
+                data-testid="resend-code"
+                onClick={() => handleRequestOTP(true)}
+                disabled={resendIn > 0 || loading}
+                className="text-sm text-green-600 hover:underline w-full text-center disabled:text-gray-400 disabled:no-underline"
+              >
+                {resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setOtpSent(false); setOtpDemo(''); setOtp(''); setIsNewUser(false); setResendIn(0); setInfo(''); }}
                 className="text-sm text-green-600 hover:underline w-full text-center"
               >
                 {isEmailMode ? 'Change email' : 'Change phone number'}

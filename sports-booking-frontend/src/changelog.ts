@@ -2,6 +2,13 @@
 export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '1.75', date: '2026-12-20', changes: [
+    'Sign-in code: "Resend code" link on the code screen (SMS and email), ready after 30 seconds. A new code replaces the old one, up to 5 resends in 15 minutes',
+    'If a sign-in code can\'t be sent, you now see "Couldn\'t send the code, try again."',
+    'Impersonation: a banner shows who you are acting as, with "Back to me" and "End impersonation". However it ends (banner, the other user logging you off, timeout or logout) you go back to your own account, or to the sign-in page with a message',
+    'Create Game: if a required field is missing, the page scrolls to it and shows the error right under it',
+    'All pop-up messages and confirmations now use the app\'s own dialogs and short messages at the bottom of the screen, the same on every phone. Leaving a game shows the game, date and time, and warns you within 2 hours of the start',
+  ] },
   { version: '1.74', date: '2026-12-19', changes: [
     'Games: filter by Active (last 7 days and next 7 days), Upcoming or All, and choose whether to include cancelled games. Your choice is remembered on all your devices',
     '"Edit Profile" is now "Settings". While impersonating, "Who has impersonated me" shows you (you can log others off, not yourself). If someone\'s impersonation is logged off, they go straight back to their own account',

@@ -14,6 +14,7 @@ import AllotmentSheet from '@/components/grounds/AllotmentSheet';
 import ModeratorGroups, { type ModeratorGroup } from '@/components/grounds/ModeratorGroups';
 import { EMPTY_GROUND_DETAILS, type GroundDetails, type GroundDetailsInput } from '@/lib/grounds';
 import { localYmd } from '../lib/utils';
+import { notify, appConfirm, appPrompt } from '@/lib/dialogs';
 
 interface Ground {
   id: number;
@@ -392,13 +393,13 @@ export default function GroundManagement({ onBack }: Props) {
     try {
       if (approve) await api.approveRegisterRequest(id);
       else {
-        const reason = window.prompt('Reason (shown to the user):', '');
+        const reason = await appPrompt('Reason (shown to the user):', '');
         if (reason === null) return;
         await api.rejectRegisterRequest(id, reason);
       }
       loadTurfRequests();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to update request');
+      notify(err instanceof Error ? err.message : 'Failed to update request');
     }
   };
 
@@ -427,24 +428,24 @@ export default function GroundManagement({ onBack }: Props) {
 
   const handleApproveGround = async (groundId: number) => {
     const managers = managerPicks[groundId] || [];
-    if (managers.length === 0) { alert('Select at least one Ground Manager'); return; }
+    if (managers.length === 0) { notify('Select at least one Ground Manager'); return; }
     try {
       await api.approveGround(groundId, managers);
       loadPendingGrounds();
       await loadGrounds();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to approve ground');
+      notify(err instanceof Error ? err.message : 'Failed to approve ground');
     }
   };
 
   const handleRejectGround = async (groundId: number) => {
-    const reason = window.prompt('Reason for not approving (shown to the owner):', '');
+    const reason = await appPrompt('Reason for not approving (shown to the owner):', '');
     if (reason === null) return;
     try {
       await api.rejectGround(groundId, reason);
       loadPendingGrounds();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to reject ground');
+      notify(err instanceof Error ? err.message : 'Failed to reject ground');
     }
   };
 
@@ -494,11 +495,11 @@ export default function GroundManagement({ onBack }: Props) {
     if (!selectedGround || !e.target.files || e.target.files.length === 0) return;
     const file = e.target.files[0];
     if (!file.type.startsWith('image/')) {
-      alert('Only image files are allowed');
+      notify('Only image files are allowed');
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      alert('File too large. Max 10MB.');
+      notify('File too large. Max 10MB.');
       return;
     }
     setUploadingPhoto(true);
@@ -508,7 +509,7 @@ export default function GroundManagement({ onBack }: Props) {
       if (fileInputRef.current) fileInputRef.current.value = '';
       await loadGroundPhotos(selectedGround.id);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to upload photo');
+      notify(err instanceof Error ? err.message : 'Failed to upload photo');
     } finally {
       setUploadingPhoto(false);
     }
@@ -520,18 +521,18 @@ export default function GroundManagement({ onBack }: Props) {
       await api.setMainGroundPhoto(selectedGround.id, photoId);
       await loadGroundPhotos(selectedGround.id);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to set main photo');
+      notify(err instanceof Error ? err.message : 'Failed to set main photo');
     }
   };
 
   const handleDeletePhoto = async (photoId: number) => {
     if (!selectedGround) return;
-    if (!confirm('Delete this photo?')) return;
+    if (!await appConfirm('Delete this photo?')) return;
     try {
       await api.deleteGroundPhoto(selectedGround.id, photoId);
       await loadGroundPhotos(selectedGround.id);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to delete photo');
+      notify(err instanceof Error ? err.message : 'Failed to delete photo');
     }
   };
 
@@ -576,7 +577,7 @@ export default function GroundManagement({ onBack }: Props) {
       setBlockSearchResults([]);
       await loadBlockedUsers(selectedGround.id);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to block user');
+      notify(err instanceof Error ? err.message : 'Failed to block user');
     } finally {
       setBlockingUserId(null);
     }
@@ -584,12 +585,12 @@ export default function GroundManagement({ onBack }: Props) {
 
   const handleUnblockUser = async (userId: number) => {
     if (!selectedGround) return;
-    if (!confirm('Unblock this user? They will be able to join games for this ground again.')) return;
+    if (!await appConfirm('Unblock this user? They will be able to join games for this ground again.')) return;
     try {
       await api.unblockUserForGround(selectedGround.id, userId);
       await loadBlockedUsers(selectedGround.id);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to unblock user');
+      notify(err instanceof Error ? err.message : 'Failed to unblock user');
     }
   };
 
@@ -632,7 +633,7 @@ export default function GroundManagement({ onBack }: Props) {
       setModMgmtSearchResults([]);
       await loadGroundModerators(selectedGround.id);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to add moderator');
+      notify(err instanceof Error ? err.message : 'Failed to add moderator');
     } finally {
       setAddModLoading(false);
     }
@@ -640,12 +641,12 @@ export default function GroundManagement({ onBack }: Props) {
 
   const handleRemoveModFromGround = async (assignmentId: number) => {
     if (!selectedGround) return;
-    if (!confirm('Remove this moderator from the ground?')) return;
+    if (!await appConfirm('Remove this moderator from the ground?')) return;
     try {
       await api.removeGroundModerator(selectedGround.id, assignmentId);
       await loadGroundModerators(selectedGround.id);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to remove moderator');
+      notify(err instanceof Error ? err.message : 'Failed to remove moderator');
     }
   };
 
@@ -667,7 +668,7 @@ export default function GroundManagement({ onBack }: Props) {
       await api.approveJoinRequest(groundId, requestId, data.role, data.maxNominations);
       setJoinRequests(prev => prev.filter(r => r.id !== requestId));
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to approve');
+      notify(err instanceof Error ? err.message : 'Failed to approve');
     }
   };
 
@@ -676,7 +677,7 @@ export default function GroundManagement({ onBack }: Props) {
       await api.rejectJoinRequest(groundId, requestId);
       setJoinRequests(prev => prev.filter(r => r.id !== requestId));
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to reject');
+      notify(err instanceof Error ? err.message : 'Failed to reject');
     }
   };
 

@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Users, AlertTriangle, Search, CheckCircle, X } from 'lucide-react';
 import { formatMoney, sumByCurrency } from '@/lib/currency';
 import CurrencyIcon from '@/components/CurrencyIcon';
+import { notify } from '@/lib/dialogs';
 
 interface GamePayment {
   game_id: number;
@@ -134,7 +135,7 @@ export default function AdminSummary({ onBack }: Props) {
       const updated = await api.updateAppSettings({ payments_enabled: enabled, payment_surcharge_percent: appSettings.payment_surcharge_percent });
       setAppSettings(updated);
     } catch {
-      alert('Failed to update settings');
+      notify('Failed to update settings');
     } finally {
       setSettingsLoading(false);
     }
@@ -148,7 +149,7 @@ export default function AdminSummary({ onBack }: Props) {
       const updated = await api.updateAppSettings({ [key]: pct });
       setAppSettings(updated);
     } catch {
-      alert('Failed to update settings');
+      notify('Failed to update settings');
     } finally {
       setSettingsLoading(false);
     }
@@ -173,7 +174,7 @@ export default function AdminSummary({ onBack }: Props) {
       setMarkPaidPopup(null);
       setMarkPaidComment('');
       fetchData();
-    } catch { alert('Failed to mark as paid'); } finally { setMarkingPaid(false); }
+    } catch { notify('Failed to mark as paid'); } finally { setMarkingPaid(false); }
   };
 
   const gameStatusLabel = (s: string) => {

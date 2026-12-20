@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ArrowLeft, Shield, MapPin, Users, Trash2, Building, Plus, Search, Phone, Edit2, BarChart3, Palette, RotateCcw, HardDrive, Smartphone } from 'lucide-react';
 import DiscussionStorage from '@/components/DiscussionStorage';
 import AppLinksSettings from '@/components/AppLinksSettings';
+import { appConfirm } from '@/lib/dialogs';
 
 interface UserItem {
   id: number;
@@ -234,7 +235,7 @@ export default function AdminScreens({ onBack }: Props) {
 
   // --- Delete Ground ---
   const handleDeleteGround = async (groundId: number) => {
-    if (!confirm('Are you sure you want to delete this ground? This can only be done if no games have been played on it.')) return;
+    if (!await appConfirm('Are you sure you want to delete this ground? This can only be done if no games have been played on it.')) return;
     setLoading(true);
     try {
       await api.deleteGround(groundId);

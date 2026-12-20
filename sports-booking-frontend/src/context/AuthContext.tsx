@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { stopPush } from '@/lib/push';
-import { api } from '../services/api';
+import { api, leaveImpersonation, setLoginNotice } from '../services/api';
+import { clearImpersonation, impersonationOwner, isImpersonating } from '@/lib/impersonation';
 
 interface User {
   id: number;
@@ -191,11 +192,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Fetch app settings once per session after login
       await refreshAppSettings();
     } catch (err) {
+      if (isImpersonating() && !/impersonation was logged off/i.test((err as Error)?.message || '')) {
+        await leaveImpersonation(true);
+      }
+      if (impersonationOwner()) {
+        clearImpersonation();
+        setLoginNotice('Your session has expired. Please sign in again.');
+      }
       localStorage.removeItem('token');
       setUser(null);
       throw err;
     }
   };
+
+  // Notice promptly when the impersonated user (or an admin) logs this impersonation off.
+  useEffect(() => {
+    if (!user || !isImpersonating()) return;
+    const check = () => { if (document.visibilityState === 'visible') api.impersonationWhoami().catch(() => {}); };
+    const timer = setInterval(check, 30000);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', check); };
+  }, [user]);
 
   useEffect(() => {
     migrateLegacyAccounts();
@@ -213,6 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (identifier: string, password: string) => {
     const res = await api.login({ identifier, password });
+    clearImpersonation();
     localStorage.setItem('token', res.token);
     if (res.force_password_change) {
       localStorage.setItem('force_password_change', '1');
@@ -230,6 +248,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithOTP = async (phone: string, otp: string, countryCode?: string) => {
     const res = await api.verifyOTP({ phone, otp, country_code: countryCode });
+    clearImpersonation();
     localStorage.setItem('token', res.token);
     localStorage.setItem('login_via', phone.includes('@') ? 'email' : 'phone');
     await refreshUser();
@@ -238,6 +257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithGoogle = async (idToken: string) => {
     const res = await api.googleAuth({ id_token: idToken });
+    clearImpersonation();
     localStorage.setItem('token', res.token);
     localStorage.setItem('login_via', 'email');
     await refreshUser();
@@ -246,6 +266,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithApple = async (identityToken: string, givenName?: string | null, familyName?: string | null) => {
     const res = await api.appleAuth({ identity_token: identityToken, given_name: givenName, family_name: familyName });
+    clearImpersonation();
     localStorage.setItem('token', res.token);
     localStorage.setItem('login_via', 'email');
     await refreshUser();
@@ -254,12 +275,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = async (data: RegisterData) => {
     const res = await api.register(data);
+    clearImpersonation();
     localStorage.setItem('token', res.token);
     await refreshUser();
     setIsAddingAccount(false);
   };
 
   const logout = () => {
+    // Logging out of an impersonated account ends it and returns to the admin's own session.
+    if (isImpersonating()) { void leaveImpersonation(true); return; }
+    clearImpersonation();
     // Keep stored accounts intact so they persist on next login.
     // Just clear the active session.
     void stopPush();
