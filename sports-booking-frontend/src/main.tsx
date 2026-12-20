@@ -8,9 +8,9 @@ import '@fontsource/space-grotesk/600.css'
 import '@fontsource/space-grotesk/700.css'
 import './index.css'
 import App from './App.tsx'
-import { initColorMode } from './lib/colorMode'
+import { initTheme } from './lib/theme'
 
-initColorMode()
+initTheme()
 
 // After a deploy, a page loaded earlier may ask for script files that no longer exist: reload once to get the new ones.
 window.addEventListener('vite:preloadError', () => {

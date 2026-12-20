@@ -53,7 +53,7 @@ export default function DiscussionStorage() {
     await load();
   };
 
-  if (!usage) return <p className="text-sm text-gray-500 p-4">{msg || 'Loading...'}</p>;
+  if (!usage) return <p className="text-sm text-muted p-4">{msg || 'Loading...'}</p>;
   const items = [...usage.items].sort((a, b) => b.bytes - a.bytes);
 
   return (
@@ -62,9 +62,9 @@ export default function DiscussionStorage() {
         <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><HardDrive size={16} /> Chat Storage</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="bg-gray-50 rounded-lg p-2"><p className="text-lg font-bold">{usage.messages}</p><p className="text-xs text-gray-500">Chats</p></div>
-            <div className="bg-gray-50 rounded-lg p-2"><p className="text-lg font-bold">{usage.media}</p><p className="text-xs text-gray-500">Photos/videos</p></div>
-            <div className="bg-gray-50 rounded-lg p-2"><p className="text-lg font-bold">{formatBytes(usage.bytes)}</p><p className="text-xs text-gray-500">Space used</p></div>
+            <div className="bg-bg rounded-lg p-2"><p className="text-lg font-bold">{usage.messages}</p><p className="text-xs text-muted">Chats</p></div>
+            <div className="bg-bg rounded-lg p-2"><p className="text-lg font-bold">{usage.media}</p><p className="text-xs text-muted">Photos/videos</p></div>
+            <div className="bg-bg rounded-lg p-2"><p className="text-lg font-bold">{formatBytes(usage.bytes)}</p><p className="text-xs text-muted">Space used</p></div>
           </div>
           <div className="space-y-2">
             <p className="text-sm font-medium">Clear older items</p>
@@ -82,26 +82,26 @@ export default function DiscussionStorage() {
                 </SelectContent>
               </Select>
             </div>
-            <Button className="w-full bg-red-600 hover:bg-red-700" disabled={busy} data-testid="cleanup-older"
+            <Button className="w-full bg-danger hover:bg-danger/90" disabled={busy} data-testid="cleanup-older"
               onClick={() => run({ older_than_days: Number(days), what }, `Permanently delete ${WHAT_LABEL[what].toLowerCase()} older than ${days} days?`)}>
               <Trash2 size={14} className="mr-2" /> Clear older than {days} days
             </Button>
           </div>
-          {msg && <p className="text-xs text-gray-600">{msg}</p>}
+          {msg && <p className="text-xs text-muted">{msg}</p>}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-sm">By game (oldest first)</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          {usage.games.length === 0 && <p className="text-xs text-gray-500">Nothing stored.</p>}
+          {usage.games.length === 0 && <p className="text-xs text-muted">Nothing stored.</p>}
           {usage.games.map(g => (
             <div key={g.game_id ?? 0} className="flex items-center gap-2 text-sm border rounded-lg p-2">
               <div className="flex-1 min-w-0">
                 <p className="font-medium truncate">{g.title}{g.game_date ? ` · ${shortDate(g.game_date)}` : ''}</p>
-                <p className="text-xs text-gray-500">{g.messages} chats · {g.media} photos/videos · {formatBytes(g.bytes)}</p>
+                <p className="text-xs text-muted">{g.messages} chats · {g.media} photos/videos · {formatBytes(g.bytes)}</p>
               </div>
-              <Button size="sm" variant="outline" className="text-red-600 border-red-300" disabled={busy}
+              <Button size="sm" variant="outline" className="text-danger border-danger/40" disabled={busy}
                 onClick={() => run({ game_id: g.game_id ?? 0, what: 'all' }, `Permanently delete all chats and photos/videos of ${g.title}?`)}>
                 Clear
               </Button>
@@ -113,17 +113,17 @@ export default function DiscussionStorage() {
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-sm">Photos and videos (largest first)</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          {items.length === 0 && <p className="text-xs text-gray-500">No photos or videos.</p>}
+          {items.length === 0 && <p className="text-xs text-muted">No photos or videos.</p>}
           {(showAll ? items : items.slice(0, 20)).map(m => (
             <div key={m.id} className="flex items-center gap-2 text-sm border rounded-lg p-2" data-testid="storage-item">
               {m.media_type === 'photo'
                 ? <img src={backendUrl(m.file_path)} alt="" className="w-12 h-12 object-cover rounded" />
-                : <div className="w-12 h-12 bg-gray-900 rounded flex items-center justify-center"><Video size={16} className="text-white" /></div>}
+                : <div className="w-12 h-12 bg-text rounded flex items-center justify-center"><Video size={16} className="text-on-hero" /></div>}
               <div className="flex-1 min-w-0">
                 <p className="truncate">{m.game_title}</p>
-                <p className="text-xs text-gray-500">{formatBytes(m.bytes)} · {m.user_name} · {shortDate(m.created_at)}</p>
+                <p className="text-xs text-muted">{formatBytes(m.bytes)} · {m.user_name} · {shortDate(m.created_at)}</p>
               </div>
-              <button type="button" onClick={() => deleteItem(m.id)} className="p-2 text-red-500" aria-label="Delete permanently"><Trash2 size={16} /></button>
+              <button type="button" onClick={() => deleteItem(m.id)} className="p-2 text-danger" aria-label="Delete permanently"><Trash2 size={16} /></button>
             </div>
           ))}
           {!showAll && items.length > 20 && <Button variant="outline" className="w-full" onClick={() => setShowAll(true)}>Show all {items.length}</Button>}

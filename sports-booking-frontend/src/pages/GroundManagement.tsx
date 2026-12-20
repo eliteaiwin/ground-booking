@@ -80,11 +80,11 @@ const pitchName = (a: ScheduleAllotment) =>
 type ViewMode = 'day' | 'week' | 'month';
 
 const statusColors: Record<string, { bg: string; border: string; text: string; label: string }> = {
-  draft: { bg: 'bg-gray-200', border: 'border-gray-400', text: 'text-gray-700', label: 'Open for Booking' },
-  voting_open: { bg: 'bg-yellow-200', border: 'border-yellow-500', text: 'text-yellow-800', label: 'Open for Nomination' },
-  in_progress: { bg: 'bg-blue-200', border: 'border-blue-500', text: 'text-blue-800', label: 'Booked' },
-  completed: { bg: 'bg-green-200', border: 'border-green-500', text: 'text-green-800', label: 'Completed' },
-  cancelled: { bg: 'bg-red-200', border: 'border-red-400', text: 'text-red-700', label: 'Cancelled' },
+  draft: { bg: 'bg-surface-2', border: 'border-border', text: 'text-text', label: 'Open for Booking' },
+  voting_open: { bg: 'bg-warning-soft', border: 'border-warning', text: 'text-warning', label: 'Open for Nomination' },
+  in_progress: { bg: 'bg-success-soft', border: 'border-primary', text: 'text-primary', label: 'Booked' },
+  completed: { bg: 'bg-success-soft', border: 'border-primary', text: 'text-primary', label: 'Completed' },
+  cancelled: { bg: 'bg-danger-soft', border: 'border-danger', text: 'text-danger', label: 'Cancelled' },
 };
 
 const sportIcon = (type: string) => {
@@ -732,20 +732,20 @@ export default function GroundManagement({ onBack }: Props) {
             const isToday = day === today;
 
             return (
-              <div key={day} className={`border-b ${isToday ? 'bg-blue-50/50' : ''}`}>
-                <div className={`flex items-center gap-2 px-3 py-2 ${isToday ? 'bg-blue-100/50' : 'bg-gray-50'}`}>
-                  <span className={`text-sm font-medium ${isToday ? 'text-blue-700' : 'text-gray-700'}`}>
+              <div key={day} className={`border-b ${isToday ? 'bg-success-soft/50' : ''}`}>
+                <div className={`flex items-center gap-2 px-3 py-2 ${isToday ? 'bg-success-soft/50' : 'bg-bg'}`}>
+                  <span className={`text-sm font-medium ${isToday ? 'text-primary' : 'text-text'}`}>
                     {formatDate(day)}
                   </span>
-                  {isToday && <Badge className="bg-blue-500 text-xs">Today</Badge>}
-                  <span className="text-xs text-gray-400 ml-auto">{dayGames.length} game{dayGames.length !== 1 ? 's' : ''}</span>
+                  {isToday && <Badge className="bg-primary text-xs">Today</Badge>}
+                  <span className="text-xs text-muted ml-auto">{dayGames.length} game{dayGames.length !== 1 ? 's' : ''}</span>
                 </div>
                 {dayAllots.length > 0 && (
                   <div className="px-3 pt-2 space-y-1">
                     {dayAllots.map(a => (
                       <button key={a.id} type="button" data-testid="week-allotment"
                         onClick={() => { setCurrentDate(day); setViewMode('day'); }}
-                        className="w-full text-left bg-red-500 text-white rounded-lg px-3 py-1.5 text-xs">
+                        className="w-full text-left bg-danger text-on-danger rounded-lg px-3 py-1.5 text-xs">
                         <span className="font-semibold">Allotted - {a.holder || '—'}</span>
                         {(allotGames.get(a.id) || []).map(g => (
                           <span key={g.game_id} data-testid="week-allotment-game" className="block font-medium">
@@ -773,7 +773,7 @@ export default function GroundManagement({ onBack }: Props) {
                             <span className={`font-medium text-sm ${colors.text}`}>{game.title}</span>
                             <Badge className={`${colors.bg} ${colors.text} text-xs ml-auto border-0`}>{colors.label}</Badge>
                           </div>
-                          <div className="flex items-center gap-4 mt-1 text-xs text-gray-600">
+                          <div className="flex items-center gap-4 mt-1 text-xs text-muted">
                             <span className="flex items-center gap-1"><Clock size={10} /> {game.game_time} ({game.duration_minutes}m)</span>
                             <span className="flex items-center gap-1"><Users size={10} /> {game.current_players}/{game.max_players}</span>
                           </div>
@@ -782,7 +782,7 @@ export default function GroundManagement({ onBack }: Props) {
                     })}
                   </div>
                 ) : dayAllots.length === 0 ? (
-                  <div className="px-3 py-3 text-xs text-gray-400 italic">No bookings</div>
+                  <div className="px-3 py-3 text-xs text-muted italic">No bookings</div>
                 ) : <div className="pb-2" />}
               </div>
             );
@@ -831,16 +831,16 @@ export default function GroundManagement({ onBack }: Props) {
       <div className="overflow-x-auto" ref={chartRef}>
         <div className="min-w-[600px]">
           {/* Day headers */}
-          <div className="grid grid-cols-7 border-b bg-gray-50">
+          <div className="grid grid-cols-7 border-b bg-bg">
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
-              <div key={d} className="p-2 text-xs font-medium text-gray-500 text-center border-r">{d}</div>
+              <div key={d} className="p-2 text-xs font-medium text-muted text-center border-r">{d}</div>
             ))}
           </div>
           {/* Weeks */}
           {weeks.map((week, wi) => (
             <div key={wi} className="grid grid-cols-7 border-b">
               {week.map((dateStr, di) => {
-                if (!dateStr) return <div key={di} className="min-h-[80px] bg-gray-50 border-r" />;
+                if (!dateStr) return <div key={di} className="min-h-[80px] bg-bg border-r" />;
                 const dayNum = parseInt(dateStr.split('-')[2]);
                 const isToday = dateStr === today;
                 const dayAllots = (scheduleData.allotments || []).filter(a => a.date === dateStr);
@@ -848,17 +848,17 @@ export default function GroundManagement({ onBack }: Props) {
                 const dayGames = (gamesByDate[dateStr] || []).filter(g => !merged.has(g.game_id));
 
                 return (
-                  <div key={di} className={`min-h-[80px] border-r p-1 ${isToday ? 'bg-blue-50' : ''}`}>
-                    <div className={`text-xs font-medium mb-1 ${isToday ? 'text-blue-700 bg-blue-200 w-5 h-5 rounded-full flex items-center justify-center' : 'text-gray-600'}`}>
+                  <div key={di} className={`min-h-[80px] border-r p-1 ${isToday ? 'bg-success-soft' : ''}`}>
+                    <div className={`text-xs font-medium mb-1 ${isToday ? 'text-primary bg-success-soft w-5 h-5 rounded-full flex items-center justify-center' : 'text-muted'}`}>
                       {dayNum}
                     </div>
                     {dayAllots.slice(0, 2).map(a => (
                       <button key={`a${a.id}`} type="button" onClick={() => { setCurrentDate(dateStr); setViewMode('day'); }}
-                        className="block w-full bg-red-500 text-white text-xs rounded px-1 py-0.5 mb-0.5 truncate text-left">
+                        className="block w-full bg-danger text-on-danger text-xs rounded px-1 py-0.5 mb-0.5 truncate text-left">
                         {a.start_time} {a.holder.split(' ')[0]}
                       </button>
                     ))}
-                    {dayAllots.length > 2 && <div className="text-xs text-red-500">+{dayAllots.length - 2} allotted</div>}
+                    {dayAllots.length > 2 && <div className="text-xs text-danger">+{dayAllots.length - 2} allotted</div>}
                     {dayGames.slice(0, 3).map(game => {
                       const colors = statusColors[game.status] || statusColors.draft;
                       return (
@@ -873,7 +873,7 @@ export default function GroundManagement({ onBack }: Props) {
                       );
                     })}
                     {dayGames.length > 3 && (
-                      <div className="text-xs text-gray-400">+{dayGames.length - 3} more</div>
+                      <div className="text-xs text-muted">+{dayGames.length - 3} more</div>
                     )}
                   </div>
                 );
@@ -887,8 +887,8 @@ export default function GroundManagement({ onBack }: Props) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-500">Loading grounds...</p>
+      <div className="min-h-screen bg-bg flex items-center justify-center">
+        <p className="text-muted">Loading grounds...</p>
       </div>
     );
   }
@@ -896,18 +896,18 @@ export default function GroundManagement({ onBack }: Props) {
   // Ground selection screen
   if (!selectedGround) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <header className="bg-amber-600 text-white shadow-lg">
+      <div className="min-h-screen bg-bg">
+        <header className="bg-warning text-on-warning shadow-lg">
           <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-            <button onClick={onBack} className="p-1 rounded-full hover:bg-amber-700">
+            <button onClick={onBack} className="p-1 rounded-full hover:bg-warning/90">
               <ArrowLeft size={20} />
             </button>
             <div className="flex-1">
               <h1 className="text-lg font-bold">Ground Management</h1>
-              <p className="text-amber-100 text-xs">Select a ground to view schedule</p>
+              <p className="text-on-warning text-xs">Select a ground to view schedule</p>
             </div>
             {canAddGround && (
-              <button onClick={openAddGround} className="p-2 rounded-full hover:bg-amber-700" title="Add Ground">
+              <button onClick={openAddGround} className="p-2 rounded-full hover:bg-warning/90" title="Add Ground">
                 <Plus size={20} />
               </button>
             )}
@@ -916,17 +916,17 @@ export default function GroundManagement({ onBack }: Props) {
 
         <div className="max-w-lg mx-auto px-4 py-4 space-y-3">
           {turfRequests.length > 0 && (
-            <Card className="border-blue-300">
+            <Card className="border-primary/30">
               <CardContent className="p-4 space-y-3">
-                <h3 className="text-sm font-semibold text-blue-800 flex items-center gap-2"><Bell size={14} /> Requests to add a New Turf ({turfRequests.length})</h3>
+                <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><Bell size={14} /> Requests to add a New Turf ({turfRequests.length})</h3>
                 {turfRequests.map(r => (
                   <div key={r.id} className="border rounded-lg p-3 space-y-1" data-testid="turf-request">
-                    <p className="font-semibold text-gray-800">{r.name} · {formatPhone(r.phone)}</p>
-                    {r.note && <p className="text-xs text-gray-600">{r.note}</p>}
-                    <p className="text-xs text-gray-400">{new Date(r.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</p>
+                    <p className="font-semibold text-text">{r.name} · {formatPhone(r.phone)}</p>
+                    {r.note && <p className="text-xs text-muted">{r.note}</p>}
+                    <p className="text-xs text-muted">{new Date(r.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</p>
                     <div className="flex gap-2 pt-1">
-                      <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700" onClick={() => decideTurfRequest(r.id, true)}><Check size={12} className="mr-1" /> Approve</Button>
-                      <Button size="sm" variant="outline" className="h-7 text-xs text-red-600" onClick={() => decideTurfRequest(r.id, false)}><X size={12} className="mr-1" /> Reject</Button>
+                      <Button size="sm" className="h-7 text-xs bg-primary hover:bg-primary/90" onClick={() => decideTurfRequest(r.id, true)}><Check size={12} className="mr-1" /> Approve</Button>
+                      <Button size="sm" variant="outline" className="h-7 text-xs text-danger" onClick={() => decideTurfRequest(r.id, false)}><X size={12} className="mr-1" /> Reject</Button>
                     </div>
                   </div>
                 ))}
@@ -934,28 +934,28 @@ export default function GroundManagement({ onBack }: Props) {
             </Card>
           )}
           {pendingGrounds.length > 0 && (
-            <Card className="border-yellow-300">
+            <Card className="border-warning/40">
               <CardContent className="p-4 space-y-3">
-                <h3 className="text-sm font-semibold text-yellow-800 flex items-center gap-2"><Bell size={14} /> Grounds awaiting approval ({pendingGrounds.length})</h3>
+                <h3 className="text-sm font-semibold text-warning flex items-center gap-2"><Bell size={14} /> Grounds awaiting approval ({pendingGrounds.length})</h3>
                 {pendingGrounds.map(pg => (
                   <div key={pg.id} className="border rounded-lg p-3 space-y-1">
-                    <p className="font-semibold text-gray-800">{pg.display_name}</p>
-                    {pg.address && <p className="text-xs text-gray-500">{pg.address}</p>}
-                    <p className="text-xs text-gray-600">Owner: {pg.owner_name || '-'} · {pg.owner_phone || '-'}</p>
-                    <p className="text-xs text-gray-600">Submitted by: {pg.submitter_name} · {pg.submitter_phone}</p>
+                    <p className="font-semibold text-text">{pg.display_name}</p>
+                    {pg.address && <p className="text-xs text-muted">{pg.address}</p>}
+                    <p className="text-xs text-muted">Owner: {pg.owner_name || '-'} · {pg.owner_phone || '-'}</p>
+                    <p className="text-xs text-muted">Submitted by: {pg.submitter_name} · {pg.submitter_phone}</p>
                     <div className="pt-1 space-y-1">
-                      <p className="text-xs font-medium text-gray-700">Ground Managers</p>
+                      <p className="text-xs font-medium text-text">Ground Managers</p>
                       <div className="flex flex-wrap gap-1">
                         {(managerPicks[pg.id] || []).map(uid => {
                           const u = approvalUsers.find(x => x.id === uid);
                           return (
-                            <span key={uid} className="text-xs bg-amber-50 border border-amber-300 rounded-full pl-2 pr-1 py-0.5 flex items-center gap-1">
+                            <span key={uid} className="text-xs bg-warning-soft border border-warning/40 rounded-full pl-2 pr-1 py-0.5 flex items-center gap-1">
                               {u ? u.name : uid === pg.submitter_id ? pg.submitter_name : `User ${uid}`}
                               <button aria-label="Remove manager" onClick={() => toggleManagerPick(pg.id, uid)}><X size={12} /></button>
                             </span>
                           );
                         })}
-                        {(managerPicks[pg.id] || []).length === 0 && <span className="text-xs text-red-600">None selected</span>}
+                        {(managerPicks[pg.id] || []).length === 0 && <span className="text-xs text-danger">None selected</span>}
                       </div>
                       <Input className="h-8 text-xs" placeholder="Add Ground Manager: search name or phone"
                         value={managerSearch[pg.id] || ''} onChange={e => setManagerSearch(prev => ({ ...prev, [pg.id]: e.target.value }))} />
@@ -966,7 +966,7 @@ export default function GroundManagement({ onBack }: Props) {
                             .filter(u => `${u.name} ${u.phone}`.toLowerCase().includes(managerSearch[pg.id].trim().toLowerCase()))
                             .slice(0, 6)
                             .map(u => (
-                              <button key={u.id} className="w-full text-left px-2 py-1 text-xs hover:bg-gray-50"
+                              <button key={u.id} className="w-full text-left px-2 py-1 text-xs hover:bg-bg"
                                 onClick={() => { toggleManagerPick(pg.id, u.id); setManagerSearch(prev => ({ ...prev, [pg.id]: '' })); }}>
                                 {u.name} · {formatPhone(u.phone)}
                               </button>
@@ -975,8 +975,8 @@ export default function GroundManagement({ onBack }: Props) {
                       )}
                     </div>
                     <div className="flex gap-2 pt-1">
-                      <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700" onClick={() => handleApproveGround(pg.id)}><Check size={12} className="mr-1" /> Approve</Button>
-                      <Button size="sm" variant="outline" className="h-7 text-xs text-red-600" onClick={() => handleRejectGround(pg.id)}><X size={12} className="mr-1" /> Reject</Button>
+                      <Button size="sm" className="h-7 text-xs bg-primary hover:bg-primary/90" onClick={() => handleApproveGround(pg.id)}><Check size={12} className="mr-1" /> Approve</Button>
+                      <Button size="sm" variant="outline" className="h-7 text-xs text-danger" onClick={() => handleRejectGround(pg.id)}><X size={12} className="mr-1" /> Reject</Button>
                     </div>
                   </div>
                 ))}
@@ -985,8 +985,8 @@ export default function GroundManagement({ onBack }: Props) {
           )}
           {grounds.length === 0 ? (
             <Card>
-              <CardContent className="py-8 text-center text-gray-500">
-                <MapPin size={24} className="mx-auto mb-2 text-gray-400" />
+              <CardContent className="py-8 text-center text-muted">
+                <MapPin size={24} className="mx-auto mb-2 text-muted" />
                 No grounds assigned to you. Contact an admin for access.
               </CardContent>
             </Card>
@@ -999,14 +999,14 @@ export default function GroundManagement({ onBack }: Props) {
               >
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
-                      <MapPin size={20} className="text-amber-600" />
+                    <div className="w-10 h-10 bg-warning-soft rounded-full flex items-center justify-center">
+                      <MapPin size={20} className="text-warning" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-semibold text-gray-800">{ground.display_name}</h3>
-                      <p className="text-sm text-gray-500">{ground.location}</p>
+                      <h3 className="font-semibold text-text">{ground.display_name}</h3>
+                      <p className="text-sm text-muted">{ground.location}</p>
                     </div>
-                    <ChevronRight size={16} className="text-gray-400" />
+                    <ChevronRight size={16} className="text-muted" />
                   </div>
                 </CardContent>
               </Card>
@@ -1016,12 +1016,12 @@ export default function GroundManagement({ onBack }: Props) {
 
         {/* Add Ground Modal */}
         {showAddGround && (
-          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-              <div className="p-4 border-b bg-amber-50 rounded-t-2xl flex items-center justify-between">
-                <h3 className="text-lg font-bold text-amber-800">Add New Ground</h3>
-                <button onClick={() => setShowAddGround(false)} className="p-1 rounded-full hover:bg-amber-100">
-                  <X size={20} className="text-gray-500" />
+          <div className="fixed inset-0 bg-scrim/50 z-50 flex items-center justify-center p-4">
+            <div className="bg-surface rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+              <div className="p-4 border-b bg-warning-soft rounded-t-2xl flex items-center justify-between">
+                <h3 className="text-lg font-bold text-warning">Add New Ground</h3>
+                <button onClick={() => setShowAddGround(false)} className="p-1 rounded-full hover:bg-warning-soft">
+                  <X size={20} className="text-muted" />
                 </button>
               </div>
 
@@ -1050,20 +1050,20 @@ export default function GroundManagement({ onBack }: Props) {
 
                 {/* Moderator Selection */}
                 <div>
-                  <Label className="text-sm font-medium">Moderator(s) * <span className="text-gray-400 font-normal">(at least 1 required)</span></Label>
+                  <Label className="text-sm font-medium">Moderator(s) * <span className="text-muted font-normal">(at least 1 required)</span></Label>
 
                   {/* Selected moderators */}
                   {selectedModerators.length > 0 && (
                     <div className="mt-2 space-y-1">
                       {selectedModerators.map(mod => (
-                        <div key={mod.id} className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
-                          <Check size={14} className="text-green-600" />
+                        <div key={mod.id} className="flex items-center gap-2 bg-success-soft border border-primary/30 rounded-lg px-3 py-2">
+                          <Check size={14} className="text-primary" />
                           <div className="flex-1 min-w-0">
-                            <span className="text-sm font-medium text-gray-800">{mod.name}</span>
-                            <span className="text-xs text-gray-500 ml-2">{formatPhone(mod.phone)}</span>
+                            <span className="text-sm font-medium text-text">{mod.name}</span>
+                            <span className="text-xs text-muted ml-2">{formatPhone(mod.phone)}</span>
                           </div>
-                          <button onClick={() => removeModerator(mod.id)} className="p-0.5 rounded-full hover:bg-red-100">
-                            <X size={14} className="text-red-500" />
+                          <button onClick={() => removeModerator(mod.id)} className="p-0.5 rounded-full hover:bg-danger-soft">
+                            <X size={14} className="text-danger" />
                           </button>
                         </div>
                       ))}
@@ -1074,7 +1074,7 @@ export default function GroundManagement({ onBack }: Props) {
                   {newGroundLocation ? (
                     <div className="mt-2 relative">
                       <div className="relative">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                         <Input
                           value={modSearch}
                           onChange={e => searchModerators(e.target.value)}
@@ -1082,37 +1082,37 @@ export default function GroundManagement({ onBack }: Props) {
                           className="pl-8 text-sm"
                         />
                       </div>
-                      {modSearchLoading && <p className="text-xs text-gray-400 mt-1">Searching...</p>}
+                      {modSearchLoading && <p className="text-xs text-muted mt-1">Searching...</p>}
                       {modSearchResults.length > 0 && (
-                        <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                        <div className="absolute z-10 w-full mt-1 bg-surface border rounded-lg shadow-lg max-h-48 overflow-y-auto">
                           {modSearchResults.map(user => (
                             <button
                               key={user.id}
                               onClick={() => addModerator(user)}
-                              className="w-full text-left px-3 py-2 hover:bg-amber-50 flex items-center gap-2 border-b last:border-b-0"
+                              className="w-full text-left px-3 py-2 hover:bg-warning-soft flex items-center gap-2 border-b last:border-b-0"
                             >
-                              <div className="w-7 h-7 bg-blue-100 rounded-full flex items-center justify-center text-xs font-bold text-blue-600">
+                              <div className="w-7 h-7 bg-success-soft rounded-full flex items-center justify-center text-xs font-bold text-primary">
                                 {(user.first_name || user.name || '?')[0].toUpperCase()}
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium truncate">{user.name}</p>
-                                <p className="text-xs text-gray-500">{formatPhone(user.phone)}{user.email ? ` • ${user.email}` : ''}</p>
+                                <p className="text-xs text-muted">{formatPhone(user.phone)}{user.email ? ` • ${user.email}` : ''}</p>
                               </div>
-                              <Plus size={14} className="text-green-500" />
+                              <Plus size={14} className="text-primary" />
                             </button>
                           ))}
                         </div>
                       )}
                     </div>
                   ) : (
-                    <p className="text-xs text-gray-400 mt-2">Select a location first to browse users</p>
+                    <p className="text-xs text-muted mt-2">Select a location first to browse users</p>
                   )}
                 </div>
 
-                {addGroundError && <p className="text-red-500 text-sm">{addGroundError}</p>}
+                {addGroundError && <p className="text-danger text-sm">{addGroundError}</p>}
 
                 <div className="flex gap-2 pt-2">
-                  <Button onClick={handleAddGround} disabled={addGroundLoading} className="flex-1 bg-amber-600 hover:bg-amber-700">
+                  <Button onClick={handleAddGround} disabled={addGroundLoading} className="flex-1 bg-warning hover:bg-warning/90">
                     {addGroundLoading ? 'Adding...' : 'Add Ground'}
                   </Button>
                   <Button variant="outline" onClick={() => setShowAddGround(false)}>Cancel</Button>
@@ -1127,16 +1127,16 @@ export default function GroundManagement({ onBack }: Props) {
 
   // Schedule view
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-amber-600 text-white shadow-lg">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-warning text-on-warning shadow-lg">
         <div className="max-w-4xl mx-auto px-4 py-3">
           <div className="flex items-center gap-3">
-            <button onClick={() => setSelectedGround(null)} className="p-1 rounded-full hover:bg-amber-700">
+            <button onClick={() => setSelectedGround(null)} className="p-1 rounded-full hover:bg-warning/90">
               <ArrowLeft size={20} />
             </button>
             <div className="flex-1 min-w-0">
               <h1 className="text-lg font-bold truncate">{selectedGround.display_name}</h1>
-              <p className="text-amber-100 text-xs">{selectedGround.location}</p>
+              <p className="text-on-warning text-xs">{selectedGround.location}</p>
             </div>
           </div>
         </div>
@@ -1145,52 +1145,52 @@ export default function GroundManagement({ onBack }: Props) {
       <div className="max-w-4xl mx-auto px-4 py-4">
         {/* Read-only indicator for moderators */}
         {isModeratorOnly && (
-          <div className="mb-4 bg-blue-50 border border-blue-200 rounded-lg px-4 py-2 flex items-center gap-2">
-            <Calendar size={14} className="text-blue-500" />
-            <span className="text-sm text-blue-700">Moderator view — You can view the schedule and manage moderators for your grounds</span>
+          <div className="mb-4 bg-success-soft border border-primary/30 rounded-lg px-4 py-2 flex items-center gap-2">
+            <Calendar size={14} className="text-primary" />
+            <span className="text-sm text-primary">Moderator view — You can view the schedule and manage moderators for your grounds</span>
           </div>
         )}
 
         {/* Tab selector */}
-        <div className="flex bg-white rounded-lg shadow-sm border overflow-x-auto mb-4">
+        <div className="flex bg-surface rounded-lg shadow-sm border overflow-x-auto mb-4">
           <button
             onClick={() => setActiveTab('schedule')}
-            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'schedule' ? 'bg-amber-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'schedule' ? 'bg-warning text-on-warning' : 'text-muted hover:bg-bg'}`}
           >
             <Calendar size={14} className="inline mr-1" /> Schedule
           </button>
           <button
             onClick={() => setActiveTab('groups')}
-            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'groups' ? 'bg-amber-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'groups' ? 'bg-warning text-on-warning' : 'text-muted hover:bg-bg'}`}
           >
             <Users size={14} className="inline mr-1" /> Groups
           </button>
           <button
             onClick={() => setActiveTab('details')}
-            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'details' ? 'bg-amber-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'details' ? 'bg-warning text-on-warning' : 'text-muted hover:bg-bg'}`}
           >
             <Info size={14} className="inline mr-1" /> Details
           </button>
           {canManageRequests && (
             <button
               onClick={() => setActiveTab('requests')}
-              className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium relative ${activeTab === 'requests' ? 'bg-amber-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+              className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium relative ${activeTab === 'requests' ? 'bg-warning text-on-warning' : 'text-muted hover:bg-bg'}`}
             >
               <Bell size={14} className="inline mr-1" /> Join Requests
               {joinRequests.length > 0 && (
-                <span className="ml-1 inline-flex items-center justify-center w-5 h-5 text-xs rounded-full bg-red-500 text-white">{joinRequests.length}</span>
+                <span className="ml-1 inline-flex items-center justify-center w-5 h-5 text-xs rounded-full bg-danger text-on-danger">{joinRequests.length}</span>
               )}
             </button>
           )}
           <button
             onClick={() => setActiveTab('moderators')}
-            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'moderators' ? 'bg-amber-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'moderators' ? 'bg-warning text-on-warning' : 'text-muted hover:bg-bg'}`}
           >
             <Shield size={14} className="inline mr-1" /> Moderators
           </button>
           <button
             onClick={() => setActiveTab('photos')}
-            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'photos' ? 'bg-amber-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'photos' ? 'bg-warning text-on-warning' : 'text-muted hover:bg-bg'}`}
           >
             <Camera size={14} className="inline mr-1" /> Photos
             {groundPhotos.length > 0 && (
@@ -1199,11 +1199,11 @@ export default function GroundManagement({ onBack }: Props) {
           </button>
           <button
             onClick={() => setActiveTab('blocked')}
-            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'blocked' ? 'bg-amber-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+            className={`flex-1 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${activeTab === 'blocked' ? 'bg-warning text-on-warning' : 'text-muted hover:bg-bg'}`}
           >
             <Ban size={14} className="inline mr-1" /> Blocked
             {blockedUsers.length > 0 && (
-              <span className="ml-1 inline-flex items-center justify-center w-5 h-5 text-xs rounded-full bg-red-500 text-white">{blockedUsers.length}</span>
+              <span className="ml-1 inline-flex items-center justify-center w-5 h-5 text-xs rounded-full bg-danger text-on-danger">{blockedUsers.length}</span>
             )}
           </button>
         </div>
@@ -1221,11 +1221,11 @@ export default function GroundManagement({ onBack }: Props) {
         {activeTab === 'details' && (
           <Card>
             <CardContent className="p-4">
-              {detailsMessage && <div className="mb-3 bg-green-50 text-green-700 p-2 rounded-md text-sm">{detailsMessage}</div>}
+              {detailsMessage && <div className="mb-3 bg-success-soft text-primary p-2 rounded-md text-sm">{detailsMessage}</div>}
               {detailsInitial ? (
                 <GroundDetailsForm key={`${selectedGround.id}-${detailsVersion}`} initial={detailsInitial} submitLabel="Save details" saving={detailsSaving} onSubmit={saveGroundDetails} />
               ) : (
-                <p className="text-gray-500 text-center py-6">Loading details...</p>
+                <p className="text-muted text-center py-6">Loading details...</p>
               )}
             </CardContent>
           </Card>
@@ -1234,11 +1234,11 @@ export default function GroundManagement({ onBack }: Props) {
         {activeTab === 'requests' && (
           <div className="space-y-3">
             {requestsLoading ? (
-              <p className="text-gray-500 text-center py-8">Loading requests...</p>
+              <p className="text-muted text-center py-8">Loading requests...</p>
             ) : joinRequests.length === 0 ? (
               <Card>
-                <CardContent className="py-8 text-center text-gray-500">
-                  <UserCheck size={24} className="mx-auto mb-2 text-gray-400" />
+                <CardContent className="py-8 text-center text-muted">
+                  <UserCheck size={24} className="mx-auto mb-2 text-muted" />
                   No pending join requests
                 </CardContent>
               </Card>
@@ -1249,15 +1249,15 @@ export default function GroundManagement({ onBack }: Props) {
                   <Card key={req.id}>
                     <CardContent className="p-4">
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-sm">
+                        <div className="w-10 h-10 bg-success-soft rounded-full flex items-center justify-center text-primary font-bold text-sm">
                           {(req.user_name || '?')[0]}
                         </div>
                         <div className="flex-1">
-                          <p className="font-semibold text-gray-800">{req.user_name}</p>
-                          <p className="text-xs text-gray-500">{req.user_phone}</p>
-                          {req.sport_interests && <p className="text-xs text-green-600 mt-1">Sports: {req.sport_interests}</p>}
-                          {req.message && <p className="text-xs text-gray-400 mt-1 italic">"{req.message}"</p>}
-                          <p className="text-xs text-gray-400 mt-1">{req.created_at}</p>
+                          <p className="font-semibold text-text">{req.user_name}</p>
+                          <p className="text-xs text-muted">{req.user_phone}</p>
+                          {req.sport_interests && <p className="text-xs text-primary mt-1">Sports: {req.sport_interests}</p>}
+                          {req.message && <p className="text-xs text-muted mt-1 italic">"{req.message}"</p>}
+                          <p className="text-xs text-muted mt-1">{req.created_at}</p>
                         </div>
                       </div>
                       <div className="mt-3 space-y-2 border-t pt-3">
@@ -1285,11 +1285,11 @@ export default function GroundManagement({ onBack }: Props) {
                               value={ad.maxNominations || ''}
                               onChange={e => setApproveData(prev => ({ ...prev, [req.id]: { ...ad, maxNominations: parseInt(e.target.value) || 0 } }))}
                             />
-                            <p className="text-xs text-gray-400 mt-0.5">0 = unlimited, includes self</p>
+                            <p className="text-xs text-muted mt-0.5">0 = unlimited, includes self</p>
                           </div>
                         </div>
                         <div className="flex gap-2">
-                          <Button size="sm" className="bg-green-600 hover:bg-green-700 text-xs flex-1" onClick={() => selectedGround && handleApproveRequest(selectedGround.id, req.id)}>
+                          <Button size="sm" className="bg-primary hover:bg-primary/90 text-xs flex-1" onClick={() => selectedGround && handleApproveRequest(selectedGround.id, req.id)}>
                             <UserCheck size={14} className="mr-1" /> Approve
                           </Button>
                           <Button size="sm" variant="destructive" className="text-xs flex-1" onClick={() => selectedGround && handleRejectRequest(selectedGround.id, req.id)}>
@@ -1310,13 +1310,13 @@ export default function GroundManagement({ onBack }: Props) {
             {/* Add moderator search */}
             <Card>
               <CardContent className="p-4">
-                <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-text mb-3 flex items-center gap-2">
                   <Plus size={14} /> Add Moderator
                 </h3>
                 {selectedGround ? (
                   <div className="relative">
                     <div className="relative">
-                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                       <Input
                         value={modMgmtSearch}
                         onChange={e => searchModsForGround(e.target.value)}
@@ -1325,46 +1325,46 @@ export default function GroundManagement({ onBack }: Props) {
                         disabled={addModLoading}
                       />
                     </div>
-                    {modMgmtSearchLoading && <p className="text-xs text-gray-400 mt-1">Searching...</p>}
+                    {modMgmtSearchLoading && <p className="text-xs text-muted mt-1">Searching...</p>}
                     {modMgmtSearchResults.length > 0 && (
-                      <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                      <div className="absolute z-10 w-full mt-1 bg-surface border rounded-lg shadow-lg max-h-48 overflow-y-auto">
                         {modMgmtSearchResults.map(user => (
                           <button
                             key={user.id}
                             onClick={() => handleAddModToGround(user)}
-                            className="w-full text-left px-3 py-2 hover:bg-amber-50 flex items-center gap-2 border-b last:border-b-0"
+                            className="w-full text-left px-3 py-2 hover:bg-warning-soft flex items-center gap-2 border-b last:border-b-0"
                             disabled={addModLoading}
                           >
-                            <div className="w-7 h-7 bg-purple-100 rounded-full flex items-center justify-center text-xs font-bold text-purple-600">
+                            <div className="w-7 h-7 bg-success-soft rounded-full flex items-center justify-center text-xs font-bold text-primary">
                               {(user.first_name || user.name || '?')[0].toUpperCase()}
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium truncate">{user.name}</p>
-                              <p className="text-xs text-gray-500">{formatPhone(user.phone)}{user.email ? ` • ${user.email}` : ''}</p>
+                              <p className="text-xs text-muted">{formatPhone(user.phone)}{user.email ? ` • ${user.email}` : ''}</p>
                             </div>
-                            <Plus size={14} className="text-green-500" />
+                            <Plus size={14} className="text-primary" />
                           </button>
                         ))}
                       </div>
                     )}
                   </div>
                 ) : (
-                  <p className="text-sm text-gray-400">Select a ground first</p>
+                  <p className="text-sm text-muted">Select a ground first</p>
                 )}
               </CardContent>
             </Card>
 
             {/* Current moderators list */}
             <div>
-              <h3 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
-                <Shield size={14} className="text-purple-600" /> Current Moderators ({groundModerators.length})
+              <h3 className="text-sm font-semibold text-text mb-2 flex items-center gap-2">
+                <Shield size={14} className="text-primary" /> Current Moderators ({groundModerators.length})
               </h3>
               {moderatorsLoading ? (
-                <p className="text-gray-500 text-center py-4">Loading...</p>
+                <p className="text-muted text-center py-4">Loading...</p>
               ) : groundModerators.length === 0 ? (
                 <Card>
-                  <CardContent className="py-6 text-center text-gray-500">
-                    <Shield size={24} className="mx-auto mb-2 text-gray-400" />
+                  <CardContent className="py-6 text-center text-muted">
+                    <Shield size={24} className="mx-auto mb-2 text-muted" />
                     No moderators assigned
                   </CardContent>
                 </Card>
@@ -1373,23 +1373,23 @@ export default function GroundManagement({ onBack }: Props) {
                   {groundModerators.map(mod => (
                     <Card key={mod.id}>
                       <CardContent className="p-3 flex items-center gap-3">
-                        <div className="w-9 h-9 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 font-bold text-sm">
+                        <div className="w-9 h-9 bg-success-soft rounded-full flex items-center justify-center text-primary font-bold text-sm">
                           {(mod.user_name || '?')[0].toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-gray-800 truncate">{mod.user_name}</p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-sm font-semibold text-text truncate">{mod.user_name}</p>
+                          <p className="text-xs text-muted">
                             <Phone size={10} className="inline mr-1" />{mod.user_phone}
                             {mod.user_email && <span className="ml-2">{mod.user_email}</span>}
                           </p>
-                          <Badge className="bg-purple-100 text-purple-700 text-xs mt-1">{mod.sport_type}</Badge>
+                          <Badge className="bg-success-soft text-primary text-xs mt-1">{mod.sport_type}</Badge>
                           {mod.days && mod.days.length > 0 && (
-                            <p className="text-xs text-gray-600 mt-1" data-testid="mod-days">Manages: {mod.days.join(', ')}</p>
+                            <p className="text-xs text-muted mt-1" data-testid="mod-days">Manages: {mod.days.join(', ')}</p>
                           )}
                           {mod.groups && mod.groups.length > 0 && (
                             <div className="flex flex-wrap gap-1 mt-1">
                               {mod.groups.map(g => (
-                                <Badge key={g.id} className="bg-amber-100 text-amber-800 text-xs">
+                                <Badge key={g.id} className="bg-warning-soft text-warning text-xs">
                                   {g.name}{g.days.length ? ` (${g.days.join(', ')})` : ''}
                                 </Badge>
                               ))}
@@ -1398,7 +1398,7 @@ export default function GroundManagement({ onBack }: Props) {
                         </div>
                         <button
                           onClick={() => handleRemoveModFromGround(mod.id)}
-                          className="p-1.5 rounded-full hover:bg-red-50 text-red-400 hover:text-red-600"
+                          className="p-1.5 rounded-full hover:bg-danger-soft text-danger hover:text-danger"
                           title="Remove moderator"
                         >
                           <Trash2 size={16} />
@@ -1417,7 +1417,7 @@ export default function GroundManagement({ onBack }: Props) {
             {/* Upload section */}
             <Card>
               <CardContent className="p-4">
-                <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-text mb-3 flex items-center gap-2">
                   <Upload size={14} /> Upload Ground Photo
                 </h3>
                 <div className="space-y-3">
@@ -1442,12 +1442,12 @@ export default function GroundManagement({ onBack }: Props) {
                     <Button
                       onClick={() => fileInputRef.current?.click()}
                       disabled={uploadingPhoto}
-                      className="bg-amber-600 hover:bg-amber-700"
+                      className="bg-warning hover:bg-warning/90"
                     >
                       <Camera size={14} className="mr-2" />
                       {uploadingPhoto ? 'Uploading...' : 'Choose & Upload Photo'}
                     </Button>
-                    <p className="text-xs text-gray-400">Max 10MB, images only</p>
+                    <p className="text-xs text-muted">Max 10MB, images only</p>
                   </div>
                 </div>
               </CardContent>
@@ -1457,8 +1457,8 @@ export default function GroundManagement({ onBack }: Props) {
             {groundPhotos.some(p => p.is_main) && (
               <Card>
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
-                    <Star size={14} className="text-yellow-500" /> Main Photo
+                  <h3 className="text-sm font-semibold text-text mb-3 flex items-center gap-2">
+                    <Star size={14} className="text-warning" /> Main Photo
                   </h3>
                   {groundPhotos.filter(p => p.is_main).map(photo => (
                     <div key={photo.id} className="relative">
@@ -1468,9 +1468,9 @@ export default function GroundManagement({ onBack }: Props) {
                         className="w-full max-h-64 object-cover rounded-lg"
                       />
                       {photo.caption && (
-                        <p className="text-sm text-gray-600 mt-2">{photo.caption}</p>
+                        <p className="text-sm text-muted mt-2">{photo.caption}</p>
                       )}
-                      <Badge className="absolute top-2 left-2 bg-yellow-500 text-white text-xs">
+                      <Badge className="absolute top-2 left-2 bg-warning text-on-warning text-xs">
                         <Star size={10} className="mr-1" /> Main Photo
                       </Badge>
                     </div>
@@ -1481,22 +1481,22 @@ export default function GroundManagement({ onBack }: Props) {
 
             {/* Photo gallery */}
             <div>
-              <h3 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
-                <Image size={14} className="text-amber-600" /> All Photos ({groundPhotos.length})
+              <h3 className="text-sm font-semibold text-text mb-2 flex items-center gap-2">
+                <Image size={14} className="text-warning" /> All Photos ({groundPhotos.length})
               </h3>
               {photosLoading ? (
-                <p className="text-gray-500 text-center py-4">Loading photos...</p>
+                <p className="text-muted text-center py-4">Loading photos...</p>
               ) : groundPhotos.length === 0 ? (
                 <Card>
-                  <CardContent className="py-8 text-center text-gray-500">
-                    <Camera size={24} className="mx-auto mb-2 text-gray-400" />
+                  <CardContent className="py-8 text-center text-muted">
+                    <Camera size={24} className="mx-auto mb-2 text-muted" />
                     No photos uploaded yet. Upload the first photo of this ground!
                   </CardContent>
                 </Card>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {groundPhotos.map(photo => (
-                    <Card key={photo.id} className={`overflow-hidden ${photo.is_main ? 'ring-2 ring-yellow-400' : ''}`}>
+                    <Card key={photo.id} className={`overflow-hidden ${photo.is_main ? 'ring-2 ring-warning' : ''}`}>
                       <div className="relative">
                         <img
                           src={api.getGroundPhotoUrl(photo.filename)}
@@ -1504,16 +1504,16 @@ export default function GroundManagement({ onBack }: Props) {
                           className="w-full h-32 object-cover"
                         />
                         {photo.is_main && (
-                          <Badge className="absolute top-1 left-1 bg-yellow-500 text-white text-xs px-1 py-0">
+                          <Badge className="absolute top-1 left-1 bg-warning text-on-warning text-xs px-1 py-0">
                             <Star size={8} className="mr-0.5" /> Main
                           </Badge>
                         )}
                       </div>
                       <CardContent className="p-2">
                         {photo.caption && (
-                          <p className="text-xs text-gray-600 truncate mb-1">{photo.caption}</p>
+                          <p className="text-xs text-muted truncate mb-1">{photo.caption}</p>
                         )}
-                        <p className="text-xs text-gray-400 mb-2">
+                        <p className="text-xs text-muted mb-2">
                           By {photo.uploader_name || 'Unknown'}
                         </p>
                         <div className="flex gap-1">
@@ -1530,7 +1530,7 @@ export default function GroundManagement({ onBack }: Props) {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="text-xs h-6 px-2 text-red-500 hover:text-red-700 hover:bg-red-50"
+                            className="text-xs h-6 px-2 text-danger hover:text-danger hover:bg-danger-soft"
                             onClick={() => handleDeletePhoto(photo.id)}
                           >
                             <Trash2 size={10} />
@@ -1550,13 +1550,13 @@ export default function GroundManagement({ onBack }: Props) {
             {/* Search & block user */}
             <Card>
               <CardContent className="p-4">
-                <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-text mb-3 flex items-center gap-2">
                   <Ban size={14} /> Block a User from this Ground
                 </h3>
                 {selectedGround ? (
                   <div className="relative">
                     <div className="relative">
-                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                       <Input
                         value={blockSearch}
                         onChange={e => searchUsersToBlock(e.target.value)}
@@ -1564,45 +1564,45 @@ export default function GroundManagement({ onBack }: Props) {
                         className="pl-8 text-sm"
                       />
                     </div>
-                    {blockSearchLoading && <p className="text-xs text-gray-400 mt-1">Searching...</p>}
+                    {blockSearchLoading && <p className="text-xs text-muted mt-1">Searching...</p>}
                     {blockSearchResults.length > 0 && (
-                      <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                      <div className="absolute z-10 w-full mt-1 bg-surface border rounded-lg shadow-lg max-h-48 overflow-y-auto">
                         {blockSearchResults.map(user => (
                           <button
                             key={user.id}
                             onClick={() => { setShowBlockConfirm(user); setBlockReason(''); }}
-                            className="w-full text-left px-3 py-2 hover:bg-red-50 flex items-center gap-2 border-b last:border-b-0"
+                            className="w-full text-left px-3 py-2 hover:bg-danger-soft flex items-center gap-2 border-b last:border-b-0"
                           >
-                            <div className="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center text-xs font-bold text-gray-600">
+                            <div className="w-7 h-7 bg-surface-2 rounded-full flex items-center justify-center text-xs font-bold text-muted">
                               {(user.first_name || user.name || '?')[0].toUpperCase()}
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium truncate">{user.name}</p>
-                              <p className="text-xs text-gray-500">{formatPhone(user.phone)}{user.email ? ` • ${user.email}` : ''}</p>
+                              <p className="text-xs text-muted">{formatPhone(user.phone)}{user.email ? ` • ${user.email}` : ''}</p>
                             </div>
-                            <Ban size={14} className="text-red-400" />
+                            <Ban size={14} className="text-danger" />
                           </button>
                         ))}
                       </div>
                     )}
                   </div>
                 ) : (
-                  <p className="text-sm text-gray-400">Select a ground first</p>
+                  <p className="text-sm text-muted">Select a ground first</p>
                 )}
               </CardContent>
             </Card>
 
             {/* Blocked users list */}
             <div>
-              <h3 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
-                <Ban size={14} className="text-red-500" /> Blocked Users ({blockedUsers.length})
+              <h3 className="text-sm font-semibold text-text mb-2 flex items-center gap-2">
+                <Ban size={14} className="text-danger" /> Blocked Users ({blockedUsers.length})
               </h3>
               {blockedLoading ? (
-                <p className="text-gray-500 text-center py-4">Loading...</p>
+                <p className="text-muted text-center py-4">Loading...</p>
               ) : blockedUsers.length === 0 ? (
                 <Card>
-                  <CardContent className="py-6 text-center text-gray-500">
-                    <Users size={24} className="mx-auto mb-2 text-gray-400" />
+                  <CardContent className="py-6 text-center text-muted">
+                    <Users size={24} className="mx-auto mb-2 text-muted" />
                     No users are blocked from this ground
                   </CardContent>
                 </Card>
@@ -1611,25 +1611,25 @@ export default function GroundManagement({ onBack }: Props) {
                   {blockedUsers.map(bu => (
                     <Card key={bu.id}>
                       <CardContent className="p-3 flex items-center gap-3">
-                        <div className="w-9 h-9 bg-red-100 rounded-full flex items-center justify-center text-red-600 font-bold text-sm">
+                        <div className="w-9 h-9 bg-danger-soft rounded-full flex items-center justify-center text-danger font-bold text-sm">
                           {(bu.user_name || '?')[0].toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-gray-800 truncate">{bu.user_name}</p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-sm font-semibold text-text truncate">{bu.user_name}</p>
+                          <p className="text-xs text-muted">
                             <Phone size={10} className="inline mr-1" />{bu.user_phone}
                           </p>
                           {bu.reason && (
-                            <p className="text-xs text-red-500 italic mt-0.5">Reason: {bu.reason}</p>
+                            <p className="text-xs text-danger italic mt-0.5">Reason: {bu.reason}</p>
                           )}
-                          <p className="text-xs text-gray-400 mt-0.5">
+                          <p className="text-xs text-muted mt-0.5">
                             Blocked by {bu.blocked_by_name} on {new Date(bu.created_at).toLocaleDateString()}
                           </p>
                         </div>
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-xs h-7 px-2 text-green-600 border-green-300 hover:bg-green-50"
+                          className="text-xs h-7 px-2 text-primary border-primary/30 hover:bg-success-soft"
                           onClick={() => handleUnblockUser(bu.user_id)}
                           title="Unblock User"
                         >
@@ -1646,20 +1646,20 @@ export default function GroundManagement({ onBack }: Props) {
 
         {/* Block User Confirmation Modal */}
         {showBlockConfirm && (
-          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl w-full max-w-sm">
+          <div className="fixed inset-0 bg-scrim/50 z-50 flex items-center justify-center p-4">
+            <div className="bg-surface rounded-2xl w-full max-w-sm">
               <div className="border-b p-4 flex justify-between items-center rounded-t-2xl">
-                <h3 className="font-bold text-red-700">Block User: {showBlockConfirm.name}</h3>
-                <button onClick={() => setShowBlockConfirm(null)} className="p-1 hover:bg-gray-100 rounded">
+                <h3 className="font-bold text-danger">Block User: {showBlockConfirm.name}</h3>
+                <button onClick={() => setShowBlockConfirm(null)} className="p-1 hover:bg-surface-2 rounded">
                   <X size={20} />
                 </button>
               </div>
               <div className="p-4 space-y-3">
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted">
                   This will prevent <strong>{showBlockConfirm.name}</strong> from joining games at <strong>{selectedGround?.display_name}</strong>.
                 </p>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Reason (optional)</label>
+                  <label className="block text-xs font-medium text-muted mb-1">Reason (optional)</label>
                   <textarea
                     value={blockReason}
                     onChange={e => setBlockReason(e.target.value)}
@@ -1675,7 +1675,7 @@ export default function GroundManagement({ onBack }: Props) {
                   <Button
                     onClick={() => handleBlockUser(showBlockConfirm)}
                     disabled={blockingUserId === showBlockConfirm.id}
-                    className="flex-1 bg-red-600 hover:bg-red-700 text-white" size="sm">
+                    className="flex-1 bg-danger hover:bg-danger/90 text-on-danger" size="sm">
                     {blockingUserId === showBlockConfirm.id ? 'Blocking...' : 'Block User'}
                   </Button>
                 </div>
@@ -1688,12 +1688,12 @@ export default function GroundManagement({ onBack }: Props) {
         {/* Controls */}
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           {/* View mode selector */}
-          <div className="flex bg-white rounded-lg shadow-sm border overflow-hidden">
+          <div className="flex bg-surface rounded-lg shadow-sm border overflow-hidden">
             {(['day', 'week', 'month'] as ViewMode[]).map(mode => (
               <button
                 key={mode}
                 onClick={() => setViewMode(mode)}
-                className={`px-4 py-2 text-sm font-medium capitalize ${viewMode === mode ? 'bg-amber-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+                className={`px-4 py-2 text-sm font-medium capitalize ${viewMode === mode ? 'bg-warning text-on-warning' : 'text-muted hover:bg-bg'}`}
               >
                 {mode}
               </button>
@@ -1705,7 +1705,7 @@ export default function GroundManagement({ onBack }: Props) {
             <Button variant="outline" size="sm" onClick={() => navigateDate(-1)}>
               <ChevronLeft size={16} />
             </Button>
-            <span className="text-sm font-medium text-gray-700 min-w-[180px] text-center">
+            <span className="text-sm font-medium text-text min-w-[180px] text-center">
               {getDateRangeLabel()}
             </span>
             <Button variant="outline" size="sm" onClick={() => navigateDate(1)}>
@@ -1748,7 +1748,7 @@ export default function GroundManagement({ onBack }: Props) {
               <ZoomOut size={16} />
             </Button>
             {canManageRequests && (
-              <Button size="sm" className="bg-amber-600 hover:bg-amber-700 ml-1" data-testid="schedule-allot"
+              <Button size="sm" className="bg-warning hover:bg-warning/90 ml-1" data-testid="schedule-allot"
                 onClick={() => { setViewMode('day'); setNewAllot(n => n + 1); }}>
                 <Plus size={14} className="mr-1" /> Allot
               </Button>
@@ -1764,21 +1764,21 @@ export default function GroundManagement({ onBack }: Props) {
             !['cancelled', 'completed', 'archived'].includes(g.status));
           if (!pending.length) return null;
           return (
-            <Card className="mb-4 border-amber-300 bg-amber-50" data-testid="unallotted-games">
+            <Card className="mb-4 border-warning/40 bg-warning-soft" data-testid="unallotted-games">
               <CardContent className="p-3 space-y-2">
-                <p className="text-sm font-semibold text-amber-800">
+                <p className="text-sm font-semibold text-warning">
                   {pending.length} planned game{pending.length > 1 ? 's' : ''} not confirmed by the ground (no allotment yet)
                 </p>
                 {pending.map(g => (
-                  <div key={g.game_id} className="flex items-center justify-between gap-2 text-sm bg-white rounded-md border px-2 py-1.5">
+                  <div key={g.game_id} className="flex items-center justify-between gap-2 text-sm bg-surface rounded-md border px-2 py-1.5">
                     <div className="min-w-0">
                       <p className="font-medium truncate">{g.title}</p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-muted">
                         {g.game_date} {g.game_time} · {g.duration_minutes} min{g.pitch_format ? ` · ${g.pitch_format}` : ''} · started by {g.created_by}
                       </p>
-                      {allotErrors[g.game_id] && <p className="text-xs text-red-600">{allotErrors[g.game_id]}</p>}
+                      {allotErrors[g.game_id] && <p className="text-xs text-danger">{allotErrors[g.game_id]}</p>}
                     </div>
-                    <Button size="sm" className="h-7 px-3 text-xs bg-amber-600 hover:bg-amber-700 shrink-0"
+                    <Button size="sm" className="h-7 px-3 text-xs bg-warning hover:bg-warning/90 shrink-0"
                       disabled={allotting === g.game_id} onClick={() => allotGame(g.game_id)} data-testid={`allot-game-${g.game_id}`}>
                       {allotting === g.game_id ? 'Allotting...' : `Allot to ${g.created_by.split(' ')[0]}`}
                     </Button>
@@ -1794,12 +1794,12 @@ export default function GroundManagement({ onBack }: Props) {
           {Object.entries(statusColors).map(([key, val]) => (
             <div key={key} className="flex items-center gap-1">
               <div className={`w-3 h-3 rounded ${val.bg} ${val.border} border`} />
-              <span className="text-xs text-gray-600">{val.label}</span>
+              <span className="text-xs text-muted">{val.label}</span>
             </div>
           ))}
           <div className="flex items-center gap-1">
-            <div className="w-3 h-3 rounded bg-red-500 border border-red-600" />
-            <span className="text-xs text-gray-600">Allotted</span>
+            <div className="w-3 h-3 rounded bg-danger border border-danger" />
+            <span className="text-xs text-muted">Allotted</span>
           </div>
         </div>
 
@@ -1822,19 +1822,19 @@ export default function GroundManagement({ onBack }: Props) {
         {/* Tooltip */}
         {hoveredGame && (
           <div
-            className="fixed z-50 bg-white rounded-xl shadow-xl border p-4 w-72"
+            className="fixed z-50 bg-surface rounded-xl shadow-xl border p-4 w-72"
             style={{ left: Math.min(tooltipPos.x, window.innerWidth - 300), top: tooltipPos.y }}
           >
             <div className="flex items-center gap-2 mb-2">
               <span className="text-lg">{sportIcon(hoveredGame.sport_type)}</span>
               <div className="flex-1">
-                <h4 className="font-semibold text-gray-800">{hoveredGame.title}</h4>
-                <Badge className={`${statusColors[hoveredGame.status]?.bg || 'bg-gray-200'} ${statusColors[hoveredGame.status]?.text || 'text-gray-700'} text-xs border-0`}>
+                <h4 className="font-semibold text-text">{hoveredGame.title}</h4>
+                <Badge className={`${statusColors[hoveredGame.status]?.bg || 'bg-surface-2'} ${statusColors[hoveredGame.status]?.text || 'text-text'} text-xs border-0`}>
                   {statusColors[hoveredGame.status]?.label || hoveredGame.status}
                 </Badge>
               </div>
             </div>
-            <div className="space-y-1.5 text-sm text-gray-600">
+            <div className="space-y-1.5 text-sm text-muted">
               <div className="flex items-center gap-2">
                 <Calendar size={12} />
                 <span>{hoveredGame.game_date} at {hoveredGame.game_time}</span>
@@ -1849,13 +1849,13 @@ export default function GroundManagement({ onBack }: Props) {
               </div>
               {hoveredGame.created_by && (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-400">Booked by:</span>
+                  <span className="text-xs text-muted">Booked by:</span>
                   <span>{hoveredGame.created_by}</span>
                 </div>
               )}
               {hoveredGame.moderators.length > 0 && (
                 <div className="border-t pt-1.5 mt-1.5">
-                  <p className="text-xs font-medium text-gray-500 mb-1">Moderators:</p>
+                  <p className="text-xs font-medium text-muted mb-1">Moderators:</p>
                   {hoveredGame.moderators.map((m, i) => (
                     <div key={i} className="flex items-center gap-2 text-xs">
                       <Phone size={10} />

@@ -22,7 +22,7 @@ export function SwipeRow({ children, actions, open, onOpenChange }: {
         </div>
       )}
       <div
-        className={`relative bg-white rounded-xl touch-pan-y ${dx === null ? 'transition-transform duration-200' : ''}`}
+        className={`relative bg-surface rounded-xl touch-pan-y ${dx === null ? 'transition-transform duration-200' : ''}`}
         style={{ transform: `translateX(${offset}px)` }}
         onPointerDown={e => { start.current = { x: e.clientX, y: e.clientY, base: open ? -ACTIONS_WIDTH : 0 }; moved.current = false; }}
         onPointerMove={e => {

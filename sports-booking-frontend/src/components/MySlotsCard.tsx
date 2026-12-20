@@ -33,27 +33,27 @@ export default function MySlotsCard() {
     <Card data-testid="my-slots-card">
       <CardHeader className="pb-2">
         <CardTitle className="text-base flex items-center gap-2">
-          <CalendarClock size={18} className="text-indigo-600" /> My grounds &amp; slots
+          <CalendarClock size={18} className="text-primary" /> My grounds &amp; slots
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-xs text-gray-500">Leave a slot or ground to stop its games, chat and notifications.</p>
+        <p className="text-xs text-muted">Leave a slot or ground to stop its games, chat and notifications.</p>
         {grounds.map(g => (
           <div key={g.ground_id} className="border rounded-lg p-3 space-y-2" data-testid={`my-ground-${g.ground_id}`}>
             <div className="flex items-center justify-between gap-2">
-              <p className={`text-sm font-medium truncate ${g.left ? 'text-gray-400 line-through' : ''}`}>{g.display_name}</p>
+              <p className={`text-sm font-medium truncate ${g.left ? 'text-muted line-through' : ''}`}>{g.display_name}</p>
               <button type="button" disabled={!!busy} onClick={() => act(g, '*', !g.left)}
                 data-testid={`ground-${g.left ? 'rejoin' : 'leave'}-${g.ground_id}`}
-                className={`shrink-0 text-xs font-medium px-2 py-1 rounded border ${g.left ? 'text-indigo-700 border-indigo-300' : 'text-red-700 border-red-300'}`}>
+                className={`shrink-0 text-xs font-medium px-2 py-1 rounded border ${g.left ? 'text-primary border-primary/30' : 'text-danger border-danger/40'}`}>
                 {g.left ? 'Rejoin ground' : 'Leave ground'}
               </button>
             </div>
             {!g.left && g.slots.map(s => (
               <div key={s.slot} className="flex items-center justify-between gap-2">
-                <span className={`text-xs font-medium rounded-md border px-2 py-0.5 ${s.left ? 'bg-gray-50 text-gray-400 border-gray-200 line-through' : DAY_COLORS[s.weekday]}`}>{s.label}</span>
+                <span className={`text-xs font-medium rounded-md border px-2 py-0.5 ${s.left ? 'bg-bg text-muted border-border line-through' : DAY_COLORS[s.weekday]}`}>{s.label}</span>
                 <button type="button" disabled={!!busy} onClick={() => act(g, s.slot, !s.left)}
                   data-testid={`slot-${s.left ? 'rejoin' : 'leave'}-${s.slot}`}
-                  className={`text-xs font-medium ${s.left ? 'text-indigo-700' : 'text-red-600'}`}>
+                  className={`text-xs font-medium ${s.left ? 'text-primary' : 'text-danger'}`}>
                   {s.left ? 'Rejoin' : 'Leave'}
                 </button>
               </div>

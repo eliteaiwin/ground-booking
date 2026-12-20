@@ -2,6 +2,10 @@
 export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '1.8.1', date: '2026-12-21', changes: [
+    'Proper Light, Dark and System themes: the whole app switches together and every screen stays readable',
+    'Your theme choice is saved to your account, follows your device in System mode and loads without a white flash',
+  ] },
   { version: '1.8', date: '2026-12-20', changes: [
     'New look: one turf-green design everywhere, with a bottom tab bar on phones (Home, Games, Chat, Payments, Profile), a top bar on tablets and a side bar on computers',
     'Home: "Your next game" with your status, spots and amount, a 7-day date strip, sport filter and game cards with one clear button (Join game, Join waitlist, Full)',

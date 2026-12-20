@@ -54,7 +54,7 @@ export default function ManagePage({ onNavigate }: Props) {
   ].map(g => ({ ...g, tools: g.tools.filter(t => t.show) })).filter(g => g.tools.length > 0);
 
   const Figure = ({ label, value }: { label: string; value: ReactNode }) => (
-    <div className="flex flex-1 flex-col gap-1 rounded-2xl border border-line bg-white p-3.5 shadow-soft md:p-5">
+    <div className="flex flex-1 flex-col gap-1 rounded-2xl border border-border bg-surface p-3.5 shadow-soft md:p-5">
       <span className="font-display text-[22px] font-bold md:text-[28px]">{value ?? '–'}</span>
       <span className="text-xs text-muted md:text-sm">{label}</span>
     </div>
@@ -64,7 +64,7 @@ export default function ManagePage({ onNavigate }: Props) {
     <PageBody className="flex flex-col gap-5">
       <div className="flex items-center gap-3">
         <h1 className="flex-1 font-display text-2xl font-bold">Manage</h1>
-        <span className="rounded-full bg-brand-deep px-3 py-1 text-xs font-bold uppercase tracking-wide text-brand-lime" data-testid="manage-role">
+        <span className="rounded-full bg-hero px-3 py-1 text-xs font-bold uppercase tracking-wide text-accent" data-testid="manage-role">
           {roleDisplayNames[activeRole] || activeRole}
         </span>
       </div>
@@ -77,16 +77,16 @@ export default function ManagePage({ onNavigate }: Props) {
         {groups.map(g => (
           <section key={g.title} className="flex flex-col gap-2" data-testid={`manage-group-${g.title.toLowerCase()}`}>
             <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-muted">{g.title}</h2>
-            <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-white shadow-soft">
+            <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-border bg-surface shadow-soft">
               {g.tools.map(t => (
                 <button key={t.page + t.label} type="button" onClick={() => onNavigate(t.page)} data-testid={t.testid}
-                  className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-canvas active:bg-[#E8EDE8]">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF4EC] text-brand-deep"><t.icon size={19} /></span>
+                  className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-bg active:bg-surface-2">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-primary"><t.icon size={19} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-semibold">{t.label}</span>
                     <span className="block truncate text-xs text-muted">{t.hint}</span>
                   </span>
-                  <ChevronRight size={18} className="text-[#8A958E]" />
+                  <ChevronRight size={18} className="text-muted" />
                 </button>
               ))}
             </div>

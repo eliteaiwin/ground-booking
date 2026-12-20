@@ -17,10 +17,10 @@ interface PayoutAccount {
 
 const statusBadge = (a: PayoutAccount) =>
   a.ready
-    ? { text: 'Active', className: 'bg-green-100 text-green-700' }
+    ? { text: 'Active', className: 'bg-success-soft text-primary' }
     : a.status
-      ? { text: 'Being verified', className: 'bg-amber-100 text-amber-700' }
-      : { text: 'Not set up', className: 'bg-gray-100 text-gray-600' };
+      ? { text: 'Being verified', className: 'bg-warning-soft text-warning' }
+      : { text: 'Not set up', className: 'bg-surface-2 text-muted' };
 
 export default function PayoutAccountCard() {
   const [account, setAccount] = useState<PayoutAccount | null>(null);
@@ -58,16 +58,16 @@ export default function PayoutAccountCard() {
     <Card>
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
-          <Wallet size={18} className="text-green-600" /> Receive Payments
+          <Wallet size={18} className="text-primary" /> Receive Payments
           <Badge className={`ml-auto text-xs ${badge.className}`}>{badge.text}</Badge>
         </CardTitle>
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-muted">
           When players pay through the app for games where you are the payment receiver, your share is sent to this UPI ID automatically.
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
-        {message && <div className="bg-green-50 text-green-700 p-2 rounded-md text-sm">{message}</div>}
-        {error && <div className="bg-red-50 text-red-600 p-2 rounded-md text-sm">{error}</div>}
+        {message && <div className="bg-success-soft text-primary p-2 rounded-md text-sm">{message}</div>}
+        {error && <div className="bg-danger-soft text-danger p-2 rounded-md text-sm">{error}</div>}
         <div className="space-y-1">
           <Label htmlFor="payout-upi">UPI ID</Label>
           <Input id="payout-upi" value={upiId} placeholder="e.g. 98xxxxxx45@okhdfcbank" onChange={(e) => setUpiId(e.target.value)} />
@@ -85,9 +85,9 @@ export default function PayoutAccountCard() {
             placeholder={account.status ? 'Re-enter to update' : 'ABCDE1234F'}
             onChange={(e) => setPan(e.target.value.toUpperCase())}
           />
-          <p className="text-xs text-gray-400">Required by Cashfree for KYC. Not stored in the app.</p>
+          <p className="text-xs text-muted">Required by Cashfree for KYC. Not stored in the app.</p>
         </div>
-        <Button className="w-full bg-green-600 hover:bg-green-700" onClick={save} disabled={saving || !upiId || !holder || !pan}>
+        <Button className="w-full bg-primary hover:bg-primary/90" onClick={save} disabled={saving || !upiId || !holder || !pan}>
           {saving ? 'Saving...' : 'Save payout account'}
         </Button>
       </CardContent>

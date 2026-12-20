@@ -21,10 +21,10 @@ export function PersonSearch({ options, value, onChange, placeholder = 'Type fir
   const picked = options.find(o => String(o.id) === value);
   if (picked) {
     return (
-      <div className="flex items-center justify-between border rounded-md px-3 py-2 text-sm bg-green-50" data-testid={testId && `${testId}-picked`}>
+      <div className="flex items-center justify-between border rounded-md px-3 py-2 text-sm bg-success-soft" data-testid={testId && `${testId}-picked`}>
         <span className="flex items-center gap-2"><Avatar o={picked} />{picked.label}</span>
         {!disabled && (
-          <button type="button" aria-label="Clear" onClick={() => { onChange(''); setQ(''); }} className="text-gray-500 hover:text-gray-800">
+          <button type="button" aria-label="Clear" onClick={() => { onChange(''); setQ(''); }} className="text-muted hover:text-text">
             <X size={14} />
           </button>
         )}
@@ -36,17 +36,17 @@ export function PersonSearch({ options, value, onChange, placeholder = 'Type fir
   return (
     <div className="space-y-1">
       <div className="relative">
-        <Search size={14} className="absolute left-2 top-2.5 text-gray-400" />
+        <Search size={14} className="absolute left-2 top-2.5 text-muted" />
         <Input placeholder={placeholder} value={q} onChange={e => setQ(e.target.value)} className="pl-8 text-sm"
           disabled={disabled} data-testid={testId} />
       </div>
       {query && (
-        <div className="border rounded-md divide-y max-h-48 overflow-y-auto bg-white">
+        <div className="border rounded-md divide-y max-h-48 overflow-y-auto bg-surface">
           {matches.map(o => (
             <button key={o.id} type="button" onClick={() => { onChange(String(o.id)); setQ(''); }}
-              className="w-full text-left px-3 py-2 text-sm hover:bg-green-50 flex items-center gap-2"><Avatar o={o} />{o.label}</button>
+              className="w-full text-left px-3 py-2 text-sm hover:bg-success-soft flex items-center gap-2"><Avatar o={o} />{o.label}</button>
           ))}
-          {matches.length === 0 && <p className="px-3 py-2 text-xs text-gray-500">No match</p>}
+          {matches.length === 0 && <p className="px-3 py-2 text-xs text-muted">No match</p>}
         </div>
       )}
     </div>

@@ -40,10 +40,7 @@ const LAST_ID = 'last_login_identifier';
 
 const GoogleIcon = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+    <image href="/google-g.svg" width="48" height="48" />
   </svg>
 );
 
@@ -55,7 +52,7 @@ const AppleIcon = () => (
 
 /** Lime "E" mark used on the login screen and in the sidebar. */
 export const BrandMark = ({ size = 64 }: { size?: number }) => (
-  <div className="flex items-center justify-center bg-brand-lime font-display font-bold text-brand-deep"
+  <div className="flex items-center justify-center bg-accent font-display font-bold text-on-accent"
     style={{ width: size, height: size, borderRadius: size * 0.28, fontSize: size * 0.47 }}>E</div>
 );
 
@@ -67,9 +64,9 @@ interface Props {
 
 type LoginMode = 'phone' | 'email' | 'google';
 
-const btnPrimary = 'h-[52px] w-full rounded-xl text-base font-bold transition-colors active:scale-[0.99] disabled:cursor-not-allowed bg-brand text-white hover:bg-brand-dark disabled:bg-[#DDE3DD] disabled:text-muted';
-const btnOutline = 'flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-[#DDE3DD] bg-white text-[15px] font-semibold text-ink transition-colors hover:bg-canvas active:bg-[#E8EDE8] disabled:opacity-60';
-const fieldCls = 'h-12 w-full rounded-xl border-[1.5px] border-[#DDE3DD] bg-white px-3 text-base text-ink outline-none focus:border-brand placeholder:text-[#8A958E]';
+const btnPrimary = 'h-[52px] w-full rounded-xl text-base font-bold transition-colors active:scale-[0.99] disabled:cursor-not-allowed bg-primary text-on-primary hover:bg-primary/90 disabled:bg-disabled-bg disabled:text-muted';
+const btnOutline = 'flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-border bg-surface text-[15px] font-semibold text-text transition-colors hover:bg-bg active:bg-surface-2 disabled:opacity-60';
+const fieldCls = 'h-12 w-full rounded-xl border-[1.5px] border-border bg-surface px-3 text-base text-text outline-none focus:border-primary placeholder:text-muted';
 
 export default function LoginPage({ isAddUserMode }: Props) {
   const { loginWithOTP, requestOTP, loginWithGoogle, loginWithApple } = useAuth();
@@ -226,20 +223,20 @@ export default function LoginPage({ isAddUserMode }: Props) {
   const card = (
     <div className="flex flex-col gap-4" data-testid="login-card">
       <div className="flex flex-col gap-1">
-        <h2 className="font-display text-xl font-bold text-ink">{otpSent ? 'Enter code' : 'Sign in'}</h2>
+        <h2 className="font-display text-xl font-bold text-text">{otpSent ? 'Enter code' : 'Sign in'}</h2>
         <p className="text-[13px] text-muted">
-          {otpSent ? <>We sent a 6-digit code to <strong className="text-ink">{shownId}</strong>.{isNewUser && " We'll create your account when you verify it."}</>
+          {otpSent ? <>We sent a 6-digit code to <strong className="text-text">{shownId}</strong>.{isNewUser && " We'll create your account when you verify it."}</>
             : isEmailMode ? "We'll email you a 6-digit code." : "We'll text you a 6-digit code."}
         </p>
       </div>
-      {error && <div className="rounded-xl bg-[#FEECEB] p-3 text-sm text-[#B42318]" role="alert">{error}</div>}
-      {info && <div className="rounded-xl bg-brand-soft p-3 text-sm text-[#0E6B35]" data-testid="login-info">{info}</div>}
+      {error && <div className="rounded-xl bg-danger-soft p-3 text-sm text-danger" role="alert">{error}</div>}
+      {info && <div className="rounded-xl bg-success-soft p-3 text-sm text-primary" data-testid="login-info">{info}</div>}
 
       {loginMode === 'google' ? (
         <div className="flex flex-col items-center gap-4 py-2">
           <div ref={googleBtnRef} className="flex justify-center" />
           {loading && <p className="text-sm text-muted">Signing in with Google...</p>}
-          <button type="button" onClick={() => switchMode('phone')} className="flex h-11 items-center gap-1 text-sm font-semibold text-brand-dark">
+          <button type="button" onClick={() => switchMode('phone')} className="flex h-11 items-center gap-1 text-sm font-semibold text-primary">
             <ArrowLeft size={16} /> Other ways to sign in
           </button>
         </div>
@@ -247,14 +244,14 @@ export default function LoginPage({ isAddUserMode }: Props) {
         <>
           {isEmailMode ? (
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="login-email" className="text-[13px] font-semibold text-[#2F3B33]">Email</label>
+              <label htmlFor="login-email" className="text-[13px] font-semibold text-text">Email</label>
               <input id="login-email" type="email" inputMode="email" autoComplete="email" value={email} placeholder="you@example.com"
                 onChange={e => setEmail(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void handleRequestOTP(); }}
                 className={fieldCls} data-testid="email-input" />
             </div>
           ) : (
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="phone" className="text-[13px] font-semibold text-[#2F3B33]">Mobile number</label>
+              <label htmlFor="phone" className="text-[13px] font-semibold text-text">Mobile number</label>
               <PhoneInput iso={phone.iso} national={phone.national} onChange={setPhone} allowed={allowed} />
             </div>
           )}
@@ -262,7 +259,7 @@ export default function LoginPage({ isAddUserMode }: Props) {
             disabled={loading || (isEmailMode ? !emailValid : !phoneValid)} onClick={() => handleRequestOTP()}>
             {loading ? 'Sending code...' : 'Send code'}
           </button>
-          <div className="flex items-center gap-2.5 text-xs text-[#6B766F]"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
+          <div className="flex items-center gap-2.5 text-xs text-muted"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
           {APPLE_SIGN_IN_AVAILABLE && (
             <button type="button" className={btnOutline} onClick={handleAppleLogin} disabled={loading}><AppleIcon /> Sign in with Apple</button>
           )}
@@ -276,9 +273,9 @@ export default function LoginPage({ isAddUserMode }: Props) {
         </>
       ) : (
         <form onSubmit={handleOTPLogin} className="flex flex-col gap-4">
-          {otpDemo && <div className="rounded-xl bg-canvas p-3 text-sm text-ink">Demo code: <strong>{otpDemo}</strong></div>}
+          {otpDemo && <div className="rounded-xl bg-bg p-3 text-sm text-text">Demo code: <strong>{otpDemo}</strong></div>}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="otp" className="text-[13px] font-semibold text-[#2F3B33]">6-digit code</label>
+            <label htmlFor="otp" className="text-[13px] font-semibold text-text">6-digit code</label>
             <input id="otp" type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="••••••" autoFocus
               value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} maxLength={6} required
               className={`${fieldCls} text-center text-xl tracking-[0.4em]`} />
@@ -287,11 +284,11 @@ export default function LoginPage({ isAddUserMode }: Props) {
             {loading ? 'Verifying...' : 'Verify and sign in'}
           </button>
           <button type="button" data-testid="resend-code" onClick={() => handleRequestOTP(true)} disabled={resendIn > 0 || loading}
-            className="h-11 text-sm font-semibold text-brand-dark disabled:font-medium disabled:text-muted">
+            className="h-11 text-sm font-semibold text-primary disabled:font-medium disabled:text-muted">
             {resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
           </button>
           <button type="button" onClick={() => { setOtpSent(false); setOtpDemo(''); setOtp(''); setIsNewUser(false); setResendIn(0); setInfo(''); }}
-            className="-mt-3 h-11 text-sm font-semibold text-brand-dark">
+            className="-mt-3 h-11 text-sm font-semibold text-primary">
             {isEmailMode ? 'Change email' : 'Change mobile number'}
           </button>
         </form>
@@ -302,34 +299,33 @@ export default function LoginPage({ isAddUserMode }: Props) {
 
   if (isAddUserMode) return <div className="p-5">{card}</div>;
 
-  const turf = 'repeating-linear-gradient(90deg, #1B6B3A 0 32px, #17603A 32px 64px)';
   return (
-    <div className="min-h-screen bg-canvas font-sans text-ink xl:flex" data-testid="login-page">
+    <div className="min-h-screen bg-bg font-sans text-text xl:flex" data-testid="login-page">
       {/* Phone and tablet: turf header with the card overlapping it */}
       <div className="xl:hidden">
-        <div className="flex h-[300px] flex-col items-center justify-center gap-3 text-white" style={{ background: turf, paddingTop: 'var(--sat, 0px)' }}>
+        <div className="bg-turf-wide flex h-[300px] flex-col items-center justify-center gap-3 text-on-hero" style={{ paddingTop: 'var(--sat, 0px)' }}>
           <BrandMark />
           <h1 className="font-display text-[26px] font-bold">Elite Turf Booking</h1>
-          <span className="text-sm text-[#DCEBE1]">Find a game. Book your spot.</span>
+          <span className="text-sm text-on-hero/85">Find a game. Book your spot.</span>
         </div>
-        <div className="relative mx-4 -mt-7 max-w-[420px] rounded-3xl bg-white px-5 py-6 shadow-lift sm:mx-auto">{card}</div>
+        <div className="relative mx-4 -mt-7 max-w-[420px] rounded-3xl bg-surface px-5 py-6 shadow-lift sm:mx-auto">{card}</div>
         <div className="h-8" />
       </div>
       {/* Desktop: split screen */}
-      <div className="relative hidden w-1/2 flex-col justify-between p-14 text-white xl:flex" style={{ background: turf }}>
+      <div className="bg-turf-wide relative hidden w-1/2 flex-col justify-between p-14 text-on-hero xl:flex">
         <div className="flex items-center gap-3"><BrandMark size={48} /><span className="font-display text-xl font-bold">Elite Turf Booking</span></div>
         <div className="max-w-[520px]">
           <h1 className="font-display text-[56px] font-bold leading-[1.08]">Find a game.<br />Book your spot.</h1>
-          <p className="mt-5 text-lg leading-relaxed text-[#DCEBE1]">Join weekly football games at grounds near you. Waitlist, payments and chat in one place.</p>
+          <p className="mt-5 text-lg leading-relaxed text-on-hero/85">Join weekly football games at grounds near you. Waitlist, payments and chat in one place.</p>
         </div>
         <div className="flex gap-3">
           {['Weekly games', 'Fair waitlist', 'Split payments'].map(t => (
-            <span key={t} className="rounded-full bg-[rgba(15,26,20,0.35)] px-4 py-2 text-sm font-semibold">{t}</span>
+            <span key={t} className="rounded-full bg-scrim/35 px-4 py-2 text-sm font-semibold">{t}</span>
           ))}
         </div>
       </div>
       <div className="hidden w-1/2 items-center justify-center p-10 xl:flex">
-        <div className="w-full max-w-[420px] rounded-3xl bg-white p-8 shadow-lift">{card}</div>
+        <div className="w-full max-w-[420px] rounded-3xl bg-surface p-8 shadow-lift">{card}</div>
       </div>
     </div>
   );

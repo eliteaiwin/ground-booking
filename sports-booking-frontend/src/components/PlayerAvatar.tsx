@@ -11,7 +11,7 @@ export function PlayerAvatar({ photo, gender, size = 'sm', alt = '' }: {
   if (photo) return <img src={api.getProfilePicUrl(photo)} alt={alt} className={`${box} rounded-full object-cover shrink-0`} />;
   const g = (gender || '').toLowerCase();
   return (
-    <span className={`${box} rounded-full bg-gray-100 text-gray-400 flex items-center justify-center overflow-hidden shrink-0`}
+    <span className={`${box} rounded-full bg-surface-2 text-muted flex items-center justify-center overflow-hidden shrink-0`}
       data-testid="avatar-placeholder" title={g ? `No photo (${g})` : 'No photo'}>
       {g === 'male' || g === 'female' ? (
         <svg viewBox="0 0 24 24" className="w-[85%] h-[85%]" fill="currentColor" aria-hidden>

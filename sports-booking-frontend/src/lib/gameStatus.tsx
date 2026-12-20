@@ -1,11 +1,11 @@
 export const statusColor = (status: string) => {
   switch (status) {
-    case 'draft': return 'bg-gray-200 text-gray-700';
-    case 'voting_open': return 'bg-green-100 text-green-700';
-    case 'in_progress': return 'bg-green-600 text-white';
-    case 'completed': return 'bg-purple-100 text-purple-700';
-    case 'cancelled': return 'bg-red-100 text-red-600';
-    default: return 'bg-gray-100 text-gray-700';
+    case 'draft': return 'bg-surface-2 text-text';
+    case 'voting_open': return 'bg-success-soft text-primary';
+    case 'in_progress': return 'bg-primary text-on-primary';
+    case 'completed': return 'bg-success-soft text-primary';
+    case 'cancelled': return 'bg-danger-soft text-danger';
+    default: return 'bg-surface-2 text-text';
   }
 };
 
@@ -40,7 +40,7 @@ export function TimeToGame({ game, className = '' }: { game: { game_date: string
   const past = t.startsWith('-');
   return (
     <span data-testid="time-to-game" title={past ? `Started ${t.slice(1)} ago` : `Starts in ${t}`}
-      className={`shrink-0 text-[10px] font-medium tabular-nums ${past ? 'text-gray-400' : 'text-indigo-600'} ${className}`}>
+      className={`shrink-0 text-[10px] font-medium tabular-nums ${past ? 'text-muted' : 'text-primary'} ${className}`}>
       {t}
     </span>
   );

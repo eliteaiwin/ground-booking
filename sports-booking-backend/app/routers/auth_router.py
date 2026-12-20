@@ -692,14 +692,16 @@ async def get_profile(
     phone_verified = 0
     upi_id = ""
     games_filter = ""
+    theme_pref = ""
     try:
-        cursor2 = await db.execute("SELECT currency, phone_verified, payout_upi, games_filter FROM users WHERE id = ?", (user_id,))
+        cursor2 = await db.execute("SELECT currency, phone_verified, payout_upi, games_filter, theme_pref FROM users WHERE id = ?", (user_id,))
         extra = await cursor2.fetchone()
         if extra:
             currency = extra["currency"] or "Rs"
             phone_verified = extra["phone_verified"] or 0
             upi_id = extra["payout_upi"] or ""
             games_filter = extra["games_filter"] or ""
+            theme_pref = extra["theme_pref"] or ""
     except Exception:
         pass
 
@@ -752,6 +754,7 @@ async def get_profile(
         "phone_verified": phone_verified,
         "roles": roles,
         "games_filter": games_filter,
+        "theme_pref": theme_pref,
         "created_at": user["created_at"]
     }
 
@@ -771,6 +774,24 @@ async def set_games_filter(
     await db.execute("UPDATE users SET games_filter = ? WHERE id = ?", (value, user_id))
     await db.commit()
     return {"games_filter": value}
+
+
+class ThemePrefRequest(BaseModel):
+    theme: str = "system"
+
+
+@router.put("/me/theme")
+async def set_theme_pref(
+    req: ThemePrefRequest,
+    user_id: int = Depends(get_current_user_id),
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    """Remember Light / Dark / System for the user on every device."""
+    if req.theme not in ("light", "dark", "system"):
+        raise HTTPException(status_code=400, detail="Theme must be light, dark or system")
+    await db.execute("UPDATE users SET theme_pref = ? WHERE id = ?", (req.theme, user_id))
+    await db.commit()
+    return {"theme_pref": req.theme}
 
 
 @router.put("/me")

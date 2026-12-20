@@ -387,22 +387,22 @@ export default function ManageUsers({ onBack }: Props) {
 
   const roleColor = (role: string) => {
     switch (role) {
-      case 'admin': return 'bg-red-100 text-red-700';
-      case 'moderator': return 'bg-blue-100 text-blue-700';
-      case 'ground_admin': return 'bg-orange-100 text-orange-700';
-      case 'ground_management': return 'bg-purple-100 text-purple-700';
-      case 'payment_receiver': return 'bg-teal-100 text-teal-700';
-      case 'user': return 'bg-gray-100 text-gray-700';
-      case 'readonly': return 'bg-yellow-100 text-yellow-700';
-      default: return 'bg-gray-100 text-gray-700';
+      case 'admin': return 'bg-danger-soft text-danger';
+      case 'moderator': return 'bg-success-soft text-primary';
+      case 'ground_admin': return 'bg-warning-soft text-warning';
+      case 'ground_management': return 'bg-success-soft text-primary';
+      case 'payment_receiver': return 'bg-success-soft text-primary';
+      case 'user': return 'bg-surface-2 text-text';
+      case 'readonly': return 'bg-warning-soft text-warning';
+      default: return 'bg-surface-2 text-text';
     }
   };
 
   const allLocations = Array.from(new Set(users.flatMap(u => u.locations)));
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-green-600 text-white">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-hero text-on-hero">
         <div className="max-w-4xl mx-auto px-4 py-3">
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
@@ -413,10 +413,10 @@ export default function ManageUsers({ onBack }: Props) {
             </h1>
             <div className="flex flex-wrap gap-2">
             <Button size="sm" data-testid="quick-add-user" onClick={() => { setAddOpen(true); setAddMsg(''); setAddForm({ nick: '', phone: '', ground: filterGround || (grounds.length === 1 ? String(grounds[0].id) : '') }); }}
-              className="bg-white text-green-700 hover:bg-green-50 border-0">
+              className="bg-surface text-primary hover:bg-success-soft border-0">
               <Plus size={14} className="mr-1" /> Add User
             </Button>
-            {isAdmin && <Button size="sm" onClick={() => setBulkImportOpen(true)} className="bg-white text-green-700 hover:bg-green-50 border-0">
+            {isAdmin && <Button size="sm" onClick={() => setBulkImportOpen(true)} className="bg-surface text-primary hover:bg-success-soft border-0">
               <Upload size={14} className="mr-1" /> Bulk Import
             </Button>}
             </div>
@@ -430,7 +430,7 @@ export default function ManageUsers({ onBack }: Props) {
           <CardContent className="p-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Search (Name/Phone/Email)</label>
+                <label className="block text-xs font-medium text-muted mb-1">Search (Name/Phone/Email)</label>
                 <input
                   type="text" value={searchText} onChange={e => setSearchText(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleSearch()}
@@ -439,7 +439,7 @@ export default function ManageUsers({ onBack }: Props) {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Location</label>
+                <label className="block text-xs font-medium text-muted mb-1">Location</label>
                 <select value={filterLocation} onChange={e => setFilterLocation(e.target.value)}
                   className="w-full border rounded px-3 py-1.5 text-sm">
                   <option value="">All Locations</option>
@@ -447,7 +447,7 @@ export default function ManageUsers({ onBack }: Props) {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Ground</label>
+                <label className="block text-xs font-medium text-muted mb-1">Ground</label>
                 <select value={filterGround} onChange={e => setFilterGround(e.target.value)}
                   className="w-full border rounded px-3 py-1.5 text-sm">
                   <option value="">All Grounds</option>
@@ -455,7 +455,7 @@ export default function ManageUsers({ onBack }: Props) {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Role</label>
+                <label className="block text-xs font-medium text-muted mb-1">Role</label>
                 <select value={filterRole} onChange={e => setFilterRole(e.target.value)}
                   className="w-full border rounded px-3 py-1.5 text-sm">
                   <option value="">All Roles</option>
@@ -468,7 +468,7 @@ export default function ManageUsers({ onBack }: Props) {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Sport</label>
+                <label className="block text-xs font-medium text-muted mb-1">Sport</label>
                 <select value={filterSport} onChange={e => setFilterSport(e.target.value)}
                   className="w-full border rounded px-3 py-1.5 text-sm">
                   <option value="">All Sports</option>
@@ -488,13 +488,13 @@ export default function ManageUsers({ onBack }: Props) {
       {/* Users Grid */}
       <div className="max-w-4xl mx-auto px-4 pb-8">
         {loading ? (
-          <p className="text-center text-gray-500 py-8">Loading...</p>
+          <p className="text-center text-muted py-8">Loading...</p>
         ) : users.length === 0 ? (
-          <Card><CardContent className="py-8 text-center text-gray-500">No users found</CardContent></Card>
+          <Card><CardContent className="py-8 text-center text-muted">No users found</CardContent></Card>
         ) : (
           <div className="space-y-2">
-            <p className="text-sm text-gray-500">{users.length} user(s) found</p>
-            <div className="hidden md:grid grid-cols-12 gap-2 px-3 py-2 bg-gray-200 rounded-t text-xs font-semibold text-gray-600">
+            <p className="text-sm text-muted">{users.length} user(s) found</p>
+            <div className="hidden md:grid grid-cols-12 gap-2 px-3 py-2 bg-surface-2 rounded-t text-xs font-semibold text-muted">
               <div className="col-span-3">Name</div>
               <div className="col-span-2">Phone</div>
               <div className="col-span-2">Email</div>
@@ -507,19 +507,19 @@ export default function ManageUsers({ onBack }: Props) {
                 <CardContent className="p-3">
                   <div className="md:grid md:grid-cols-12 md:gap-2 md:items-center">
                     <div className="col-span-3">
-                      <div className="font-semibold text-sm text-gray-800">
+                      <div className="font-semibold text-sm text-text">
                         {u.first_name} {u.last_name}
-                        {u.is_super_admin && <span title="Super Admin"><Lock size={12} className="inline ml-1 text-red-500" /></span>}
-                        {u.is_disabled && <Badge className="ml-1 bg-red-500 text-white text-[9px] px-1">Disabled</Badge>}
+                        {u.is_super_admin && <span title="Super Admin"><Lock size={12} className="inline ml-1 text-danger" /></span>}
+                        {u.is_disabled && <Badge className="ml-1 bg-danger text-on-danger text-[9px] px-1">Disabled</Badge>}
                       </div>
-                      <div className="text-xs text-gray-400">{u.user_code} · {u.games_played || 0} game{u.games_played === 1 ? '' : 's'} played</div>
+                      <div className="text-xs text-muted">{u.user_code} · {u.games_played || 0} game{u.games_played === 1 ? '' : 's'} played</div>
                       {u.is_disabled && u.disabled_reason && (
-                        <div className="text-[10px] text-red-500 italic">Reason: {u.disabled_reason}</div>
+                        <div className="text-[10px] text-danger italic">Reason: {u.disabled_reason}</div>
                       )}
                     </div>
-                    <div className="col-span-2 text-sm text-gray-600">{formatPhone(u.phone)}</div>
-                    <div className="col-span-2 text-sm text-gray-600 truncate">{u.email || '-'}</div>
-                    <div className="col-span-1 text-xs text-gray-500">{u.locations.join(', ') || '-'}</div>
+                    <div className="col-span-2 text-sm text-muted">{formatPhone(u.phone)}</div>
+                    <div className="col-span-2 text-sm text-muted truncate">{u.email || '-'}</div>
+                    <div className="col-span-1 text-xs text-muted">{u.locations.join(', ') || '-'}</div>
                     <div className="col-span-2 flex flex-wrap gap-1">
                       {u.roles.map(role => (
                         <Badge key={role} className={`${roleColor(role)} text-[10px] capitalize`}>
@@ -548,19 +548,19 @@ export default function ManageUsers({ onBack }: Props) {
                         <Shield size={12} />
                       </Button>
                       {u.can_delete && (
-                        <Button size="sm" variant="outline" className="text-xs h-7 px-2 text-red-600 border-red-300 hover:bg-red-50"
+                        <Button size="sm" variant="outline" className="text-xs h-7 px-2 text-danger border-danger/40 hover:bg-danger-soft"
                           onClick={() => deleteUser(u)} title="Delete user (never played)" data-testid={`delete-user-${u.id}`}>
                           <Trash2 size={12} />
                         </Button>
                       )}
                       {isAdmin && !u.is_super_admin && (
                         u.is_disabled ? (
-                          <Button size="sm" variant="outline" className="text-xs h-7 px-2 text-green-600 border-green-300 hover:bg-green-50"
+                          <Button size="sm" variant="outline" className="text-xs h-7 px-2 text-primary border-primary/30 hover:bg-success-soft"
                             onClick={() => handleEnableUser(u)} title="Enable User">
                             <CheckCircle size={12} />
                           </Button>
                         ) : (
-                          <Button size="sm" variant="outline" className="text-xs h-7 px-2 text-red-600 border-red-300 hover:bg-red-50"
+                          <Button size="sm" variant="outline" className="text-xs h-7 px-2 text-danger border-danger/40 hover:bg-danger-soft"
                             onClick={() => { setDisableUser(u); setDisableReason(''); }} title="Disable User">
                             <Ban size={12} />
                           </Button>
@@ -573,7 +573,7 @@ export default function ManageUsers({ onBack }: Props) {
                       <Button key={role} size="sm"
                         variant={u.roles.includes(role) ? 'default' : 'outline'}
                         className={`text-[10px] h-6 px-2 ${u.roles.includes(role)
-                          ? (role === 'admin' ? 'bg-red-600' : role === 'moderator' ? 'bg-blue-600' : 'bg-purple-600')
+                          ? (role === 'admin' ? 'bg-danger' : role === 'moderator' ? 'bg-primary' : 'bg-primary')
                           : ''}`}
                         onClick={() => toggleRole(u, role)}
                         disabled={u.is_super_admin && role === 'admin'}>
@@ -590,42 +590,42 @@ export default function ManageUsers({ onBack }: Props) {
 
       {/* Edit User Modal */}
       {editUser && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b p-4 flex justify-between items-center rounded-t-2xl">
+        <div className="fixed inset-0 bg-scrim/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-surface rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-surface border-b p-4 flex justify-between items-center rounded-t-2xl">
               <h3 className="font-bold text-lg">Edit User: {editUser.first_name} {editUser.last_name}</h3>
-              <button onClick={() => setEditUser(null)} className="p-1 hover:bg-gray-100 rounded">
+              <button onClick={() => setEditUser(null)} className="p-1 hover:bg-surface-2 rounded">
                 <X size={20} />
               </button>
             </div>
             <div className="p-4 space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">First Name</label>
+                  <label className="block text-xs font-medium text-muted mb-1">First Name</label>
                   <input type="text" value={editForm.first_name}
                     onChange={e => setEditForm({ ...editForm, first_name: e.target.value })}
                     className="w-full border rounded px-3 py-1.5 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Last Name</label>
+                  <label className="block text-xs font-medium text-muted mb-1">Last Name</label>
                   <input type="text" value={editForm.last_name}
                     onChange={e => setEditForm({ ...editForm, last_name: e.target.value })}
                     className="w-full border rounded px-3 py-1.5 text-sm" />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Email</label>
+                <label className="block text-xs font-medium text-muted mb-1">Email</label>
                 <input type="email" value={editForm.email}
                   onChange={e => setEditForm({ ...editForm, email: e.target.value })}
                   className="w-full border rounded px-3 py-1.5 text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Phone</label>
+                <label className="block text-xs font-medium text-muted mb-1">Phone</label>
                 <PhoneInput id="edit-phone" iso={editIso} national={editForm.phone}
                   onChange={v => { setEditIso(v.iso); setEditForm({ ...editForm, phone: v.national, country_code: getCountryCallingCode(v.iso) }); }} />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Notification Preference</label>
+                <label className="block text-xs font-medium text-muted mb-1">Notification Preference</label>
                 <select value={editForm.notification_preference}
                   onChange={e => setEditForm({ ...editForm, notification_preference: e.target.value })}
                   className="w-full border rounded px-3 py-1.5 text-sm">
@@ -635,7 +635,7 @@ export default function ManageUsers({ onBack }: Props) {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Sports</label>
+                <label className="block text-xs font-medium text-muted mb-1">Sports</label>
                 <div className="flex flex-wrap gap-2">
                   {ALL_SPORTS.map(s => (
                     <label key={s} className="flex items-center gap-1 text-sm">
@@ -650,7 +650,7 @@ export default function ManageUsers({ onBack }: Props) {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Locations</label>
+                <label className="block text-xs font-medium text-muted mb-1">Locations</label>
                 <input type="text" value={editForm.locations.join(',')}
                   onChange={e => setEditForm({
                     ...editForm,
@@ -660,15 +660,15 @@ export default function ManageUsers({ onBack }: Props) {
                   placeholder="Comma-separated locations" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Global Roles</label>
+                <label className="block text-xs font-medium text-muted mb-1">Global Roles</label>
                 <div className="flex flex-wrap gap-2">
                   {['admin', 'moderator', 'ground_management', 'payment_receiver', 'user', 'readonly'].map(role => (
                     <Button key={role} size="sm"
                       variant={editUser.roles.includes(role) ? 'default' : 'outline'}
                       className={`text-xs h-7 ${editUser.roles.includes(role)
-                        ? (role === 'admin' ? 'bg-red-600 hover:bg-red-700'
-                          : role === 'moderator' ? 'bg-blue-600 hover:bg-blue-700'
-                          : 'bg-purple-600 hover:bg-purple-700')
+                        ? (role === 'admin' ? 'bg-danger hover:bg-danger/90'
+                          : role === 'moderator' ? 'bg-primary hover:bg-primary/90'
+                          : 'bg-primary hover:bg-primary/90')
                         : ''}`}
                       onClick={() => toggleRole(editUser, role)}
                       disabled={editUser.is_super_admin && role === 'admin'}>
@@ -677,11 +677,11 @@ export default function ManageUsers({ onBack }: Props) {
                   ))}
                 </div>
                 {editUser.is_super_admin && (
-                  <p className="text-xs text-red-500 mt-1">Admin role is protected for this account</p>
+                  <p className="text-xs text-danger mt-1">Admin role is protected for this account</p>
                 )}
               </div>
               <ImpersonationGrants userId={editUser.id} />
-              {editError && <p className="text-red-500 text-sm">{editError}</p>}
+              {editError && <p className="text-danger text-sm">{editError}</p>}
               <div className="flex gap-2">
                 <Button onClick={saveEdit} disabled={editLoading || !editForm.phone.trim() || !!phoneError(editForm.phone, editForm.country_code)} className="flex-1">
                   {editLoading ? 'Saving...' : 'Save Changes'}
@@ -695,17 +695,17 @@ export default function ManageUsers({ onBack }: Props) {
 
       {/* Reset Password Modal */}
       {resetPwUser && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-sm">
+        <div className="fixed inset-0 bg-scrim/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-surface rounded-2xl w-full max-w-sm">
             <div className="border-b p-4 flex justify-between items-center rounded-t-2xl">
               <h3 className="font-bold">Reset Password: {resetPwUser.first_name}</h3>
-              <button onClick={() => setResetPwUser(null)} className="p-1 hover:bg-gray-100 rounded">
+              <button onClick={() => setResetPwUser(null)} className="p-1 hover:bg-surface-2 rounded">
                 <X size={20} />
               </button>
             </div>
             <div className="p-4 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">New Password</label>
+                <label className="block text-xs font-medium text-muted mb-1">New Password</label>
                 <input type="password" value={newPassword}
                   onChange={e => setNewPassword(e.target.value)}
                   className="w-full border rounded px-3 py-1.5 text-sm"
@@ -716,8 +716,8 @@ export default function ManageUsers({ onBack }: Props) {
                   onChange={e => setForceChange(e.target.checked)} />
                 <span>Force change password on next login</span>
               </label>
-              {resetError && <p className="text-red-500 text-sm">{resetError}</p>}
-              {resetSuccess && <p className="text-green-600 text-sm">{resetSuccess}</p>}
+              {resetError && <p className="text-danger text-sm">{resetError}</p>}
+              {resetSuccess && <p className="text-primary text-sm">{resetSuccess}</p>}
               <Button onClick={handleResetPassword}
                 disabled={resetLoading || newPassword.length < 6} className="w-full">
                 {resetLoading ? 'Resetting...' : 'Reset Password'}
@@ -728,30 +728,30 @@ export default function ManageUsers({ onBack }: Props) {
       )}
 
       {addOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-sm">
+        <div className="fixed inset-0 bg-scrim/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-surface rounded-2xl w-full max-w-sm">
             <div className="border-b p-4 flex justify-between items-center">
               <h3 className="font-bold">Add User</h3>
-              <button onClick={() => setAddOpen(false)} className="p-1 hover:bg-gray-100 rounded"><X size={20} /></button>
+              <button onClick={() => setAddOpen(false)} className="p-1 hover:bg-surface-2 rounded"><X size={20} /></button>
             </div>
             <div className="p-4 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Nick Name</label>
+                <label className="block text-xs font-medium text-muted mb-1">Nick Name</label>
                 <input value={addForm.nick} onChange={e => setAddForm(f => ({ ...f, nick: e.target.value }))}
                   className="w-full border rounded px-3 py-2 text-sm" placeholder="e.g. Lobo" autoFocus data-testid="add-nick" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Mobile Number</label>
+                <label className="block text-xs font-medium text-muted mb-1">Mobile Number</label>
                 <div className="flex gap-2">
                   <input value={addForm.phone} onChange={e => setAddForm(f => ({ ...f, phone: cleanPhoneInput(e.target.value) }))} type="tel" inputMode="tel"
                     className="flex-1 border rounded px-3 py-2 text-sm" placeholder="98xxxxxxxx" data-testid="add-phone" />
                   <Button size="sm" variant="outline" onClick={pastePhone} className="h-9">Paste</Button>
                 </div>
-                {phoneError(addForm.phone) && <p className="text-xs text-red-600 mt-1" data-testid="add-phone-error">{phoneError(addForm.phone)}</p>}
+                {phoneError(addForm.phone) && <p className="text-xs text-danger mt-1" data-testid="add-phone-error">{phoneError(addForm.phone)}</p>}
               </div>
               {grounds.length > 0 && (
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Ground {isAdmin && '(optional)'}</label>
+                  <label className="block text-xs font-medium text-muted mb-1">Ground {isAdmin && '(optional)'}</label>
                   <select value={addForm.ground} onChange={e => setAddForm(f => ({ ...f, ground: e.target.value }))}
                     className="w-full border rounded px-3 py-2 text-sm">
                     {isAdmin && <option value="">No ground</option>}
@@ -759,11 +759,11 @@ export default function ManageUsers({ onBack }: Props) {
                   </select>
                 </div>
               )}
-              {addMsg && <p className="text-sm text-gray-700">{addMsg}</p>}
+              {addMsg && <p className="text-sm text-text">{addMsg}</p>}
               <Button onClick={quickAdd} disabled={addLoading || !addForm.nick.trim() || !addForm.phone.trim() || !!phoneError(addForm.phone)} className="w-full" data-testid="add-submit">
                 {addLoading ? 'Adding...' : 'Add User'}
               </Button>
-              <p className="text-xs text-gray-400">They sign in with this mobile number by OTP. Add the next one straight away.</p>
+              <p className="text-xs text-muted">They sign in with this mobile number by OTP. Add the next one straight away.</p>
             </div>
           </div>
         </div>
@@ -771,27 +771,27 @@ export default function ManageUsers({ onBack }: Props) {
 
       {/* Ground Role Assignment Modal */}
       {roleUser && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b p-4 flex justify-between items-center rounded-t-2xl">
+        <div className="fixed inset-0 bg-scrim/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-surface rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-surface border-b p-4 flex justify-between items-center rounded-t-2xl">
               <h3 className="font-bold">Ground Roles: {roleUser.first_name} {roleUser.last_name}</h3>
-              <button onClick={() => setRoleUser(null)} className="p-1 hover:bg-gray-100 rounded">
+              <button onClick={() => setRoleUser(null)} className="p-1 hover:bg-surface-2 rounded">
                 <X size={20} />
               </button>
             </div>
             <div className="p-4 space-y-4">
               <div>
-                <h4 className="text-sm font-semibold text-blue-700 mb-2">Moderator Assignments</h4>
+                <h4 className="text-sm font-semibold text-primary mb-2">Moderator Assignments</h4>
                 {roleUser.moderator_assignments.length === 0 ? (
-                  <p className="text-xs text-gray-400">No moderator assignments</p>
+                  <p className="text-xs text-muted">No moderator assignments</p>
                 ) : (
                   <div className="space-y-1">
                     {roleUser.moderator_assignments.map(a => (
                       <div key={a.id}
-                        className="flex items-center justify-between bg-blue-50 rounded px-3 py-1.5 text-sm">
+                        className="flex items-center justify-between bg-success-soft rounded px-3 py-1.5 text-sm">
                         <span>{a.location} - {a.ground_name} {a.sport_type && `(${a.sport_type})`}</span>
                         <button onClick={() => removeAssignment(roleUser.id, 'moderator', a.id)}
-                          className="text-red-500 hover:text-red-700 p-1">
+                          className="text-danger hover:text-danger p-1">
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -801,14 +801,14 @@ export default function ManageUsers({ onBack }: Props) {
               </div>
               {(roleUser.ground_admin_assignments?.length || 0) > 0 && (
                 <div>
-                  <h4 className="text-sm font-semibold text-orange-700 mb-2">Ground Admin Of</h4>
+                  <h4 className="text-sm font-semibold text-warning mb-2">Ground Admin Of</h4>
                   <div className="space-y-1">
                     {roleUser.ground_admin_assignments!.map(a => (
-                      <div key={a.id} className="flex items-center justify-between bg-orange-50 rounded px-3 py-1.5 text-sm">
+                      <div key={a.id} className="flex items-center justify-between bg-warning-soft rounded px-3 py-1.5 text-sm">
                         <span>{a.location} - {a.ground_name}</span>
                         {isAdmin && (
                           <button onClick={() => removeAssignment(roleUser.id, 'ground_admin', a.id)}
-                            className="text-red-500 hover:text-red-700 p-1">
+                            className="text-danger hover:text-danger p-1">
                             <Trash2 size={14} />
                           </button>
                         )}
@@ -818,17 +818,17 @@ export default function ManageUsers({ onBack }: Props) {
                 </div>
               )}
               <div>
-                <h4 className="text-sm font-semibold text-purple-700 mb-2">Ground Manager Assignments</h4>
+                <h4 className="text-sm font-semibold text-primary mb-2">Ground Manager Assignments</h4>
                 {roleUser.ground_management_assignments.length === 0 ? (
-                  <p className="text-xs text-gray-400">No ground manager assignments</p>
+                  <p className="text-xs text-muted">No ground manager assignments</p>
                 ) : (
                   <div className="space-y-1">
                     {roleUser.ground_management_assignments.map(a => (
                       <div key={a.id}
-                        className="flex items-center justify-between bg-purple-50 rounded px-3 py-1.5 text-sm">
+                        className="flex items-center justify-between bg-success-soft rounded px-3 py-1.5 text-sm">
                         <span>{a.location} - {a.ground_name}</span>
                         <button onClick={() => removeAssignment(roleUser.id, 'ground_management', a.id)}
-                          className="text-red-500 hover:text-red-700 p-1">
+                          className="text-danger hover:text-danger p-1">
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -837,7 +837,7 @@ export default function ManageUsers({ onBack }: Props) {
                 )}
               </div>
               <div className="border-t pt-3">
-                <h4 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1">
+                <h4 className="text-sm font-semibold text-text mb-2 flex items-center gap-1">
                   <Plus size={14} /> Assign Ground Role
                 </h4>
                 <div className="space-y-2">
@@ -861,7 +861,7 @@ export default function ManageUsers({ onBack }: Props) {
                       {ALL_SPORTS.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   )}
-                  {roleError && <p className="text-red-500 text-sm">{roleError}</p>}
+                  {roleError && <p className="text-danger text-sm">{roleError}</p>}
                   <Button onClick={assignGroundRole}
                     disabled={roleLoading || !selectedGround}
                     className="w-full" size="sm">
@@ -876,21 +876,21 @@ export default function ManageUsers({ onBack }: Props) {
 
       {/* Bulk Import Modal */}
       {bulkImportOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b p-4 flex justify-between items-center rounded-t-2xl">
+        <div className="fixed inset-0 bg-scrim/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-surface rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-surface border-b p-4 flex justify-between items-center rounded-t-2xl">
               <h3 className="font-bold text-lg">Bulk Import Users</h3>
-              <button onClick={() => { setBulkImportOpen(false); setBulkImportResult(null); setBulkImportError(''); }} className="p-1 hover:bg-gray-100 rounded">
+              <button onClick={() => { setBulkImportOpen(false); setBulkImportResult(null); setBulkImportError(''); }} className="p-1 hover:bg-surface-2 rounded">
                 <X size={20} />
               </button>
             </div>
             <div className="p-4 space-y-3">
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted">
                 Paste names and phone numbers from your WhatsApp group. One per line.
                 Supported formats: <code>First Last, 9876543210</code> or <code>First Last 9876543210</code>.
               </p>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">User List</label>
+                <label className="block text-xs font-medium text-muted mb-1">User List</label>
                 <textarea
                   value={bulkImportText}
                   onChange={e => { setBulkImportText(e.target.value); setBulkImportResult(null); setBulkImportError(''); }}
@@ -900,7 +900,7 @@ export default function ManageUsers({ onBack }: Props) {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Default Password</label>
+                <label className="block text-xs font-medium text-muted mb-1">Default Password</label>
                 <input
                   type="text"
                   value={bulkImportPassword}
@@ -910,14 +910,14 @@ export default function ManageUsers({ onBack }: Props) {
                 />
               </div>
               {bulkParsed.length > 0 && (
-                <div className="text-xs text-gray-600">
+                <div className="text-xs text-muted">
                   Valid entries: {bulkParsed.filter(p => p.valid).length} / {bulkParsed.length}
-                  {bulkParsed.some(p => !p.valid) && <span className="text-red-500 ml-1">(invalid rows will be skipped)</span>}
+                  {bulkParsed.some(p => !p.valid) && <span className="text-danger ml-1">(invalid rows will be skipped)</span>}
                 </div>
               )}
-              {bulkImportError && <p className="text-red-500 text-sm">{bulkImportError}</p>}
+              {bulkImportError && <p className="text-danger text-sm">{bulkImportError}</p>}
               {bulkImportResult && (
-                <div className="bg-green-50 text-green-700 text-sm p-3 rounded">
+                <div className="bg-success-soft text-primary text-sm p-3 rounded">
                   <p className="font-semibold">Imported {bulkImportResult.created} user(s), skipped {bulkImportResult.skipped}.</p>
                   <p className="mt-1">Share the default password with users: <span className="font-mono font-bold">{bulkImportPassword}</span></p>
                   {bulkImportResult.skipped > 0 && (
@@ -939,20 +939,20 @@ export default function ManageUsers({ onBack }: Props) {
 
       {/* Disable User Confirmation Modal */}
       {disableUser && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-sm">
+        <div className="fixed inset-0 bg-scrim/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-surface rounded-2xl w-full max-w-sm">
             <div className="border-b p-4 flex justify-between items-center rounded-t-2xl">
-              <h3 className="font-bold text-red-700">Disable User: {disableUser.first_name} {disableUser.last_name}</h3>
-              <button onClick={() => setDisableUser(null)} className="p-1 hover:bg-gray-100 rounded">
+              <h3 className="font-bold text-danger">Disable User: {disableUser.first_name} {disableUser.last_name}</h3>
+              <button onClick={() => setDisableUser(null)} className="p-1 hover:bg-surface-2 rounded">
                 <X size={20} />
               </button>
             </div>
             <div className="p-4 space-y-3">
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted">
                 This will prevent <strong>{disableUser.first_name}</strong> from logging in or joining any games.
               </p>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Reason (optional)</label>
+                <label className="block text-xs font-medium text-muted mb-1">Reason (optional)</label>
                 <textarea
                   value={disableReason}
                   onChange={e => setDisableReason(e.target.value)}
@@ -968,7 +968,7 @@ export default function ManageUsers({ onBack }: Props) {
                 <Button
                   onClick={() => handleDisableUser(disableUser)}
                   disabled={disableLoading}
-                  className="flex-1 bg-red-600 hover:bg-red-700 text-white" size="sm">
+                  className="flex-1 bg-danger hover:bg-danger/90 text-on-danger" size="sm">
                   {disableLoading ? 'Disabling...' : 'Disable User'}
                 </Button>
               </div>

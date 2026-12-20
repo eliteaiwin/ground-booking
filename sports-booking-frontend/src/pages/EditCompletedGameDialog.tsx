@@ -212,17 +212,17 @@ export default function EditCompletedGameDialog({
           ? `Players can't be added or removed ${rosterLockedDays} days after the game. You can still edit teams and score.`
           : 'Select the players who actually played. Cost per player will be recalculated.'}
       </DialogDescription>
-      {shareWarning && <p className="text-xs text-amber-700 mt-1" data-testid="share-change-warning">{shareWarning}</p>}
+      {shareWarning && <p className="text-xs text-warning mt-1" data-testid="share-change-warning">{shareWarning}</p>}
       <div className="flex items-center justify-between my-2">
-        <Label className="text-sm font-medium text-gray-700">All players</Label>
-        <button type="button" onClick={toggleAll} className="text-xs text-green-600 hover:underline">
+        <Label className="text-sm font-medium text-text">All players</Label>
+        <button type="button" onClick={toggleAll} className="text-xs text-primary hover:underline">
           {playedIds.size === allPlayers.length ? 'Uncheck all' : 'Check all'}
         </button>
       </div>
       <ScrollArea className="h-[280px] border rounded-lg p-2">
         <div className="space-y-1">
           {allPlayers.map(player => (
-            <div key={player.user_id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50">
+            <div key={player.user_id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-bg">
               <Checkbox
                 id={`edit-player-${player.user_id}`}
                 checked={playedIds.has(player.user_id)}
@@ -232,11 +232,11 @@ export default function EditCompletedGameDialog({
               <Label htmlFor={`edit-player-${player.user_id}`} className="flex-1 text-sm font-normal cursor-pointer">
                 {formatPlayerDisplay(player.name, player.phone, undefined, player.display_name)}
                 {player.position && player.position !== 'Anywhere' ? ` (${player.position})` : ''}
-                {!!paidIds?.has(player.user_id) && originalPlayed.includes(player.user_id) && <span className="text-xs text-green-600"> · paid</span>}
+                {!!paidIds?.has(player.user_id) && originalPlayed.includes(player.user_id) && <span className="text-xs text-primary"> · paid</span>}
               </Label>
             </div>
           ))}
-          {allPlayers.length === 0 && <p className="text-sm text-gray-400 text-center py-8">No players in this game</p>}
+          {allPlayers.length === 0 && <p className="text-sm text-muted text-center py-8">No players in this game</p>}
         </div>
       </ScrollArea>
     </>
@@ -248,7 +248,7 @@ export default function EditCompletedGameDialog({
       <ScrollArea className="h-[320px] border rounded-lg p-2 mt-2">
         <div className="space-y-2">
           {playedPlayers.map(player => (
-            <div key={player.user_id} className="flex items-center justify-between bg-white rounded p-2">
+            <div key={player.user_id} className="flex items-center justify-between bg-surface rounded p-2">
               <span className="text-sm">{formatPlayerDisplay(player.name, player.phone, undefined, player.display_name)}</span>
               <Select
                 value={teamAssignments[player.user_id] === null || teamAssignments[player.user_id] === undefined ? 'none' : String(teamAssignments[player.user_id])}
@@ -287,9 +287,9 @@ export default function EditCompletedGameDialog({
             </div>
           </div>
         ))}
-        {teams.length === 0 && <p className="text-sm text-gray-500">No teams created for this game.</p>}
+        {teams.length === 0 && <p className="text-sm text-muted">No teams created for this game.</p>}
       </div>
-      <p className="text-xs text-purple-600 mt-2">Total goals: {totalTeamScore}</p>
+      <p className="text-xs text-primary mt-2">Total goals: {totalTeamScore}</p>
     </>
   );
 
@@ -312,10 +312,10 @@ export default function EditCompletedGameDialog({
       <DialogDescription>
         Record goals and own goals. Own goals count against the scorer's team.
       </DialogDescription>
-      <p className="text-xs text-purple-600 my-2">
+      <p className="text-xs text-primary my-2">
         {hasTeams ? `Team goals: ${totalTeamScore} | ` : ''}Regular goals: {totalRegularGoals} | Own goals: {totalOwnGoals}
         {hasTeams && totalRegularGoals > totalTeamScore && (
-          <span className="text-red-600 ml-2">Regular goals cannot exceed team goals.</span>
+          <span className="text-danger ml-2">Regular goals cannot exceed team goals.</span>
         )}
       </p>
       <ScrollArea className="h-[260px] border rounded-lg p-2">
@@ -324,12 +324,12 @@ export default function EditCompletedGameDialog({
             const goals = scorerGoals[player.user_id]?.goals || 0;
             const own = scorerGoals[player.user_id]?.own_goals || 0;
             return (
-              <div key={player.user_id} className="bg-white rounded p-2">
+              <div key={player.user_id} className="bg-surface rounded p-2">
               <div className="flex items-center justify-between">
                 <span className="text-sm">{formatPlayerDisplay(player.name, player.phone, undefined, player.display_name)}</span>
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-1">
-                    <span className="text-xs text-gray-500">Goals</span>
+                    <span className="text-xs text-muted">Goals</span>
                     <Button variant="outline" size="sm" className="h-7 w-7 p-0 text-xs"
                       disabled={goals === 0}
                       onClick={() => adjustScorer(player.user_id, 'goals', -1)}>-</Button>
@@ -339,11 +339,11 @@ export default function EditCompletedGameDialog({
                       onClick={() => adjustScorer(player.user_id, 'goals', 1)}>+</Button>
                   </div>
                   <div className="flex items-center gap-1">
-                    <span className="text-xs text-red-500">Own</span>
+                    <span className="text-xs text-danger">Own</span>
                     <Button variant="outline" size="sm" className="h-7 w-7 p-0 text-xs"
                       disabled={own === 0}
                       onClick={() => adjustScorer(player.user_id, 'own_goals', -1)}>-</Button>
-                    <span className="w-5 text-center text-sm font-semibold text-red-600">{own}</span>
+                    <span className="w-5 text-center text-sm font-semibold text-danger">{own}</span>
                     <Button variant="outline" size="sm" className="h-7 w-7 p-0 text-xs"
                       onClick={() => adjustScorer(player.user_id, 'own_goals', 1)}>+</Button>
                   </div>
@@ -364,39 +364,39 @@ export default function EditCompletedGameDialog({
   const renderSummaryStep = () => (
     <>
       <DialogDescription>Review the updated game result before saving.</DialogDescription>
-      <div className="bg-gray-50 rounded-lg p-3 space-y-2 text-sm mt-2">
-        <div className="flex justify-between text-gray-600">
+      <div className="bg-bg rounded-lg p-3 space-y-2 text-sm mt-2">
+        <div className="flex justify-between text-muted">
           <span>Players who played</span>
           <span>{playedIds.size}</span>
         </div>
-        <div className="flex justify-between text-gray-600">
+        <div className="flex justify-between text-muted">
           <span>Ground cost</span>
           <span>{formatMoney(groundCost.toFixed(2), currency)}</span>
         </div>
-        <div className="flex justify-between items-center pt-2 border-t border-gray-200">
-          <span className="font-semibold text-gray-800 flex items-center gap-1">
+        <div className="flex justify-between items-center pt-2 border-t border-border">
+          <span className="font-semibold text-text flex items-center gap-1">
             <CurrencyIcon currency={currency} size={14} /> Per player
           </span>
-          <span className="font-bold text-green-700">{formatMoney(perPerson.toFixed(0), currency)}</span>
+          <span className="font-bold text-primary">{formatMoney(perPerson.toFixed(0), currency)}</span>
         </div>
-        {shareWarning && <p className="text-xs text-amber-700">{shareWarning}</p>}
-        <div className="flex justify-between text-gray-600 pt-2 border-t border-gray-200">
+        {shareWarning && <p className="text-xs text-warning">{shareWarning}</p>}
+        <div className="flex justify-between text-muted pt-2 border-t border-border">
           <span>Player of the Day</span>
           <span>{potdPlayer ? formatPlayerDisplay(potdPlayer.name, potdPlayer.phone, undefined, potdPlayer.display_name) : 'From votes'}</span>
         </div>
         {totalRegularGoals + totalOwnGoals > 0 && !hasTeams && (
-          <div className="flex justify-between text-gray-600">
+          <div className="flex justify-between text-muted">
             <span>Goals / own goals</span>
             <span>{totalRegularGoals} / {totalOwnGoals}</span>
           </div>
         )}
         {hasTeams && (
           <>
-            <div className="flex justify-between text-gray-600 pt-2 border-t border-gray-200">
+            <div className="flex justify-between text-muted pt-2 border-t border-border">
               <span>Score</span>
               <span>{teams.map(t => `${t.team_name} ${teamScores[t.id] || 0}`).join(' - ')}</span>
             </div>
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-muted">
               <span>Regular / own goals</span>
               <span>{totalRegularGoals} / {totalOwnGoals}</span>
             </div>
@@ -423,9 +423,9 @@ export default function EditCompletedGameDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex gap-1 text-[10px] text-gray-400 mb-2">
+        <div className="flex gap-1 text-[10px] text-muted mb-2">
           {steps.map((s, idx) => (
-            <span key={s.key} className={step === s.key ? 'font-bold text-purple-700' : ''}>
+            <span key={s.key} className={step === s.key ? 'font-bold text-primary' : ''}>
               {idx + 1}. {s.label}
             </span>
           ))}
@@ -449,11 +449,11 @@ export default function EditCompletedGameDialog({
             <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Cancel</Button>
           )}
           {step !== 'summary' ? (
-            <Button className="flex-1 bg-purple-600 hover:bg-purple-700" disabled={!canNext()} onClick={handleNext}>
+            <Button className="flex-1 bg-primary hover:bg-primary/90" disabled={!canNext()} onClick={handleNext}>
               Next <ArrowRight size={14} className="ml-1" />
             </Button>
           ) : (
-            <Button className="flex-1 bg-purple-600 hover:bg-purple-700" disabled={loading} onClick={handleSave}>
+            <Button className="flex-1 bg-primary hover:bg-primary/90" disabled={loading} onClick={handleSave}>
               {loading ? 'Saving...' : 'Save Result'}
             </Button>
           )}

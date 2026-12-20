@@ -162,25 +162,25 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-success-soft to-success-soft flex items-center justify-center p-4">
       <Card className="w-full max-w-md max-h-screen overflow-y-auto relative">
         <button
           type="button"
           onClick={onSwitchToLogin}
-          className="absolute top-3 right-3 z-10 p-1.5 rounded-full hover:bg-gray-100 text-gray-500"
+          className="absolute top-3 right-3 z-10 p-1.5 rounded-full hover:bg-surface-2 text-muted"
           aria-label="Close"
         >
           <X size={20} />
         </button>
         <CardHeader className="text-center pb-3">
           <div className="mx-auto mb-3 w-14 h-14"><AppLogo size={56} /></div>
-          <CardTitle className="text-2xl font-bold"><span className="text-red-600">Elite</span> Turf Booking</CardTitle>
-          <p className="text-gray-500 mt-1">Create your account</p>
+          <CardTitle className="text-2xl font-bold"><span className="text-danger">Elite</span> Turf Booking</CardTitle>
+          <p className="text-muted mt-1">Create your account</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm">{error}</div>
+              <div className="bg-danger-soft text-danger p-3 rounded-md text-sm">{error}</div>
             )}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
@@ -206,12 +206,12 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
                   className="flex-1"
                 />
                 {otpVerified ? (
-                  <span className="inline-flex items-center px-3 py-2 text-sm font-medium text-green-700 bg-green-50 rounded-md border border-green-200">Verified</span>
+                  <span className="inline-flex items-center px-3 py-2 text-sm font-medium text-primary bg-success-soft rounded-md border border-primary/30">Verified</span>
                 ) : (
                   <Button
                     type="button"
                     variant="outline"
-                    className="shrink-0 border-green-300 text-green-600 hover:bg-green-50"
+                    className="shrink-0 border-primary/30 text-primary hover:bg-success-soft"
                     onClick={handleSendOtp}
                     disabled={loading || !phone || !!phoneError(phone) || resendIn > 0}
                   >
@@ -223,9 +223,9 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
 
             {/* OTP Verification */}
             {otpStep && !otpVerified && (
-              <div className="space-y-2 bg-blue-50 p-3 rounded-lg border border-blue-200">
+              <div className="space-y-2 bg-success-soft p-3 rounded-lg border border-primary/30">
                 {otpDemo && (
-                  <p className="text-sm text-blue-700">Demo OTP: <strong>{otpDemo}</strong></p>
+                  <p className="text-sm text-primary">Demo OTP: <strong>{otpDemo}</strong></p>
                 )}
                 <Label htmlFor="reg-otp">Enter OTP</Label>
                 <div className="flex gap-2">
@@ -240,7 +240,7 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
                   />
                   <Button
                     type="button"
-                    className="shrink-0 bg-green-600 hover:bg-green-700"
+                    className="shrink-0 bg-primary hover:bg-primary/90"
                     onClick={handleVerifyOtp}
                     disabled={loading || otpCode.length < 6}
                   >
@@ -259,7 +259,7 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
             </div>
             <div className="space-y-2">
               <Label>Communication Preference</Label>
-              <p className="text-xs text-gray-400">Select one or both</p>
+              <p className="text-xs text-muted">Select one or both</p>
               <div className="flex gap-4">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <Checkbox checked={notifPrefs.includes('whatsapp')} onCheckedChange={() => toggleNotifPref('whatsapp')} />
@@ -288,8 +288,8 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
               <div className="space-y-3">
                 <Label>Preferred Positions</Label>
                 {sports.map(sport => (
-                  <div key={sport} className="bg-gray-50 rounded-lg p-3">
-                    <p className="text-sm font-medium text-gray-700 mb-2">{sportLabel(sport)}</p>
+                  <div key={sport} className="bg-bg rounded-lg p-3">
+                    <p className="text-sm font-medium text-text mb-2">{sportLabel(sport)}</p>
                     <div className="flex flex-wrap gap-2">
                       {(SPORT_POSITIONS[sport] || []).map(pos => (
                         <button
@@ -298,8 +298,8 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
                           onClick={() => togglePosition(sport, pos)}
                           className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
                             (sportPositions[sport] || []).includes(pos)
-                              ? 'bg-green-600 text-white border-green-600'
-                              : 'bg-white text-gray-600 border-gray-300 hover:border-green-400'
+                              ? 'bg-primary text-on-primary border-primary'
+                              : 'bg-surface text-muted border-border hover:border-primary'
                           }`}
                         >
                           {pos}
@@ -321,8 +321,8 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
                     onClick={() => toggleLocation(loc)}
                     className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
                       locations.includes(loc)
-                        ? 'bg-green-600 text-white border-green-600'
-                        : 'bg-white text-gray-600 border-gray-300 hover:border-green-400'
+                        ? 'bg-primary text-on-primary border-primary'
+                        : 'bg-surface text-muted border-border hover:border-primary'
                     }`}
                   >
                     {loc}
@@ -331,12 +331,12 @@ export default function RegisterPage({ onSwitchToLogin }: Props) {
               </div>
             </div>
 
-            <Button type="submit" className="w-full bg-green-600 hover:bg-green-700" disabled={loading}>
+            <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={loading}>
               {loading ? 'Creating account...' : (otpVerified ? 'Create Account' : 'Verify Phone & Register')}
             </Button>
-            <p className="text-center text-sm text-gray-500">
+            <p className="text-center text-sm text-muted">
               Already have an account?{' '}
-              <button type="button" onClick={onSwitchToLogin} className="text-green-600 hover:underline font-medium">
+              <button type="button" onClick={onSwitchToLogin} className="text-primary hover:underline font-medium">
                 Sign In
               </button>
             </p>

@@ -54,14 +54,14 @@ export function cardState(g: CardGame, userId?: number) {
 }
 
 const BADGE: Record<Tone, string> = {
-  open: 'bg-[#E3F5EA] text-[#0E6B35]', wait: 'bg-[#FFF1DC] text-[#8A4B00]', full: 'bg-[#ECEFEC] text-[#4A554E]', other: '',
+  open: 'bg-success-soft text-primary', wait: 'bg-warning-soft text-warning', full: 'bg-surface-2 text-muted', other: '',
 };
-const BAR: Record<Tone, string> = { open: 'bg-brand', wait: 'bg-wait', full: 'bg-[#8A958E]', other: 'bg-brand' };
+const BAR: Record<Tone, string> = { open: 'bg-primary', wait: 'bg-warning', full: 'bg-muted', other: 'bg-primary' };
 const CTA: Record<Tone, string> = {
-  open: 'border-brand bg-brand text-white hover:bg-brand-dark',
-  wait: 'border-[#F2C58A] bg-white text-[#8A4B00] hover:bg-[#FFF8EC]',
-  full: 'border-line bg-[#F1F3F1] text-[#6B766F]',
-  other: 'border-[#DDE3DD] bg-white text-ink hover:bg-canvas',
+  open: 'border-primary bg-primary text-on-primary hover:bg-primary/90',
+  wait: 'border-warning/40 bg-surface text-warning hover:bg-warning-soft',
+  full: 'border-border bg-surface-2 text-muted',
+  other: 'border-border bg-surface text-text hover:bg-bg',
 };
 
 export const BallIcon = ({ size = 24 }: { size?: number }) => (
@@ -84,9 +84,9 @@ export function GameCard({ game, userId, currency, onOpen, corner, archived }: P
   return (
     <div role="button" tabIndex={0} data-testid="game-card" onClick={() => onOpen(false)}
       onKeyDown={e => { if (e.key === 'Enter') onOpen(false); }}
-      className={`flex cursor-pointer flex-col gap-3 rounded-[20px] border border-line bg-white p-3.5 shadow-soft transition-shadow hover:shadow-lift active:scale-[0.995] ${archived ? 'opacity-85' : ''}`}>
+      className={`flex cursor-pointer flex-col gap-3 rounded-[20px] border border-border bg-surface p-3.5 shadow-soft transition-shadow hover:shadow-lift active:scale-[0.995] ${archived ? 'opacity-85' : ''}`}>
       <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#EAF4EC] text-brand-deep"><BallIcon /></div>
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-success-soft text-primary"><BallIcon /></div>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[15px] font-bold">{game.title || game.ground_name}</span>
           <span className="text-[13px] leading-snug text-muted">{gameWhen(game)} <TimeToGame game={game} className="ml-0.5" /></span>
@@ -100,20 +100,20 @@ export function GameCard({ game, userId, currency, onOpen, corner, archived }: P
       {archived ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
           <span>{game.selected_players.length} players</span>
-          {game.player_of_the_day && <span className="flex items-center gap-1 text-[#8A4B00]"><Trophy size={12} /> {game.player_of_the_day.name}</span>}
-          {game.payment_summary.pending > 0 && <span className="text-[#B42318]">{game.payment_summary.pending} unpaid</span>}
+          {game.player_of_the_day && <span className="flex items-center gap-1 text-warning"><Trophy size={12} /> {game.player_of_the_day.name}</span>}
+          {game.payment_summary.pending > 0 && <span className="text-danger">{game.payment_summary.pending} unpaid</span>}
         </div>
       ) : (
         <>
           <div className="flex flex-col gap-1.5">
             <div className="flex justify-between gap-2 text-xs text-muted">
               <span data-testid="game-spots">{st.spots}</span>
-              {game.status !== 'cancelled' && <span className="shrink-0 font-semibold text-ink">{formatMoney(game.cost_per_person, game.currency || currency)} / player</span>}
+              {game.status !== 'cancelled' && <span className="shrink-0 font-semibold text-text">{formatMoney(game.cost_per_person, game.currency || currency)} / player</span>}
             </div>
-            <div className="h-1.5 rounded-full bg-[#E8EDE8]"><div className={`h-1.5 rounded-full ${BAR[st.tone]}`} style={{ width: `${st.pct}%` }} /></div>
+            <div className="h-1.5 rounded-full bg-surface-2"><div className={`h-1.5 rounded-full ${BAR[st.tone]}`} style={{ width: `${st.pct}%` }} /></div>
           </div>
           {game.player_of_the_day && (
-            <div className="flex items-center gap-1 text-xs font-medium text-[#8A4B00]"><Trophy size={12} /> Player of the Day: {game.player_of_the_day.name}</div>
+            <div className="flex items-center gap-1 text-xs font-medium text-warning"><Trophy size={12} /> Player of the Day: {game.player_of_the_day.name}</div>
           )}
           <button type="button" disabled={st.action === 'none'} data-testid="game-cta"
             onClick={e => { e.stopPropagation(); onOpen(st.action === 'join'); }}
@@ -128,13 +128,13 @@ export function GameCard({ game, userId, currency, onOpen, corner, archived }: P
 
 export function GameCardSkeleton() {
   return (
-    <div className="flex animate-pulse flex-col gap-3 rounded-[20px] border border-line bg-white p-3.5" data-testid="game-skeleton">
+    <div className="flex animate-pulse flex-col gap-3 rounded-[20px] border border-border bg-surface p-3.5" data-testid="game-skeleton">
       <div className="flex items-center gap-3">
-        <div className="h-12 w-12 rounded-[14px] bg-[#E8EDE8]" />
-        <div className="flex flex-1 flex-col gap-2"><div className="h-3.5 w-2/3 rounded bg-[#E8EDE8]" /><div className="h-3 w-1/2 rounded bg-[#EEF1EE]" /></div>
+        <div className="h-12 w-12 rounded-[14px] bg-surface-2" />
+        <div className="flex flex-1 flex-col gap-2"><div className="h-3.5 w-2/3 rounded bg-surface-2" /><div className="h-3 w-1/2 rounded bg-surface-2" /></div>
       </div>
-      <div className="h-1.5 rounded-full bg-[#E8EDE8]" />
-      <div className="h-11 rounded-xl bg-[#EEF1EE]" />
+      <div className="h-1.5 rounded-full bg-surface-2" />
+      <div className="h-11 rounded-xl bg-surface-2" />
     </div>
   );
 }

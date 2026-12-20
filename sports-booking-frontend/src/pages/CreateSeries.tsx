@@ -188,8 +188,8 @@ export default function CreateSeries({ onBack }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-green-600 text-white">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-hero text-on-hero">
         <div className="max-w-lg mx-auto px-4 py-3">
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
@@ -203,13 +203,13 @@ export default function CreateSeries({ onBack }: Props) {
           <CardContent>
             {result ? (
               <div className="space-y-4 text-center">
-                <p className="text-green-700 font-medium">Series created successfully!</p>
-                <p className="text-sm text-gray-600">Created {result.created} game(s). Skipped {result.skipped} slot(s).</p>
-                <Button className="w-full bg-green-600 hover:bg-green-700" onClick={onBack}>Done</Button>
+                <p className="text-primary font-medium">Series created successfully!</p>
+                <p className="text-sm text-muted">Created {result.created} game(s). Skipped {result.skipped} slot(s).</p>
+                <Button className="w-full bg-primary hover:bg-primary/90" onClick={onBack}>Done</Button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
-                {error && <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm">{error}</div>}
+                {error && <div className="bg-danger-soft text-danger p-3 rounded-md text-sm">{error}</div>}
                 <div className="space-y-2">
                   <Label>Series Name</Label>
                   <Input placeholder="e.g. Bangalore - Whitefield United" value={seriesName} onChange={(e) => setSeriesName(e.target.value)} required />
@@ -276,7 +276,7 @@ export default function CreateSeries({ onBack }: Props) {
                 <div className="space-y-2">
                   <Label>How to pay</Label>
                   <PaymentCollectionChoice value={paymentCollection} onChange={setPaymentCollection} />
-                  {payFirstEnabled && <p className="text-xs text-gray-500">Players set to "Pay first" must pay before their name is added.</p>}
+                  {payFirstEnabled && <p className="text-xs text-muted">Players set to "Pay first" must pay before their name is added.</p>}
                 </div>
                 <div className="space-y-2">
                   <Label>POTD Congratulation Delay (minutes)</Label>
@@ -315,7 +315,7 @@ export default function CreateSeries({ onBack }: Props) {
                       </Select>
                       <Input type="time" value={rd.time} onChange={(e) => updateRecurrenceDay(idx, 'time', e.target.value)} className="w-32" />
                       {recurrenceDays.length > 1 && (
-                        <button type="button" onClick={() => removeRecurrenceDay(idx)} className="text-red-500 hover:text-red-700 p-2">
+                        <button type="button" onClick={() => removeRecurrenceDay(idx)} className="text-danger hover:text-danger p-2">
                           <Trash2 size={18} />
                         </button>
                       )}
@@ -323,7 +323,7 @@ export default function CreateSeries({ onBack }: Props) {
                   ))}
                 </div>
 
-                <Button type="submit" className="w-full bg-green-600 hover:bg-green-700" disabled={loading}>
+                <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={loading}>
                   {loading ? 'Creating...' : 'Create Series'}
                 </Button>
               </form>

@@ -12,7 +12,7 @@ export function FeeBreakdownTable({ breakdown, fees, currency }: { breakdown: Fe
     </div>
   );
   return (
-    <div className="text-xs text-gray-700 bg-white border rounded p-2 mt-1 space-y-0.5" data-testid="fee-breakdown">
+    <div className="text-xs text-text bg-surface border rounded p-2 mt-1 space-y-0.5" data-testid="fee-breakdown">
       {row('Ground fee share', breakdown.base)}
       {row(`App management fee (${fees.commission_percent}%)`, breakdown.app_fee)}
       {breakdown.app_fee_gst > 0 && row(`GST on app fee (${fees.app_fee_gst_percent}%)`, breakdown.app_fee_gst)}
@@ -42,14 +42,14 @@ export default function CostBreakdown({ groundCost, players, collection, currenc
   const breakdown = viaApp && fees ? computeFeeBreakdown(share, fees) : null;
 
   return (
-    <div className="p-2 bg-green-50 rounded text-sm text-green-800" data-testid="cost-breakdown">
+    <div className="p-2 bg-success-soft rounded text-sm text-primary" data-testid="cost-breakdown">
       <div className="flex items-center gap-1">
         <span>
           Per player: <span className="font-semibold">{formatMoney(breakdown ? breakdown.total : Math.ceil(share - 0.001), currency)}</span>
-          <span className="text-xs text-green-700"> (read-only, {players} players)</span>
+          <span className="text-xs text-primary"> (read-only, {players} players)</span>
         </span>
         {breakdown && (
-          <button type="button" aria-label="Show cost breakdown" onClick={() => setOpen((o) => !o)} className="text-green-700">
+          <button type="button" aria-label="Show cost breakdown" onClick={() => setOpen((o) => !o)} className="text-primary">
             <Info size={14} />
           </button>
         )}

@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .env.production
+
+e2e-results/
+test-results/

@@ -5,20 +5,20 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-[color,background-color,transform] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 dark:focus-visible:ring-zinc-300",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-[color,background-color,transform] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:pointer-events-none disabled:border-transparent disabled:bg-disabled-bg disabled:text-disabled-text disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "bg-brand text-white shadow-sm hover:bg-brand-dark",
+          "bg-primary text-on-primary shadow-sm hover:bg-primary/90",
         destructive:
-          "bg-danger text-white shadow-sm hover:bg-[#B42318]",
+          "bg-danger text-on-danger shadow-sm hover:bg-danger/90",
         outline:
-          "border border-[#DDE3DD] bg-white text-ink hover:bg-canvas",
+          "border border-border bg-surface text-text hover:bg-bg",
         secondary:
-          "bg-[#EAF4EC] text-brand-deep hover:bg-[#DCEFE2]",
-        ghost: "hover:bg-canvas hover:text-ink",
-        link: "text-brand-dark underline-offset-4 hover:underline",
+          "border border-border bg-surface text-text hover:bg-surface-2",
+        ghost: "hover:bg-bg hover:text-text",
+        link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
         default: "h-11 px-4 py-2",

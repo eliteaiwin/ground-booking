@@ -66,25 +66,25 @@ function PayFirstPlayers() {
 
   return (
     <div className="space-y-2 pl-6" data-testid="pay-first-players">
-      <p className="text-xs text-gray-500">These players are added to a game only after paying, whether self-joined or nominated.</p>
-      {players.length === 0 && <p className="text-xs text-gray-400">No players set to Pay first.</p>}
+      <p className="text-xs text-muted">These players are added to a game only after paying, whether self-joined or nominated.</p>
+      {players.length === 0 && <p className="text-xs text-muted">No players set to Pay first.</p>}
       {players.map(p => (
         <div key={p.id} className="flex items-center justify-between text-sm border rounded-md px-3 py-1.5">
-          <span>{p.name} <span className="text-xs text-gray-400">{formatPhone(p.phone)}</span></span>
-          <button type="button" aria-label={`Remove ${p.name}`} className="text-red-500 hover:text-red-700" onClick={() => setPayFirst(p.id, false)}><X size={16} /></button>
+          <span>{p.name} <span className="text-xs text-muted">{formatPhone(p.phone)}</span></span>
+          <button type="button" aria-label={`Remove ${p.name}`} className="text-danger hover:text-danger" onClick={() => setPayFirst(p.id, false)}><X size={16} /></button>
         </div>
       ))}
       <Input placeholder="Type a name or phone to add a player" value={search} onChange={e => setSearch(e.target.value)} data-testid="pay-first-search" />
       {results.length > 0 && (
         <div className="border rounded-md divide-y max-h-48 overflow-y-auto">
           {results.filter(u => !players.some(p => p.id === u.id)).map(u => (
-            <button key={u.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-green-50 flex justify-between" onClick={() => setPayFirst(u.id, true)}>
-              <span>{u.name}</span><span className="text-xs text-gray-400">{formatPhone(u.phone)}</span>
+            <button key={u.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-success-soft flex justify-between" onClick={() => setPayFirst(u.id, true)}>
+              <span>{u.name}</span><span className="text-xs text-muted">{formatPhone(u.phone)}</span>
             </button>
           ))}
         </div>
       )}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-danger">{error}</p>}
     </div>
   );
 }
@@ -122,16 +122,16 @@ function GuestLimits({ max }: { max: number }) {
   const options = Array.from({ length: max + 1 }, (_, i) => i);
   return (
     <div className="space-y-2 pl-6" data-testid="guest-limits">
-      <p className="text-xs text-gray-500">Players below can bring fewer guests than the default, or none.</p>
+      <p className="text-xs text-muted">Players below can bring fewer guests than the default, or none.</p>
       {players.map(p => (
         <div key={p.id} className="flex items-center justify-between gap-2 text-sm border rounded-md px-3 py-1.5">
-          <span className="truncate">{p.name} <span className="text-xs text-gray-400">{formatPhone(p.phone)}</span></span>
+          <span className="truncate">{p.name} <span className="text-xs text-muted">{formatPhone(p.phone)}</span></span>
           <div className="flex items-center gap-2 shrink-0">
             <select className="border rounded px-1 py-0.5 text-xs" value={Math.min(p.max_guests, max)} aria-label={`Guests for ${p.name}`}
               data-testid={`guest-limit-${p.id}`} onChange={e => setLimit(p.id, parseInt(e.target.value))}>
               {options.map(n => <option key={n} value={n}>{n === 0 ? 'No guests' : `Up to ${n}`}</option>)}
             </select>
-            <button type="button" aria-label={`Reset ${p.name}`} className="text-red-500 hover:text-red-700" onClick={() => setLimit(p.id, null)}><X size={16} /></button>
+            <button type="button" aria-label={`Reset ${p.name}`} className="text-danger hover:text-danger" onClick={() => setLimit(p.id, null)}><X size={16} /></button>
           </div>
         </div>
       ))}
@@ -139,13 +139,13 @@ function GuestLimits({ max }: { max: number }) {
       {results.length > 0 && (
         <div className="border rounded-md divide-y max-h-48 overflow-y-auto">
           {results.filter(u => !players.some(p => p.id === u.id)).map(u => (
-            <button key={u.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-green-50 flex justify-between" onClick={() => setLimit(u.id, 0)}>
-              <span>{u.name}</span><span className="text-xs text-gray-400">{formatPhone(u.phone)}</span>
+            <button key={u.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-success-soft flex justify-between" onClick={() => setLimit(u.id, 0)}>
+              <span>{u.name}</span><span className="text-xs text-muted">{formatPhone(u.phone)}</span>
             </button>
           ))}
         </div>
       )}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-danger">{error}</p>}
     </div>
   );
 }
@@ -188,16 +188,16 @@ function GuestLinkCard() {
     <Card data-testid="guest-link-card">
       <CardHeader className="pb-2">
         <CardTitle className="text-base">Link guests to players</CardTitle>
-        <p className="text-xs text-gray-500">When a guest joins the app, link them here. Their games, goals, Player of the Day votes and payments move to their account, and old games show their name.</p>
+        <p className="text-xs text-muted">When a guest joins the app, link them here. Their games, goals, Player of the Day votes and payments move to their account, and old games show their name.</p>
       </CardHeader>
       <CardContent className="space-y-2">
-        {guests.length === 0 && <p className="text-xs text-gray-400">No guests to link.</p>}
+        {guests.length === 0 && <p className="text-xs text-muted">No guests to link.</p>}
         {guests.map(g => (
           <div key={g.id} className="border rounded-md px-3 py-1.5 text-sm space-y-2" data-testid={`guest-row-${g.id}`}>
             <div className="flex items-center justify-between gap-2">
               <span className="min-w-0">
                 <span className="font-medium">{g.name}</span>
-                <span className="block text-xs text-gray-500">Guest of {g.host_name || 'unknown'} · {g.games} game{g.games === 1 ? '' : 's'}{g.last_game ? `, last ${g.last_game}` : ''}</span>
+                <span className="block text-xs text-muted">Guest of {g.host_name || 'unknown'} · {g.games} game{g.games === 1 ? '' : 's'}{g.last_game ? `, last ${g.last_game}` : ''}</span>
               </span>
               {linking?.id !== g.id && (
                 <Button size="sm" variant="outline" className="h-7 text-xs shrink-0" data-testid={`link-guest-${g.id}`}
@@ -207,10 +207,10 @@ function GuestLinkCard() {
             {linking?.id === g.id && (
               <div className="space-y-2">
                 {picked ? (
-                  <div className="flex items-center justify-between gap-2 bg-green-50 rounded px-2 py-1">
+                  <div className="flex items-center justify-between gap-2 bg-success-soft rounded px-2 py-1">
                     <span>{g.name} → <b>{picked.name}</b></span>
                     <div className="flex gap-1">
-                      <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700" data-testid="confirm-link" onClick={link}>Link</Button>
+                      <Button size="sm" className="h-7 text-xs bg-primary hover:bg-primary/90" data-testid="confirm-link" onClick={link}>Link</Button>
                       <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setPicked(null)}>Change</Button>
                     </div>
                   </div>
@@ -220,8 +220,8 @@ function GuestLinkCard() {
                 {!picked && results.length > 0 && (
                   <div className="border rounded-md divide-y max-h-48 overflow-y-auto">
                     {results.map(u => (
-                      <button key={u.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-green-50 flex justify-between" onClick={() => setPicked(u)}>
-                        <span>{u.name}</span><span className="text-xs text-gray-400">{formatPhone(u.phone)}</span>
+                      <button key={u.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-success-soft flex justify-between" onClick={() => setPicked(u)}>
+                        <span>{u.name}</span><span className="text-xs text-muted">{formatPhone(u.phone)}</span>
                       </button>
                     ))}
                   </div>
@@ -231,7 +231,7 @@ function GuestLinkCard() {
             )}
           </div>
         ))}
-        {message && <p className="text-xs text-gray-600" data-testid="guest-link-message">{message}</p>}
+        {message && <p className="text-xs text-muted" data-testid="guest-link-message">{message}</p>}
       </CardContent>
     </Card>
   );
@@ -282,10 +282,10 @@ function SportVisibilityCard() {
     <Card data-testid="sport-visibility">
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2"><Trophy size={18} /> Sports</CardTitle>
-        <p className="text-sm text-gray-500">Public sports are visible to everyone. Give early access to chosen players to try a sport before making it public.</p>
+        <p className="text-sm text-muted">Public sports are visible to everyone. Give early access to chosen players to try a sport before making it public.</p>
       </CardHeader>
       <CardContent className="space-y-2">
-        {error && <p className="text-xs text-red-600">{error}</p>}
+        {error && <p className="text-xs text-danger">{error}</p>}
         {ALL_SPORTS.map(sport => {
           const isPublic = publicSports.includes(sport.key);
           const users = early[sport.key] ?? [];
@@ -295,26 +295,26 @@ function SportVisibilityCard() {
                 <span className="text-xl">{sport.icon}</span>
                 <span className="text-sm font-medium flex-1">{sport.label}</span>
                 {!isPublic && (
-                  <button type="button" className="text-xs text-blue-600" onClick={() => setOpenSport(openSport === sport.key ? '' : sport.key)}>
+                  <button type="button" className="text-xs text-primary" onClick={() => setOpenSport(openSport === sport.key ? '' : sport.key)}>
                     Early access ({users.length})
                   </button>
                 )}
-                <span className="text-xs text-gray-500">Public</span>
+                <span className="text-xs text-muted">Public</span>
                 <Switch checked={isPublic} disabled={saving} onCheckedChange={() => togglePublic(sport.key)} aria-label={`${sport.label} public`} />
               </div>
               {!isPublic && openSport === sport.key && (
                 <div className="mt-2 space-y-1.5 pl-8">
-                  {users.length === 0 && <p className="text-xs text-gray-400">Nobody has early access yet.</p>}
+                  {users.length === 0 && <p className="text-xs text-muted">Nobody has early access yet.</p>}
                   {users.map(u => (
                     <div key={u.id} className="flex items-center justify-between text-sm border rounded-md px-2 py-1">
-                      <span>{u.name} <span className="text-xs text-gray-400">{u.phone}</span></span>
-                      <button type="button" aria-label={`Remove ${u.name}`} className="text-red-500" onClick={() => setEarly(sport.key, users.filter(x => x.id !== u.id).map(x => x.id))}><X size={14} /></button>
+                      <span>{u.name} <span className="text-xs text-muted">{u.phone}</span></span>
+                      <button type="button" aria-label={`Remove ${u.name}`} className="text-danger" onClick={() => setEarly(sport.key, users.filter(x => x.id !== u.id).map(x => x.id))}><X size={14} /></button>
                     </div>
                   ))}
                   <Input className="h-8 text-sm" placeholder="Search player to give early access" value={search} onChange={e => setSearch(e.target.value)} />
                   {results.filter(r => !users.some(u => u.id === r.id)).map(r => (
-                    <button key={r.id} type="button" className="w-full text-left text-sm px-2 py-1 rounded hover:bg-green-50" onClick={() => setEarly(sport.key, [...users.map(x => x.id), r.id])}>
-                      {r.name} <span className="text-xs text-gray-400">{r.phone}</span>
+                    <button key={r.id} type="button" className="w-full text-left text-sm px-2 py-1 rounded hover:bg-success-soft" onClick={() => setEarly(sport.key, [...users.map(x => x.id), r.id])}>
+                      {r.name} <span className="text-xs text-muted">{r.phone}</span>
                     </button>
                   ))}
                 </div>
@@ -376,24 +376,24 @@ function GameDefaultsCard() {
     <Card data-testid="game-defaults">
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2"><SlidersHorizontal size={18} /> Game Defaults</CardTitle>
-        <p className="text-sm text-gray-500">Used for every new game.</p>
+        <p className="text-sm text-muted">Used for every new game.</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        {message && <div className={`p-2 rounded-md text-sm ${message === 'Saved' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>{message}</div>}
+        {message && <div className={`p-2 rounded-md text-sm ${message === 'Saved' ? 'bg-success-soft text-primary' : 'bg-danger-soft text-danger'}`}>{message}</div>}
         <div className="space-y-2">
           <Label>Payment Receiver</Label>
           <p className="text-sm">
             {defaults.default_payee
-              ? <><strong>{defaults.default_payee.name}</strong> <span className="text-gray-500">({formatPhone(defaults.default_payee.phone)})</span></>
-              : <span className="text-gray-500">Not set</span>}
+              ? <><strong>{defaults.default_payee.name}</strong> <span className="text-muted">({formatPhone(defaults.default_payee.phone)})</span></>
+              : <span className="text-muted">Not set</span>}
           </p>
           <Input placeholder="Type a name or phone to change" value={search} onChange={e => setSearch(e.target.value)} />
           {results.length > 0 && (
             <div className="border rounded-md divide-y max-h-48 overflow-y-auto">
               {results.map(u => (
-                <button key={u.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-green-50 flex justify-between"
+                <button key={u.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-success-soft flex justify-between"
                   onClick={() => { save({ default_payee_user_id: u.id }); setSearch(''); setResults([]); }}>
-                  <span>{u.name}</span><span className="text-xs text-gray-400">{formatPhone(u.phone)}</span>
+                  <span>{u.name}</span><span className="text-xs text-muted">{formatPhone(u.phone)}</span>
                 </button>
               ))}
             </div>
@@ -411,31 +411,31 @@ function GameDefaultsCard() {
               onBlur={() => save({ default_potd_delay_minutes: parseInt(potd) || 1440 })} />
           </div>
         </div>
-        <p className="text-xs text-gray-500 -mt-2">Default 1440 minutes (24 hours) after the game ends, then the winner is announced.</p>
+        <p className="text-xs text-muted -mt-2">Default 1440 minutes (24 hours) after the game ends, then the winner is announced.</p>
         <div className="space-y-2 max-w-[50%]">
           <Label>Add/remove players after the game (days)</Label>
           <Input type="number" min="1" max="365" value={rosterDays} onChange={e => setRosterDays(e.target.value)}
             data-testid="roster-edit-days" onBlur={() => save({ roster_edit_days: parseInt(rosterDays) || 3 })} />
-          <p className="text-xs text-gray-500">After this, players of a completed game are locked.</p>
+          <p className="text-xs text-muted">After this, players of a completed game are locked.</p>
         </div>
         <div className="space-y-2 max-w-[50%]">
           <Label>Players can't quit themselves within (hours before game)</Label>
           <Input type="number" min="0" max="72" value={lateQuit} onChange={e => setLateQuit(e.target.value)}
             data-testid="late-quit-hours" onBlur={() => save({ late_quit_hours: parseInt(lateQuit) || 0 })} />
-          <p className="text-xs text-gray-500">They're asked to contact a moderator instead. 0 turns this off.</p>
+          <p className="text-xs text-muted">They're asked to contact a moderator instead. 0 turns this off.</p>
         </div>
         <div className="space-y-2 max-w-[50%]">
           <Label>Max guests per player (+1, +2, ...)</Label>
           <Input type="number" min="0" max="10" value={maxGuests} onChange={e => setMaxGuests(e.target.value)}
             data-testid="max-guests" onBlur={() => save({ max_guests_per_player: Math.max(0, Math.min(10, parseInt(maxGuests) || 0)) })} />
-          <p className="text-xs text-gray-500">The player pays for their guests. 0 turns guests off.</p>
+          <p className="text-xs text-muted">The player pays for their guests. 0 turns guests off.</p>
         </div>
         {(defaults?.max_guests_per_player ?? 0) > 0 && <GuestLimits max={defaults?.max_guests_per_player ?? 3} />}
         <div className="space-y-2 max-w-[50%]">
           <Label>Gap between payment reminders (hours)</Label>
           <Input type="number" min="1" max="168" value={reminderGap} onChange={e => setReminderGap(e.target.value)}
             data-testid="reminder-gap-hours" onBlur={() => save({ payment_reminder_gap_hours: parseInt(reminderGap) || 24 })} />
-          <p className="text-xs text-gray-500">A player isn't reminded again until this long after the "Game completed, please pay" message or their last reminder.</p>
+          <p className="text-xs text-muted">A player isn't reminded again until this long after the "Game completed, please pay" message or their last reminder.</p>
         </div>
         <label className="flex items-center justify-between gap-3 text-sm">
           <span>Let players choose a position when joining a game</span>
@@ -573,15 +573,15 @@ export default function ModeratorPreferences({ onBack }: Props) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-gray-500">Loading...</div>
+      <div className="min-h-screen bg-bg flex items-center justify-center">
+        <div className="text-muted">Loading...</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-green-600 text-white">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-hero text-on-hero">
         <div className="max-w-lg mx-auto px-4 py-3">
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
@@ -595,12 +595,12 @@ export default function ModeratorPreferences({ onBack }: Props) {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">Default Player Count per Sport</CardTitle>
-            <p className="text-sm text-gray-500">Set the default number of players for each sport. This will auto-fill when creating new games.</p>
+            <p className="text-sm text-muted">Set the default number of players for each sport. This will auto-fill when creating new games.</p>
           </CardHeader>
           <CardContent className="space-y-4">
-            {success === 'all' && <div className="bg-green-50 text-green-600 p-3 rounded-md text-sm">All preferences saved!</div>}
+            {success === 'all' && <div className="bg-success-soft text-primary p-3 rounded-md text-sm">All preferences saved!</div>}
             {visibleSports.map(sport => (
-              <div key={sport.key} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+              <div key={sport.key} className="flex items-center gap-3 p-3 bg-bg rounded-lg">
                 <span className="text-2xl">{sport.icon}</span>
                 <div className="flex-1">
                   <Label className="text-sm font-medium">{sport.label}</Label>
@@ -617,13 +617,13 @@ export default function ModeratorPreferences({ onBack }: Props) {
                   size="sm"
                   onClick={() => handleSave(sport.key)}
                   disabled={saving === sport.key}
-                  className="bg-green-600 hover:bg-green-700"
+                  className="bg-primary hover:bg-primary/90"
                 >
                   {saving === sport.key ? '...' : success === sport.key ? 'Saved!' : 'Save'}
                 </Button>
               </div>
             ))}
-            <Button onClick={handleSaveAll} className="w-full bg-green-600 hover:bg-green-700" disabled={saving === 'all'}>
+            <Button onClick={handleSaveAll} className="w-full bg-primary hover:bg-primary/90" disabled={saving === 'all'}>
               {saving === 'all' ? 'Saving All...' : 'Save All Preferences'}
             </Button>
           </CardContent>
@@ -638,17 +638,17 @@ export default function ModeratorPreferences({ onBack }: Props) {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2"><CurrencyIcon currency={user?.currency} size={18} /> Payments</CardTitle>
-              <p className="text-sm text-gray-500">Toggle in-app payments and surcharge.</p>
+              <p className="text-sm text-muted">Toggle in-app payments and surcharge.</p>
             </CardHeader>
             <CardContent className="space-y-4">
-              {success === 'payments' && <div className="bg-green-50 text-green-600 p-3 rounded-md text-sm">Payment settings saved!</div>}
+              {success === 'payments' && <div className="bg-success-soft text-primary p-3 rounded-md text-sm">Payment settings saved!</div>}
               <label className="flex items-center justify-between gap-3 text-sm">
                 <span>In-App Payments Enabled</span>
                 <Switch checked={appSettings.payments_enabled} onCheckedChange={() => handleTogglePayments()}
                   disabled={saving === 'payments'} />
               </label>
               <div>
-                <label className="text-xs text-gray-500 block mb-1">Payment Surcharge (%)</label>
+                <label className="text-xs text-muted block mb-1">Payment Surcharge (%)</label>
                 <Input
                   type="number"
                   step="0.1"
@@ -659,7 +659,7 @@ export default function ModeratorPreferences({ onBack }: Props) {
                   className="w-full"
                 />
               </div>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted">
                 When disabled, players cannot pay through the app and moderators mark payments offline. When enabled, costs include the surcharge.
               </p>
             </CardContent>
@@ -670,10 +670,10 @@ export default function ModeratorPreferences({ onBack }: Props) {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2"><Eye size={18} /> Player Name Display</CardTitle>
-              <p className="text-sm text-gray-500">Choose how player names appear in rosters and lists. "visible" options show full mobile numbers to everyone; otherwise only admins, moderators and ground managers see them.</p>
+              <p className="text-sm text-muted">Choose how player names appear in rosters and lists. "visible" options show full mobile numbers to everyone; otherwise only admins, moderators and ground managers see them.</p>
             </CardHeader>
             <CardContent className="space-y-4">
-              {success === 'display' && <div className="bg-green-50 text-green-600 p-3 rounded-md text-sm">Display setting saved!</div>}
+              {success === 'display' && <div className="bg-success-soft text-primary p-3 rounded-md text-sm">Display setting saved!</div>}
               <Select value={appSettings.player_name_display || 'first_phone_masked'} onValueChange={handleDisplayChange} disabled={saving === 'display'}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>

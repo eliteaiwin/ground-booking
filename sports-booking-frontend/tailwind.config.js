@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-    darkMode: ["class"],
+    darkMode: ["selector", '[data-theme="dark"]'],
     content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
   theme: {
   	extend: {
@@ -10,23 +10,37 @@ export default {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
-  			green: { 50: '#EEF8F1', 100: '#E3F5EA', 200: '#BFE5CC', 300: '#8FD3A8', 400: '#4CBB7A', 500: '#1FAE5C', 600: '#12A150', 700: '#0E7A3E', 800: '#0F5C30', 900: '#0F3D24', 950: '#0A2818' },
-  			gray: { 50: '#F4F6F3', 100: '#EEF1EE', 200: '#E3E8E3', 300: '#CBD3CB', 400: '#7F8A83', 500: '#5F6B64', 600: '#55625A', 700: '#3A463F', 800: '#26312A', 900: '#0F1A14', 950: '#0A120E' },
-  			brand: { DEFAULT: '#12A150', dark: '#0E7A3E', deep: '#0F3D24', lime: '#C6F432', soft: '#E3F5EA' },
-  			ink: '#0F1A14',
-  			muted: '#55625A',
-  			line: '#E3E8E3',
-  			canvas: '#F4F6F3',
-  			wait: '#D97706',
-  			danger: '#D92D20'
+  			'bg': 'rgb(var(--bg) / <alpha-value>)',
+  			'surface': 'rgb(var(--surface) / <alpha-value>)',
+  			'surface-2': 'rgb(var(--surface-2) / <alpha-value>)',
+  			'border': 'rgb(var(--border) / <alpha-value>)',
+  			'text': 'rgb(var(--text) / <alpha-value>)',
+  			'muted': 'rgb(var(--muted) / <alpha-value>)',
+  			'primary': 'rgb(var(--primary) / <alpha-value>)',
+  			'on-primary': 'rgb(var(--on-primary) / <alpha-value>)',
+  			'primary-fill': 'rgb(var(--primary-fill) / <alpha-value>)',
+  			'hero': 'rgb(var(--hero) / <alpha-value>)',
+  			'on-hero': 'rgb(var(--on-hero) / <alpha-value>)',
+  			'accent': 'rgb(var(--accent) / <alpha-value>)',
+  			'on-accent': 'rgb(var(--on-accent) / <alpha-value>)',
+  			'warning': 'rgb(var(--warning) / <alpha-value>)',
+  			'on-warning': 'rgb(var(--on-warning) / <alpha-value>)',
+  			'warning-soft': 'rgb(var(--warning-soft) / <alpha-value>)',
+  			'danger': 'rgb(var(--danger) / <alpha-value>)',
+  			'on-danger': 'rgb(var(--on-danger) / <alpha-value>)',
+  			'danger-soft': 'rgb(var(--danger-soft) / <alpha-value>)',
+  			'success-soft': 'rgb(var(--success-soft) / <alpha-value>)',
+  			'disabled-bg': 'rgb(var(--disabled-bg) / <alpha-value>)',
+  			'disabled-text': 'rgb(var(--disabled-text) / <alpha-value>)',
+  			'scrim': 'rgb(var(--scrim) / <alpha-value>)',
   		},
   		fontFamily: {
   			sans: ['Inter', 'system-ui', 'sans-serif'],
   			display: ['"Space Grotesk"', 'Inter', 'sans-serif']
   		},
   		boxShadow: {
-  			soft: '0 1px 2px rgba(15,26,20,0.04), 0 4px 16px rgba(15,26,20,0.06)',
-  			lift: '0 8px 24px rgba(15,26,20,0.08)'
+  			soft: '0 1px 2px rgb(var(--scrim) / 0.04), 0 4px 16px rgb(var(--scrim) / 0.06)',
+  			lift: '0 8px 24px rgb(var(--scrim) / 0.08)'
   		}
   	}
   },

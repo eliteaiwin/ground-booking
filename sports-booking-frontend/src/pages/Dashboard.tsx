@@ -20,7 +20,7 @@ function highlightGameNames(text: string, names?: string[]): ReactNode {
   const esc = list.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return text.split(new RegExp(`(${esc.join('|')})`, 'g')).map((part, i) =>
     list.includes(part)
-      ? <em key={i} className="italic text-sky-700" data-testid="notif-game-name">{part}</em>
+      ? <em key={i} className="italic text-primary" data-testid="notif-game-name">{part}</em>
       : <Fragment key={i}>{part}</Fragment>);
 }
 
@@ -92,7 +92,7 @@ interface ReceiverGame {
   players: number; owed: number; paid: number; confirmed: number; to_confirm: number; unpaid: number;
 }
 
-const chip = (on: boolean) => `h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold transition-colors active:scale-[0.98] ${on ? 'border-brand bg-brand text-white' : 'border-[#DDE3DD] bg-white text-[#2F3B33] hover:bg-canvas'}`;
+const chip = (on: boolean) => `h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold transition-colors active:scale-[0.98] ${on ? 'border-primary bg-primary text-on-primary' : 'border-border bg-surface text-text hover:bg-bg'}`;
 const H2 = ({ children }: { children: ReactNode }) => <h2 className="font-display text-[17px] font-bold">{children}</h2>;
 
 export default function Dashboard({ onNavigate, view = 'home' }: Props) {
@@ -228,7 +228,7 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
 
   const draftCorner = (g: Game) => canDeleteDraft(g) ? (
     <button type="button" onClick={e => deleteDraft(e, g)} aria-label="Delete draft" title="Delete draft"
-      data-testid="delete-draft" className="flex h-9 w-9 items-center justify-center rounded-xl text-danger hover:bg-[#FEECEB]">
+      data-testid="delete-draft" className="flex h-9 w-9 items-center justify-center rounded-xl text-danger hover:bg-danger-soft">
       <Trash2 size={16} />
     </button>
   ) : undefined;
@@ -236,20 +236,20 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
   const grid = 'grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 xl:gap-4';
   const skeletons = <div className={grid}>{[0, 1, 2].map(i => <GameCardSkeleton key={i} />)}</div>;
   const empty = (text: string, action?: ReactNode) => (
-    <div className="flex flex-col items-center gap-3 rounded-[20px] border border-dashed border-[#CBD3CB] bg-white px-6 py-10 text-center" data-testid="empty-state">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF4EC] text-brand-deep"><CalendarDays size={22} /></div>
+    <div className="flex flex-col items-center gap-3 rounded-[20px] border border-dashed border-border bg-surface px-6 py-10 text-center" data-testid="empty-state">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-success-soft text-primary"><CalendarDays size={22} /></div>
       <p className="text-[15px] font-semibold">{text}</p>
       {action}
     </div>
   );
-  const primaryBtn = 'inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white transition-colors hover:bg-brand-dark active:scale-[0.99]';
-  const outlineBtn = 'inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DDE3DD] bg-white px-4 text-sm font-bold text-ink hover:bg-canvas';
+  const primaryBtn = 'inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-on-primary transition-colors hover:bg-primary/90 active:scale-[0.99]';
+  const outlineBtn = 'inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-bold text-text hover:bg-bg';
 
   const bell = (cls = '') => (
     <button type="button" aria-label="Notifications" onClick={() => onNavigate('notifications')} data-testid="home-bell"
-      className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#DDE3DD] bg-white hover:bg-canvas ${cls}`}>
+      className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface hover:bg-bg ${cls}`}>
       <Bell size={20} />
-      {shellUnread > 0 && <span className="absolute right-1.5 top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-white">{shellUnread > 99 ? '99+' : shellUnread}</span>}
+      {shellUnread > 0 && <span className="absolute right-1.5 top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-on-danger">{shellUnread > 99 ? '99+' : shellUnread}</span>}
     </button>
   );
 
@@ -262,17 +262,17 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
           {notifications.length > 0 && (
             <>
               <button type="button" onClick={handleMarkAllRead} disabled={unreadCount === 0}
-                className="h-11 rounded-xl px-3 text-sm font-semibold text-brand-dark hover:bg-white disabled:text-muted">Mark all read</button>
+                className="h-11 rounded-xl px-3 text-sm font-semibold text-primary hover:bg-surface disabled:text-muted">Mark all read</button>
               <button type="button" onClick={handleDeleteAll} data-testid="notif-delete-all" aria-label="Delete all notifications" title="Delete all notifications"
-                className="flex h-11 w-11 items-center justify-center rounded-xl text-danger hover:bg-[#FEECEB]"><Trash2 size={18} /></button>
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-danger hover:bg-danger-soft"><Trash2 size={18} /></button>
             </>
           )}
         </div>
         {notifications.length > 0 && <p className="mb-3 text-xs text-muted">Swipe left on a notification to mark it read or delete it.</p>}
-        {!loaded && <div className="space-y-2">{[0, 1, 2, 3].map(i => <div key={i} className="h-16 animate-pulse rounded-2xl bg-white" />)}</div>}
+        {!loaded && <div className="space-y-2">{[0, 1, 2, 3].map(i => <div key={i} className="h-16 animate-pulse rounded-2xl bg-surface" />)}</div>}
         {loaded && notifications.length === 0 && (
-          <div className="flex flex-col items-center gap-3 rounded-[20px] border border-dashed border-[#CBD3CB] bg-white px-6 py-10 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF4EC] text-brand-deep"><Inbox size={22} /></div>
+          <div className="flex flex-col items-center gap-3 rounded-[20px] border border-dashed border-border bg-surface px-6 py-10 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-success-soft text-primary"><Inbox size={22} /></div>
             <p className="text-[15px] font-semibold">No notifications yet</p>
             <button type="button" className={outlineBtn} onClick={() => onNavigate('notification-settings')}>Alert settings</button>
           </div>
@@ -284,24 +284,24 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
               actions={<>
                 <button type="button" data-testid="notif-mark-read" disabled={notif.is_read}
                   onClick={() => { markOneRead(notif); setSwipedId(null); }}
-                  className="flex flex-1 flex-col items-center justify-center gap-0.5 bg-brand text-[11px] text-white disabled:bg-gray-300">
+                  className="flex flex-1 flex-col items-center justify-center gap-0.5 bg-primary text-[11px] text-on-primary disabled:bg-border">
                   <Check size={18} /> {notif.is_read ? 'Read' : 'Mark read'}
                 </button>
                 <button type="button" data-testid="notif-delete" onClick={() => deleteOne(notif)}
-                  className="flex flex-1 flex-col items-center justify-center gap-0.5 bg-danger text-[11px] text-white">
+                  className="flex flex-1 flex-col items-center justify-center gap-0.5 bg-danger text-[11px] text-on-danger">
                   <Trash2 size={18} /> Delete
                 </button>
               </>}>
               <div data-testid="notif-card" onClick={() => openNotification(notif)}
-                className={`flex items-start gap-3 rounded-2xl border bg-white p-3.5 ${!notif.is_read ? 'border-[#BFE5CC] bg-[#F4FBF6]' : 'border-line'} ${notif.link || !notif.is_read ? 'cursor-pointer' : ''}`}>
-                <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${!notif.is_read ? 'bg-brand text-white' : 'bg-[#EAF4EC] text-brand-deep'}`}>
+                className={`flex items-start gap-3 rounded-2xl border bg-surface p-3.5 ${!notif.is_read ? 'border-primary/30 bg-success-soft' : 'border-border'} ${notif.link || !notif.is_read ? 'cursor-pointer' : ''}`}>
+                <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${!notif.is_read ? 'bg-primary text-on-primary' : 'bg-success-soft text-primary'}`}>
                   {notif.sport_type ? <BallIcon size={18} /> : <Bell size={16} />}
                 </div>
                 <div className="min-w-0 flex-1">
                   {notif.game_id && /(Join now!?|Confirm now|Open game|Cancel game\?)$/.test(notif.message) ? (
-                    <p className="text-sm text-ink">
+                    <p className="text-sm text-text">
                       {highlightGameNames(notif.message.replace(/(Join now!?|Confirm now|Open game|Cancel game\?)$/, ''), notif.game_names)}
-                      <button type="button" className="font-semibold text-brand-dark underline"
+                      <button type="button" className="font-semibold text-primary underline"
                         onClick={(e) => {
                           e.stopPropagation(); markOneRead(notif);
                           if (/Cancel game\?$/.test(notif.message) && notif.game_id) { sessionStorage.setItem('open_cancel_game', String(notif.game_id)); onNavigate('game-detail', notif.game_id); }
@@ -312,7 +312,7 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
                       </button>
                     </p>
                   ) : (
-                    <p className="text-sm text-ink">{highlightGameNames(notif.message, notif.game_names)}</p>
+                    <p className="text-sm text-text">{highlightGameNames(notif.message, notif.game_names)}</p>
                   )}
                   <p className="mt-1 text-xs text-muted">{new Date(notif.created_at).toLocaleString()}</p>
                 </div>
@@ -333,10 +333,10 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
           {canCreate && <button type="button" className={primaryBtn} onClick={() => onNavigate('create-game')} data-testid="games-create"><Plus size={18} /> Create game</button>}
           <button type="button" className={outlineBtn} onClick={() => onNavigate('game-search')}><Search size={16} /> Find games</button>
         </div>
-        <div className="mb-4 inline-flex rounded-xl border border-line bg-white p-1" role="tablist">
+        <div className="mb-4 inline-flex rounded-xl border border-border bg-surface p-1" role="tablist">
           {(['games', 'archived'] as const).map(t => (
             <button key={t} type="button" role="tab" aria-selected={gamesTab === t} onClick={() => setGamesTab(t)} data-testid={`games-tab-${t}`}
-              className={`h-10 rounded-lg px-4 text-sm font-semibold ${gamesTab === t ? 'bg-brand-deep text-white' : 'text-muted hover:text-ink'}`}>
+              className={`h-10 rounded-lg px-4 text-sm font-semibold ${gamesTab === t ? 'bg-hero text-on-hero' : 'text-muted hover:text-text'}`}>
               {t === 'games' ? 'Games' : `Archived${archivedGames.length ? ` (${archivedGames.length})` : ''}`}
             </button>
           ))}
@@ -357,7 +357,7 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
               <button type="button" title={gamesFilter.cancelled ? 'Hide cancelled games' : 'Show cancelled games too'}
                 aria-pressed={gamesFilter.cancelled} data-testid="games-include-cancelled"
                 onClick={() => saveGamesFilter({ ...gamesFilter, cancelled: !gamesFilter.cancelled })}
-                className={`ml-auto inline-flex h-9 shrink-0 items-center gap-1 rounded-full border px-3.5 text-[13px] font-semibold ${gamesFilter.cancelled ? 'border-[#F5B4AE] bg-[#FEECEB] text-[#B42318]' : 'border-dashed border-[#CBD3CB] bg-white text-muted hover:bg-canvas'}`}>
+                className={`ml-auto inline-flex h-9 shrink-0 items-center gap-1 rounded-full border px-3.5 text-[13px] font-semibold ${gamesFilter.cancelled ? 'border-danger/40 bg-danger-soft text-danger' : 'border-dashed border-border bg-surface text-muted hover:bg-bg'}`}>
                 {gamesFilter.cancelled ? <Check size={14} /> : <Plus size={14} />}Cancelled
               </button>
             </div>
@@ -379,8 +379,8 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
               ))}
             </div>
             {archivedInPeriod.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-[20px] border border-dashed border-[#CBD3CB] bg-white px-6 py-10 text-center text-sm text-muted">
-                <Archive size={22} className="text-[#8A958E]" />
+              <div className="flex flex-col items-center gap-2 rounded-[20px] border border-dashed border-border bg-surface px-6 py-10 text-center text-sm text-muted">
+                <Archive size={22} className="text-muted" />
                 No archived games in this period. Games move here automatically once they're over.
               </div>
             ) : (
@@ -401,7 +401,6 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
   const left = Math.max(0, max - n);
   const due = nextGame && nextGame.status !== 'cancelled'
     ? `${formatMoney(nextGame.cost_per_person, nextGame.currency || currency)} ${nextGame.payment_timing === 'before' ? 'to pay now' : 'after game'}` : '';
-  const turf = 'repeating-linear-gradient(90deg, #1B6B3A 0 28px, #17603A 28px 56px)';
 
   return (
     <PageBody className="flex flex-col gap-6">
@@ -425,7 +424,7 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
         <label className="relative hidden w-[260px] lg:block">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search games or grounds" data-testid="home-search"
-            className="h-11 w-full rounded-xl border border-[#DDE3DD] bg-white pl-9 pr-3 text-sm outline-none focus:border-brand" />
+            className="h-11 w-full rounded-xl border border-border bg-surface pl-9 pr-3 text-sm outline-none focus:border-primary" />
         </label>
         {bell('hidden xl:flex')}
         {canCreate && <button type="button" className={primaryBtn} onClick={() => onNavigate('create-game')} data-testid="home-create"><Plus size={18} /> Create game</button>}
@@ -433,43 +432,43 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
 
       {/* Your next game */}
       {!loaded ? (
-        <div className="h-[260px] animate-pulse rounded-3xl bg-[#DCE5DE] md:h-[150px]" />
+        <div className="h-[260px] animate-pulse rounded-3xl bg-surface-2 md:h-[150px]" />
       ) : nextGame ? (
-        <div className="overflow-hidden rounded-3xl bg-brand-deep text-white shadow-[0_8px_24px_rgba(15,61,36,0.25)] md:grid md:grid-cols-[minmax(180px,30%)_1fr_minmax(220px,28%)]" data-testid="next-game">
-          <div className="relative h-24 md:h-auto md:min-h-[150px]" style={{ background: turf }}>
-            <div className="absolute left-1/2 top-1/2 h-[68px] w-[68px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/55 md:h-[90px] md:w-[90px]" />
-            <div className="absolute inset-y-0 left-1/2 w-0.5 bg-white/55" />
-            <span className="absolute left-4 top-3.5 rounded-full bg-brand-lime px-2.5 py-1 text-xs font-bold text-ink">YOUR NEXT GAME</span>
-            <span className="absolute right-4 top-3.5 rounded-full bg-[rgba(15,26,20,0.65)] px-2.5 py-1 text-xs font-semibold md:hidden">{startsIn(nextGame)}</span>
+        <div className="overflow-hidden rounded-3xl bg-hero text-on-hero shadow-hero md:grid md:grid-cols-[minmax(180px,30%)_1fr_minmax(220px,28%)]" data-testid="next-game">
+          <div className="bg-turf relative h-24 md:h-auto md:min-h-[150px]">
+            <div className="absolute left-1/2 top-1/2 h-[68px] w-[68px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-on-hero/55 md:h-[90px] md:w-[90px]" />
+            <div className="absolute inset-y-0 left-1/2 w-0.5 bg-on-hero/55" />
+            <span className="absolute left-4 top-3.5 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent">YOUR NEXT GAME</span>
+            <span className="absolute right-4 top-3.5 rounded-full bg-scrim/65 px-2.5 py-1 text-xs font-semibold md:hidden">{startsIn(nextGame)}</span>
           </div>
           <div className="flex flex-col gap-3 px-[18px] pb-4 pt-4 md:justify-center md:px-6">
             <div className="flex flex-col gap-1">
               <span className="font-display text-[22px] font-bold md:text-2xl">{nextGame.title || nextGame.ground_name}</span>
-              <span className="text-sm text-[#CFE3D6]">{gameWhen(nextGame)}<span className="hidden md:inline"> · {startsIn(nextGame)}</span></span>
-              <span className="text-sm text-[#CFE3D6]">{nextGame.ground_name}{nextGame.sport_type ? ` · ${sportName(nextGame.sport_type)}` : ''}</span>
+              <span className="text-sm text-on-hero/80">{gameWhen(nextGame)}<span className="hidden md:inline"> · {startsIn(nextGame)}</span></span>
+              <span className="text-sm text-on-hero/80">{nextGame.ground_name}{nextGame.sport_type ? ` · ${sportName(nextGame.sport_type)}` : ''}</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <span className={`rounded-full px-2.5 py-1.5 text-xs font-semibold ${mine === 'Waitlist' ? 'bg-wait' : mine === 'Tentative' ? 'bg-[#B7791F]' : 'bg-[#1F8A4C]'}`} data-testid="next-status">{mine}</span>
-              {due && <span className="rounded-full bg-white/10 px-2.5 py-1.5 text-xs font-semibold">{due}</span>}
+              <span className={`rounded-full px-2.5 py-1.5 text-xs font-semibold ${mine === 'Waitlist' ? 'bg-warning text-on-warning' : mine === 'Tentative' ? 'bg-warning text-on-warning' : 'bg-primary text-on-primary'}`} data-testid="next-status">{mine}</span>
+              {due && <span className="rounded-full bg-on-hero/10 px-2.5 py-1.5 text-xs font-semibold">{due}</span>}
             </div>
           </div>
-          <div className="flex flex-col gap-3 px-[18px] pb-[18px] md:justify-center md:border-l md:border-white/10 md:px-6 md:py-5">
+          <div className="flex flex-col gap-3 px-[18px] pb-[18px] md:justify-center md:border-l md:border-on-hero/10 md:px-6 md:py-5">
             <div className="flex flex-col gap-1.5">
-              <div className="flex justify-between text-[13px]"><span className="text-[#CFE3D6]">{n} of {max} spots filled</span><span className="font-semibold">{left} left</span></div>
-              <div className="h-1.5 rounded-full bg-white/20"><div className="h-1.5 rounded-full bg-brand-lime" style={{ width: `${max ? Math.min(100, (n / max) * 100) : 0}%` }} /></div>
+              <div className="flex justify-between text-[13px]"><span className="text-on-hero/80">{n} of {max} spots filled</span><span className="font-semibold">{left} left</span></div>
+              <div className="h-1.5 rounded-full bg-on-hero/20"><div className="h-1.5 rounded-full bg-accent" style={{ width: `${max ? Math.min(100, (n / max) * 100) : 0}%` }} /></div>
             </div>
             <button type="button" onClick={() => openGame(nextGame, false)} data-testid="next-view"
-              className="h-11 rounded-xl bg-white px-4 text-sm font-bold text-brand-deep transition-colors hover:bg-[#EAF4EC] active:scale-[0.99]">View game</button>
+              className="h-11 rounded-xl bg-surface px-4 text-sm font-bold text-primary transition-colors hover:bg-success-soft active:scale-[0.99]">View game</button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-start gap-3 rounded-3xl bg-brand-deep p-5 text-white md:flex-row md:items-center" data-testid="next-game-empty">
+        <div className="flex flex-col items-start gap-3 rounded-3xl bg-hero p-5 text-on-hero md:flex-row md:items-center" data-testid="next-game-empty">
           <div className="flex-1">
-            <span className="rounded-full bg-brand-lime px-2.5 py-1 text-xs font-bold text-ink">YOUR NEXT GAME</span>
+            <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-text">YOUR NEXT GAME</span>
             <p className="mt-3 font-display text-xl font-bold">You're not in a game yet</p>
-            <p className="text-sm text-[#CFE3D6]">Join one of this week's games below.</p>
+            <p className="text-sm text-on-hero/80">Join one of this week's games below.</p>
           </div>
-          <button type="button" onClick={() => onNavigate('game-search')} className="h-11 rounded-xl bg-white px-4 text-sm font-bold text-brand-deep">Find games</button>
+          <button type="button" onClick={() => onNavigate('game-search')} className="h-11 rounded-xl bg-surface px-4 text-sm font-bold text-primary">Find games</button>
         </div>
       )}
 
@@ -482,7 +481,7 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
               const on = day === d.ymd;
               return (
                 <button key={d.ymd} type="button" aria-pressed={on} onClick={() => setDay(on ? null : d.ymd)} data-testid={`day-${d.ymd}`}
-                  className={`flex h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[14px] border transition-colors active:scale-[0.98] xl:w-[52px] xl:flex-none ${on ? 'border-brand-deep bg-brand-deep text-white' : 'border-[#DDE3DD] bg-white text-ink hover:bg-canvas'} ${i === 0 && !on ? 'ring-1 ring-inset ring-brand/40' : ''}`}>
+                  className={`flex h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[14px] border transition-colors active:scale-[0.98] xl:w-[52px] xl:flex-none ${on ? 'border-hero bg-hero text-on-hero' : 'border-border bg-surface text-text hover:bg-bg'} ${i === 0 && !on ? 'ring-1 ring-inset ring-primary/40' : ''}`}>
                   <span className="text-[11px] font-semibold">{d.dow}</span>
                   <span className="text-[17px] font-bold">{d.num}</span>
                 </button>
@@ -500,12 +499,12 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
       </div>
 
       {isReceiver && receiverGames.length > 0 && (
-        <div className="rounded-[20px] border border-line bg-white p-4 shadow-soft" data-testid="receiver-games">
+        <div className="rounded-[20px] border border-border bg-surface p-4 shadow-soft" data-testid="receiver-games">
           <h2 className="mb-2 flex items-center gap-2 font-display font-bold"><Wallet size={16} /> Payments to my wallet</h2>
           <div className="grid gap-2 md:grid-cols-2">
             {receiverGames.map(g => (
               <button key={g.id} type="button" onClick={() => onNavigate('game-detail', g.id)} data-testid="receiver-game"
-                className="w-full rounded-xl border border-line p-3 text-left hover:bg-canvas">
+                className="w-full rounded-xl border border-border p-3 text-left hover:bg-bg">
                 <div className="flex justify-between gap-2">
                   <span className="truncate text-sm font-semibold">{g.series_name || g.title}</span>
                   <span className="shrink-0 text-xs text-muted">{g.game_date}</span>
@@ -514,10 +513,10 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
                   {g.nick_name} · Paid {formatMoney(Math.round(g.paid), g.currency)} of {formatMoney(Math.round(g.owed), g.currency)} · Confirmed {formatMoney(Math.round(g.confirmed), g.currency)}
                 </div>
                 <div className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold">
-                  {g.to_confirm > 0 && <span className="rounded-full bg-[#FFF1DC] px-2 py-0.5 text-[#8A4B00]">{g.to_confirm} to confirm</span>}
-                  {g.status === 'completed' && g.unpaid > 0 && <span className="rounded-full bg-[#FEECEB] px-2 py-0.5 text-[#B42318]">{g.unpaid} unpaid</span>}
-                  {g.status === 'completed' && g.players > 0 && g.to_confirm === 0 && g.unpaid === 0 && <span className="rounded-full bg-[#E3F5EA] px-2 py-0.5 text-[#0E6B35]">Fully settled</span>}
-                  {g.status !== 'completed' && <span className="rounded-full border border-line px-2 py-0.5">Upcoming</span>}
+                  {g.to_confirm > 0 && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-warning">{g.to_confirm} to confirm</span>}
+                  {g.status === 'completed' && g.unpaid > 0 && <span className="rounded-full bg-danger-soft px-2 py-0.5 text-danger">{g.unpaid} unpaid</span>}
+                  {g.status === 'completed' && g.players > 0 && g.to_confirm === 0 && g.unpaid === 0 && <span className="rounded-full bg-success-soft px-2 py-0.5 text-primary">Fully settled</span>}
+                  {g.status !== 'completed' && <span className="rounded-full border border-border px-2 py-0.5">Upcoming</span>}
                 </div>
               </button>
             ))}
@@ -528,7 +527,7 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
       <div className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
           <H2>{day ? `Games on ${days.find(d => d.ymd === day)?.dow.slice(0, 1)}${days.find(d => d.ymd === day)?.dow.slice(1).toLowerCase()} ${days.find(d => d.ymd === day)?.num}` : 'Upcoming games'}</H2>
-          <button type="button" onClick={() => onNavigate('games')} className="h-9 text-sm font-semibold text-brand-dark" data-testid="see-all">See all</button>
+          <button type="button" onClick={() => onNavigate('games')} className="h-9 text-sm font-semibold text-primary" data-testid="see-all">See all</button>
         </div>
         {!loaded ? skeletons : homeGames.length === 0 ? empty(day ? 'No games on this day' : 'No games this week',
           canCreate ? <button type="button" className={primaryBtn} onClick={() => onNavigate('create-game')}><Plus size={18} /> Create game</button>

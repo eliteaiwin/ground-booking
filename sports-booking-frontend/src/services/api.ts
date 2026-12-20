@@ -221,6 +221,9 @@ export const api = {
   setGamesFilter: (filter: string) =>
     request('/api/auth/me/games-filter', { method: 'PUT', body: JSON.stringify({ filter }) }),
 
+  setThemePref: (theme: string) =>
+    request('/api/auth/me/theme', { method: 'PUT', body: JSON.stringify({ theme }) }),
+
   updateProfile: (data: {
     first_name?: string; last_name?: string; email?: string; phone?: string;
     notification_preference?: string; sports?: string[]; locations?: string[];

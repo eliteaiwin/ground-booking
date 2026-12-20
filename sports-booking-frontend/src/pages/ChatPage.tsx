@@ -56,22 +56,22 @@ function Viewer({ files, index, onIndex, onClose, canDelete, onDelete }: {
   if (!f) return null;
   const src = backendUrl(f.file_path);
   return createPortal(
-    <div className="fixed inset-0 z-[60] bg-black flex flex-col select-none" data-testid="media-viewer">
-      <div className="flex items-center gap-1 p-2 text-white" style={{ paddingTop: 'calc(var(--sat, 0px) + 8px)' }}>
-        <button type="button" onClick={onClose} className="p-2 rounded hover:bg-white/10" aria-label="Close" data-testid="viewer-close"><X size={20} /></button>
+    <div className="fixed inset-0 z-[60] bg-scrim flex flex-col select-none" data-testid="media-viewer">
+      <div className="flex items-center gap-1 p-2 text-on-hero" style={{ paddingTop: 'calc(var(--sat, 0px) + 8px)' }}>
+        <button type="button" onClick={onClose} className="p-2 rounded hover:bg-on-hero/10" aria-label="Close" data-testid="viewer-close"><X size={20} /></button>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold truncate">{f.user_name}</p>
-          <p className="text-[11px] text-white/70">{when(f.created_at)} · {index + 1} of {files.length}</p>
+          <p className="text-[11px] text-on-hero/70">{when(f.created_at)} · {index + 1} of {files.length}</p>
         </div>
         {f.media_type === 'photo' && (
           <>
-            <button type="button" onClick={() => setZoom(z => clampZoom(z - 0.5))} className="p-2 rounded hover:bg-white/10" aria-label="Zoom out" data-testid="viewer-zoom-out"><ZoomOut size={20} /></button>
-            <button type="button" onClick={() => setZoom(z => clampZoom(z + 0.5))} className="p-2 rounded hover:bg-white/10" aria-label="Zoom in" data-testid="viewer-zoom-in"><ZoomIn size={20} /></button>
+            <button type="button" onClick={() => setZoom(z => clampZoom(z - 0.5))} className="p-2 rounded hover:bg-on-hero/10" aria-label="Zoom out" data-testid="viewer-zoom-out"><ZoomOut size={20} /></button>
+            <button type="button" onClick={() => setZoom(z => clampZoom(z + 0.5))} className="p-2 rounded hover:bg-on-hero/10" aria-label="Zoom in" data-testid="viewer-zoom-in"><ZoomIn size={20} /></button>
           </>
         )}
-        <a href={downloadUrl(f)} download={f.file_name} className="p-2 rounded hover:bg-white/10" aria-label="Save" data-testid="viewer-save"><Download size={20} /></a>
+        <a href={downloadUrl(f)} download={f.file_name} className="p-2 rounded hover:bg-on-hero/10" aria-label="Save" data-testid="viewer-save"><Download size={20} /></a>
         {canDelete(f) && (
-          <button type="button" onClick={() => onDelete(f)} className="p-2 rounded hover:bg-white/10 text-red-300" aria-label="Delete" data-testid="viewer-delete"><Trash2 size={20} /></button>
+          <button type="button" onClick={() => onDelete(f)} className="p-2 rounded hover:bg-on-hero/10 text-danger" aria-label="Delete" data-testid="viewer-delete"><Trash2 size={20} /></button>
         )}
       </div>
       <div className="relative flex-1 overflow-hidden flex items-center justify-center touch-none"
@@ -102,13 +102,13 @@ function Viewer({ files, index, onIndex, onClose, canDelete, onDelete }: {
               className="max-h-full max-w-full object-contain transition-transform duration-75"
               style={{ transform: `scale(${zoom}) translate(${pan.x}px, ${pan.y}px)`, cursor: zoom > 1 ? 'grab' : 'zoom-in' }} />}
         {index > 0 && (
-          <button type="button" onClick={() => go(-1)} className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 text-white" aria-label="Previous" data-testid="viewer-prev"><ChevronLeft size={24} /></button>
+          <button type="button" onClick={() => go(-1)} className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-scrim/50 text-on-hero" aria-label="Previous" data-testid="viewer-prev"><ChevronLeft size={24} /></button>
         )}
         {index < files.length - 1 && (
-          <button type="button" onClick={() => go(1)} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 text-white" aria-label="Next" data-testid="viewer-next"><ChevronRight size={24} /></button>
+          <button type="button" onClick={() => go(1)} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-scrim/50 text-on-hero" aria-label="Next" data-testid="viewer-next"><ChevronRight size={24} /></button>
         )}
       </div>
-      {f.caption && <p className="p-3 text-sm text-white/90 text-center">{f.caption}</p>}
+      {f.caption && <p className="p-3 text-sm text-on-hero/90 text-center">{f.caption}</p>}
     </div>,
     document.body,
   );
@@ -274,18 +274,18 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
   const visual = files.filter(f => f.media_type !== 'doc');
 
   return (
-    <div className="h-[100dvh] flex flex-col bg-gray-50" data-testid="chat-page">
-      <header className="sticky top-0 z-10 bg-white border-b shadow-sm" style={{ paddingTop: 'var(--sat, 0px)' }}>
+    <div className="h-[100dvh] flex flex-col bg-bg" data-testid="chat-page">
+      <header className="sticky top-0 z-10 bg-surface border-b shadow-sm" style={{ paddingTop: 'var(--sat, 0px)' }}>
         <div className="flex items-center gap-1.5 px-2 py-1.5">
-          <button type="button" onClick={onBack} className="shrink-0 p-1 rounded hover:bg-gray-100" aria-label="Back"><ArrowLeft size={20} /></button>
+          <button type="button" onClick={onBack} className="shrink-0 p-1 rounded hover:bg-surface-2" aria-label="Back"><ArrowLeft size={20} /></button>
           <div className="flex-1 min-w-0 flex items-center gap-2">
             {grounds.length > 1 ? (
               <select value={groundId ?? ''} onChange={e => pickGround(Number(e.target.value))} data-testid="chat-group" aria-label="Chat ground"
-                className="flex-1 min-w-0 text-sm font-semibold text-sky-700 bg-transparent truncate">
+                className="flex-1 min-w-0 text-sm font-semibold text-primary bg-transparent truncate">
                 {grounds.map(g => <option key={g.id} value={g.id}>{g.name}{g.unread ? ` (${g.unread} new)` : ''}</option>)}
               </select>
-            ) : grounds[0] ? <p className="flex-1 min-w-0 text-sm font-semibold text-sky-700 truncate" data-testid="chat-group-name">{grounds[0].name}</p>
-              : <h1 className="flex-1 font-bold text-gray-900">Chat</h1>}
+            ) : grounds[0] ? <p className="flex-1 min-w-0 text-sm font-semibold text-primary truncate" data-testid="chat-group-name">{grounds[0].name}</p>
+              : <h1 className="flex-1 font-bold text-text">Chat</h1>}
             {groundSlots.length > 0 && (
               <select value={slot ?? ''} onChange={e => setSlot(e.target.value)} data-testid="chat-slot" aria-label="Chat slot"
                 className={`shrink-0 text-xs font-medium rounded-md border pl-1 pr-0 py-0.5 ${DAY_COLORS[currentRoom?.weekday ?? 0]}`}>
@@ -294,7 +294,7 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
             )}
           </div>
           {canAdmin && groundId && (
-            <button type="button" onClick={() => setShowRange(s => !s)} className="p-1.5 rounded hover:bg-red-50 text-red-600" aria-label="Delete chats by date" data-testid="chat-delete-range">
+            <button type="button" onClick={() => setShowRange(s => !s)} className="p-1.5 rounded hover:bg-danger-soft text-danger" aria-label="Delete chats by date" data-testid="chat-delete-range">
               <Trash2 size={18} />
             </button>
           )}
@@ -303,34 +303,34 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
           <div className="px-3 pb-2 flex flex-wrap items-end gap-2 text-xs" data-testid="range-panel">
             <label className="flex flex-col">From<input type="date" value={rangeFrom} max={rangeTo} onChange={e => setRangeFrom(e.target.value)} className="border rounded px-1 py-0.5" data-testid="range-from" /></label>
             <label className="flex flex-col">To<input type="date" value={rangeTo} min={rangeFrom} onChange={e => setRangeTo(e.target.value)} className="border rounded px-1 py-0.5" data-testid="range-to" /></label>
-            <Button size="sm" className="bg-red-600 hover:bg-red-700 h-7" onClick={deleteRange} data-testid="range-delete">Delete</Button>
-            <span className="text-gray-500 w-full">Deletes all messages, photos and documents in this group between these dates.</span>
+            <Button size="sm" className="bg-danger hover:bg-danger/90 h-7" onClick={deleteRange} data-testid="range-delete">Delete</Button>
+            <span className="text-muted w-full">Deletes all messages, photos and documents in this group between these dates.</span>
           </div>
         )}
         <div className="flex border-t">
           {(['chat', 'media', 'docs'] as Tab[]).map(t => (
             <button key={t} type="button" onClick={() => setTab(t)} data-testid={`chat-tab-${t}`}
-              className={`flex-1 py-2 text-sm font-semibold border-b-2 ${tab === t ? 'border-green-600 text-green-700' : 'border-transparent text-gray-500'}`}>
+              className={`flex-1 py-2 text-sm font-semibold border-b-2 ${tab === t ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
               {t === 'chat' ? 'Chat' : t === 'media' ? 'Media' : 'Docs'}
             </button>
           ))}
         </div>
       </header>
 
-      {error && <p className="px-3 py-1 text-xs text-red-600 bg-red-50">{error}</p>}
+      {error && <p className="px-3 py-1 text-xs text-danger bg-danger-soft">{error}</p>}
       {rooms && rooms.length === 0 && (
-        <p className="p-6 text-center text-sm text-gray-500">You'll see a chat here for each game slot you play in (e.g. Wed 8:00 – 9:30 PM).</p>
+        <p className="p-6 text-center text-sm text-muted">You'll see a chat here for each game slot you play in (e.g. Wed 8:00 – 9:30 PM).</p>
       )}
 
       {tab === 'chat' && groundId && slot && (
         <>
           <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2" data-testid="chat-messages">
             {messages.length >= limit && (
-              <button type="button" className="w-full text-xs text-blue-600 py-1" data-testid="chat-load-earlier"
+              <button type="button" className="w-full text-xs text-primary py-1" data-testid="chat-load-earlier"
                 onClick={() => { const l = limit + 100; setLimit(l); loadMessages(l); }}>Load earlier messages</button>
             )}
             {messages.length === 0 ? (
-              <p className="text-center text-gray-400 text-sm py-10">No messages yet. Say hello!</p>
+              <p className="text-center text-muted text-sm py-10">No messages yet. Say hello!</p>
             ) : [...messages].reverse().map(m => (
               <MessageBubble key={m.id} msg={m} userId={user?.id || 0} onReact={react} onReply={(id, name) => setReplyTo({ id, name })}
                 onDelete={deleteMessage} onOpenProfile={setProfileUserId} canModerate={canModerate} members={members}
@@ -338,15 +338,15 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
             ))}
             <div ref={endRef} />
           </div>
-          <div className="bg-white border-t p-2" style={{ paddingBottom: 'calc(var(--sab, 0px) + 8px)' }}>
+          <div className="bg-surface border-t p-2" style={{ paddingBottom: 'calc(var(--sab, 0px) + 8px)' }}>
             {replyTo && (
-              <div className="flex items-center gap-2 mb-1 px-2 py-1 bg-blue-50 rounded text-xs text-blue-700">
+              <div className="flex items-center gap-2 mb-1 px-2 py-1 bg-success-soft rounded text-xs text-primary">
                 <Reply size={12} /><span>Replying to {replyTo.name}</span>
                 <button type="button" onClick={() => setReplyTo(null)} className="ml-auto"><X size={12} /></button>
               </div>
             )}
             {attachFile && (
-              <div className="mb-1 px-2 py-1.5 bg-gray-50 border rounded text-xs flex items-center gap-2" data-testid="chat-attachment">
+              <div className="mb-1 px-2 py-1.5 bg-bg border rounded text-xs flex items-center gap-2" data-testid="chat-attachment">
                 {attachFile.type.startsWith('image/') ? <ImageIcon size={12} /> : attachFile.type.startsWith('video/') ? <Video size={12} /> : <FileText size={12} />}
                 <span className="truncate flex-1">{attachFile.name}</span>
                 <button type="button" onClick={() => { setAttachFile(null); if (attachRef.current) attachRef.current.value = ''; }} aria-label="Remove attachment"><X size={12} /></button>
@@ -354,23 +354,23 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
             )}
             <div className="relative flex gap-1.5 items-center">
               {mentionOptions.length > 0 && (
-                <div className="absolute bottom-full left-0 right-0 mb-1 bg-white border rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto" data-testid="mention-list">
+                <div className="absolute bottom-full left-0 right-0 mb-1 bg-surface border rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto" data-testid="mention-list">
                   {mentionOptions.map(m => (
                     <button key={m.id} type="button" onMouseDown={e => e.preventDefault()} onClick={() => pickMention(m)}
-                      className="block w-full text-left px-3 py-2 text-sm hover:bg-blue-50">@{m.name}</button>
+                      className="block w-full text-left px-3 py-2 text-sm hover:bg-success-soft">@{m.name}</button>
                   ))}
                 </div>
               )}
               {showSmileys && (
-                <div className="absolute bottom-full left-0 mb-1 bg-white border rounded-lg shadow-lg p-2 grid grid-cols-9 gap-0.5 z-20 w-full max-w-xs">
+                <div className="absolute bottom-full left-0 mb-1 bg-surface border rounded-lg shadow-lg p-2 grid grid-cols-9 gap-0.5 z-20 w-full max-w-xs">
                   {SMILEYS.map(e => (
-                    <button key={e} type="button" className="text-xl hover:bg-gray-100 rounded p-0.5"
+                    <button key={e} type="button" className="text-xl hover:bg-surface-2 rounded p-0.5"
                       onClick={() => { setNewMessage(t => t + e); setShowSmileys(false); inputRef.current?.focus(); }}>{e}</button>
                   ))}
                 </div>
               )}
-              <button type="button" onClick={() => setShowSmileys(s => !s)} className="p-1.5 text-gray-500 hover:text-blue-600" aria-label="Smileys"><Smile size={18} /></button>
-              <button type="button" onClick={() => attachRef.current?.click()} className="p-1.5 text-gray-500 hover:text-blue-600" aria-label="Attach photo, video or document" data-testid="attach-button"><Paperclip size={18} /></button>
+              <button type="button" onClick={() => setShowSmileys(s => !s)} className="p-1.5 text-muted hover:text-primary" aria-label="Smileys"><Smile size={18} /></button>
+              <button type="button" onClick={() => attachRef.current?.click()} className="p-1.5 text-muted hover:text-primary" aria-label="Attach photo, video or document" data-testid="attach-button"><Paperclip size={18} /></button>
               <input ref={attachRef} type="file" accept={`image/*,video/*,${DOC_ACCEPT}`} className="hidden" data-testid="attach-input"
                 onChange={e => { const f = e.target.files?.[0]; if (f) setAttachFile(f); }} />
               <Input ref={inputRef} value={newMessage} onChange={e => setNewMessage(e.target.value)} disabled={sending}
@@ -389,13 +389,13 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
 
       {tab === 'media' && groundId && (
         <div className="flex-1 overflow-y-auto p-2" data-testid="chat-media-tab">
-          {visual.length === 0 ? <p className="text-center text-gray-400 text-sm py-10">No photos or videos shared yet.</p> : (
+          {visual.length === 0 ? <p className="text-center text-muted text-sm py-10">No photos or videos shared yet.</p> : (
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-1">
               {visual.map((f, i) => (
-                <button key={f.id} type="button" onClick={() => setViewer(i)} className="relative aspect-square bg-gray-200 overflow-hidden" data-testid="media-thumb">
+                <button key={f.id} type="button" onClick={() => setViewer(i)} className="relative aspect-square bg-surface-2 overflow-hidden" data-testid="media-thumb">
                   {f.media_type === 'photo'
                     ? <img src={backendUrl(f.file_path)} alt={f.caption || 'Photo'} loading="lazy" className="w-full h-full object-cover" />
-                    : <div className="w-full h-full bg-gray-900 flex items-center justify-center"><Video size={28} className="text-white" /></div>}
+                    : <div className="w-full h-full bg-text flex items-center justify-center"><Video size={28} className="text-on-hero" /></div>}
                 </button>
               ))}
             </div>
@@ -405,18 +405,18 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
 
       {tab === 'docs' && groundId && (
         <div className="flex-1 overflow-y-auto p-2 space-y-1.5" data-testid="chat-docs-tab">
-          {files.filter(f => f.media_type === 'doc').length === 0 ? <p className="text-center text-gray-400 text-sm py-10">No documents shared yet. Use the paperclip in Chat to share one.</p> :
+          {files.filter(f => f.media_type === 'doc').length === 0 ? <p className="text-center text-muted text-sm py-10">No documents shared yet. Use the paperclip in Chat to share one.</p> :
             files.filter(f => f.media_type === 'doc').map(f => (
-              <div key={f.id} className="flex items-center gap-3 bg-white border rounded-lg p-2.5" data-testid="doc-row">
-                <FileText size={28} className="text-red-500 shrink-0" />
+              <div key={f.id} className="flex items-center gap-3 bg-surface border rounded-lg p-2.5" data-testid="doc-row">
+                <FileText size={28} className="text-danger shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{f.file_name}</p>
-                  <p className="text-[11px] text-gray-500">{fileSize(f.file_size)} · {f.user_name} · {when(f.created_at)}</p>
+                  <p className="text-[11px] text-muted">{fileSize(f.file_size)} · {f.user_name} · {when(f.created_at)}</p>
                 </div>
-                <a href={backendUrl(f.file_path)} target="_blank" rel="noreferrer" className="p-1.5 text-gray-600 hover:text-blue-600" aria-label="Open"><ExternalLink size={18} /></a>
-                <a href={downloadUrl(f)} download={f.file_name} className="p-1.5 text-gray-600 hover:text-green-700" aria-label="Save" data-testid="doc-save"><Download size={18} /></a>
+                <a href={backendUrl(f.file_path)} target="_blank" rel="noreferrer" className="p-1.5 text-muted hover:text-primary" aria-label="Open"><ExternalLink size={18} /></a>
+                <a href={downloadUrl(f)} download={f.file_name} className="p-1.5 text-muted hover:text-primary" aria-label="Save" data-testid="doc-save"><Download size={18} /></a>
                 {canDeleteFile(f) && (
-                  <button type="button" onClick={() => deleteFile(f)} className="p-1.5 text-gray-400 hover:text-red-600" aria-label="Delete"><Trash2 size={16} /></button>
+                  <button type="button" onClick={() => deleteFile(f)} className="p-1.5 text-muted hover:text-danger" aria-label="Delete"><Trash2 size={16} /></button>
                 )}
               </div>
             ))}

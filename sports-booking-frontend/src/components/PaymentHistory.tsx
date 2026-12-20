@@ -128,8 +128,8 @@ export default function PaymentHistory({ userId, gameId, showGame = false }: Pro
     }
   };
 
-  if (error) return <p className="text-sm text-red-600 text-center py-4">{error}</p>;
-  if (!data) return <p className="text-sm text-gray-500 text-center py-4">Loading payments...</p>;
+  if (error) return <p className="text-sm text-danger text-center py-4">{error}</p>;
+  if (!data) return <p className="text-sm text-muted text-center py-4">Loading payments...</p>;
 
   const s = data.summary;
   const perCur: { cur: string; owed: number; paid: number; due: number; excess: number }[] = [];
@@ -149,7 +149,7 @@ export default function PaymentHistory({ userId, gameId, showGame = false }: Pro
       onClick={() => setSort(p => ({ key, asc: p.key === key ? !p.asc : key === 'game_name' }))}
     >
       {label}
-      {sort.key === key ? (sort.asc ? <ArrowUp size={10} /> : <ArrowDown size={10} />) : <ArrowUpDown size={10} className="text-gray-300" />}
+      {sort.key === key ? (sort.asc ? <ArrowUp size={10} /> : <ArrowDown size={10} />) : <ArrowUpDown size={10} className="text-muted" />}
     </button>
   );
   const head = (key: SortKey, label: string, right = false) => (
@@ -160,41 +160,41 @@ export default function PaymentHistory({ userId, gameId, showGame = false }: Pro
     <div data-testid="payment-history" className="space-y-3">
       <MarkPaidDialog gameId={proofItem?.game_id ?? null} amount={proofItem?.amount} payee={proofItem?.payee}
         onClose={() => setProofItem(null)} onDone={(m) => { setNote(m); load(); }} />
-      {data.series && <p className="text-xs text-gray-500 text-center">Showing only <b>{data.series}</b> games</p>}
+      {data.series && <p className="text-xs text-muted text-center">Showing only <b>{data.series}</b> games</p>}
       <div className="grid grid-cols-2 gap-2 text-center">
-        <div className={`rounded-lg p-2 ${s.outstanding > 0 ? 'bg-red-50' : s.outstanding < 0 ? 'bg-amber-50' : 'bg-green-50'}`}>
-          <p className="text-[11px] text-gray-500">Balance</p>
-          <p data-testid="pay-outstanding" className={`font-bold ${s.outstanding > 0 ? 'text-red-600' : s.outstanding < 0 ? 'text-amber-600' : 'text-green-600'}`}>
+        <div className={`rounded-lg p-2 ${s.outstanding > 0 ? 'bg-danger-soft' : s.outstanding < 0 ? 'bg-warning-soft' : 'bg-success-soft'}`}>
+          <p className="text-[11px] text-muted">Balance</p>
+          <p data-testid="pay-outstanding" className={`font-bold ${s.outstanding > 0 ? 'text-danger' : s.outstanding < 0 ? 'text-warning' : 'text-primary'}`}>
             {perCur.map(c => (
-              <span key={c.cur} className={`block ${c.owed - c.paid > 0 ? 'text-red-600' : c.owed - c.paid < 0 ? 'text-amber-600' : 'text-green-600'}`}>
+              <span key={c.cur} className={`block ${c.owed - c.paid > 0 ? 'text-danger' : c.owed - c.paid < 0 ? 'text-warning' : 'text-primary'}`}>
                 {c.owed - c.paid > 0 ? `−${money(c.owed - c.paid, c.cur)}` : c.owed - c.paid < 0 ? `+${money(c.paid - c.owed, c.cur)}` : money(0, c.cur)}
               </span>
             ))}
             {s.outstanding !== 0 && perCur.length === 1 && <span className="block text-[10px] font-normal">{s.outstanding > 0 ? 'due' : 'excess'}</span>}
           </p>
         </div>
-        <div className="rounded-lg p-2 bg-gray-50">
-          <p className="text-[11px] text-gray-500">Avg paying time</p>
-          <p data-testid="pay-avg" className="font-bold text-gray-800">{s.avg_pay_minutes == null ? '-' : formatDuration(s.avg_pay_minutes)}</p>
+        <div className="rounded-lg p-2 bg-bg">
+          <p className="text-[11px] text-muted">Avg paying time</p>
+          <p data-testid="pay-avg" className="font-bold text-text">{s.avg_pay_minutes == null ? '-' : formatDuration(s.avg_pay_minutes)}</p>
         </div>
-        <div className="rounded-lg p-2 bg-gray-50">
-          <p className="text-[11px] text-gray-500">Paid</p>
-          <p data-testid="pay-paid" className="font-bold text-gray-800">{perCur.map(c => <span key={c.cur} className="block">{money(c.paid, c.cur)} <span className="text-[11px] font-normal text-gray-500">of {money(c.owed, c.cur)}</span></span>)}</p>
+        <div className="rounded-lg p-2 bg-bg">
+          <p className="text-[11px] text-muted">Paid</p>
+          <p data-testid="pay-paid" className="font-bold text-text">{perCur.map(c => <span key={c.cur} className="block">{money(c.paid, c.cur)} <span className="text-[11px] font-normal text-muted">of {money(c.owed, c.cur)}</span></span>)}</p>
         </div>
-        <div className="rounded-lg p-2 bg-gray-50">
-          <p className="text-[11px] text-gray-500">Due</p>
-          <p data-testid="pay-due" className={`font-bold ${s.due > 0 ? 'text-red-600' : 'text-gray-800'}`}>
-            {perCur.map(c => <span key={c.cur} className="block">{money(c.due, c.cur)}{c.excess > 0 && <span className="block text-[11px] font-normal text-amber-600">{money(c.excess, c.cur)} excess</span>}</span>)}
+        <div className="rounded-lg p-2 bg-bg">
+          <p className="text-[11px] text-muted">Due</p>
+          <p data-testid="pay-due" className={`font-bold ${s.due > 0 ? 'text-danger' : 'text-text'}`}>
+            {perCur.map(c => <span key={c.cur} className="block">{money(c.due, c.cur)}{c.excess > 0 && <span className="block text-[11px] font-normal text-warning">{money(c.excess, c.cur)} excess</span>}</span>)}
           </p>
         </div>
       </div>
-      {note && <p className="text-xs text-center text-blue-700">{note}</p>}
+      {note && <p className="text-xs text-center text-primary">{note}</p>}
       {rows.length === 0 ? (
-        <p className="text-sm text-gray-500 text-center py-2">No payments yet</p>
+        <p className="text-sm text-muted text-center py-2">No payments yet</p>
       ) : (
         <div className="overflow-x-auto -mx-1">
           <table className="w-full text-[11px] whitespace-nowrap">
-            <thead className="bg-gray-50 text-gray-600">
+            <thead className="bg-bg text-muted">
               <tr>
                 {showGame ? (
                   <th className="px-1 py-1.5 font-medium text-left">
@@ -213,16 +213,16 @@ export default function PaymentHistory({ userId, gameId, showGame = false }: Pro
                 <tr data-testid="pay-row" className="border-t">
                   <td className="px-1 py-1.5">
                     {shortDate(i.game_date)}
-                    {showGame && <span data-testid="pay-game" className="block text-[10px] text-gray-500 max-w-[96px] truncate" title={i.game_name}>{i.game_name}</span>}
+                    {showGame && <span data-testid="pay-game" className="block text-[10px] text-muted max-w-[96px] truncate" title={i.game_name}>{i.game_name}</span>}
                   </td>
                   <td className="px-1 py-1.5 text-right">{money(i.amount, i.currency)}</td>
                   <td className="px-1 py-1.5 text-right">{num(i.paid_amount)}</td>
-                  <td data-testid="pay-balance" className={`px-1 py-1.5 text-right font-medium ${i.balance < 0 ? 'text-red-600' : i.balance > 0 ? 'text-amber-600' : 'text-green-600'}`}>
+                  <td data-testid="pay-balance" className={`px-1 py-1.5 text-right font-medium ${i.balance < 0 ? 'text-danger' : i.balance > 0 ? 'text-warning' : 'text-primary'}`}>
                     {i.balance > 0 ? `+${num(i.balance)}` : i.balance < 0 ? `−${num(-i.balance)}` : '0'}
                   </td>
                   <td className="px-1 py-1.5" title={i.paid_at ? `Paid ${i.paid_at}${i.paid_via ? ` (${i.paid_via})` : ''}` : ''}>
-                    {i.remaining > 0 ? <span className="text-gray-400">Unpaid</span> : formatDuration(i.done_minutes) || '-'}
-                    {i.paid_via === 'offline' && <span className="block text-[9px] text-gray-500">offline</span>}
+                    {i.remaining > 0 ? <span className="text-muted">Unpaid</span> : formatDuration(i.done_minutes) || '-'}
+                    {i.paid_via === 'offline' && <span className="block text-[9px] text-muted">offline</span>}
                   </td>
                 </tr>
                 {(i.can_pay || i.can_settle) && (
@@ -231,7 +231,7 @@ export default function PaymentHistory({ userId, gameId, showGame = false }: Pro
                       <div className="flex justify-end items-center gap-1">
                       {i.can_pay && (
                         <button type="button" data-testid="pay-now" disabled={busy === i.game_id}
-                          className="px-2 py-1 rounded bg-orange-600 text-white text-[11px] font-medium hover:bg-orange-700 disabled:opacity-40" onClick={() => act(i, 'pay')}>
+                          className="px-2 py-1 rounded bg-warning text-on-warning text-[11px] font-medium hover:bg-warning/90 disabled:opacity-40" onClick={() => act(i, 'pay')}>
                           Pay
                         </button>
                       )}
@@ -239,12 +239,12 @@ export default function PaymentHistory({ userId, gameId, showGame = false }: Pro
                         <span className="inline-flex items-center gap-0.5">
                           {i.remaining > 0 && (
                             <button type="button" title="Send payment reminder" data-testid="pay-remind" disabled={busy === i.game_id}
-                              className="p-1 rounded text-blue-600 hover:bg-blue-50 disabled:opacity-40" onClick={() => act(i, 'remind')}>
+                              className="p-1 rounded text-primary hover:bg-success-soft disabled:opacity-40" onClick={() => act(i, 'remind')}>
                               <BellRing size={14} />
                             </button>
                           )}
                           <button type="button" title={i.remaining > 0 ? 'Due settled offline' : 'Excess returned offline'} data-testid="pay-settle" disabled={busy === i.game_id}
-                            className="px-2 py-1 rounded bg-green-600 text-white text-[11px] font-medium hover:bg-green-700 disabled:opacity-40" onClick={() => act(i, 'settle')}>
+                            className="px-2 py-1 rounded bg-primary text-on-primary text-[11px] font-medium hover:bg-primary/90 disabled:opacity-40" onClick={() => act(i, 'settle')}>
                             Settle
                           </button>
                         </span>

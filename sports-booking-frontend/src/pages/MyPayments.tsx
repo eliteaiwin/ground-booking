@@ -56,8 +56,8 @@ export default function MyPayments({ onBack }: Props) {
   });
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-green-600 text-white">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-hero text-on-hero">
         <div className="max-w-lg mx-auto px-4 py-3">
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
@@ -69,16 +69,16 @@ export default function MyPayments({ onBack }: Props) {
       <div className="max-w-lg mx-auto px-4 py-4 space-y-4">
         {/* Summary Cards */}
         <div className="grid grid-cols-2 gap-3">
-          <Card className="border-green-200 bg-green-50">
+          <Card className="border-primary/30 bg-success-soft">
             <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-green-700">{totalPaid}</p>
-              <p className="text-xs text-green-600">Total Paid</p>
+              <p className="text-2xl font-bold text-primary">{totalPaid}</p>
+              <p className="text-xs text-primary">Total Paid</p>
             </CardContent>
           </Card>
-          <Card className="border-red-200 bg-red-50">
+          <Card className="border-danger/40 bg-danger-soft">
             <CardContent className="p-4 text-center">
-              <p className={`text-2xl font-bold ${/[1-9]/.test(String(totalPending)) ? 'text-red-700' : 'text-gray-400'}`}>{totalPending}</p>
-              <p className={`text-xs ${/[1-9]/.test(String(totalPending)) ? 'text-red-600' : 'text-gray-400'}`}>Pending</p>
+              <p className={`text-2xl font-bold ${/[1-9]/.test(String(totalPending)) ? 'text-danger' : 'text-muted'}`}>{totalPending}</p>
+              <p className={`text-xs ${/[1-9]/.test(String(totalPending)) ? 'text-danger' : 'text-muted'}`}>Pending</p>
             </CardContent>
           </Card>
         </div>
@@ -87,13 +87,13 @@ export default function MyPayments({ onBack }: Props) {
           <div className="flex items-center gap-2">
             <button type="button" data-testid="unpaid-only" aria-pressed={unpaidOnly}
               onClick={() => setUnpaidOnly(v => !v)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border ${unpaidOnly ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-700 border-gray-300'}`}>
+              className={`px-3 py-1.5 rounded-full text-xs font-medium border ${unpaidOnly ? 'bg-danger text-on-danger border-danger' : 'bg-surface text-text border-border'}`}>
               Unpaid only
             </button>
-            <label className="ml-auto flex items-center gap-1 text-xs text-gray-500">
+            <label className="ml-auto flex items-center gap-1 text-xs text-muted">
               Sort
               <select data-testid="payments-sort" value={sortBy} onChange={e => setSortBy(e.target.value as SortKey)}
-                className="border border-gray-300 rounded-md bg-white px-2 py-1.5 text-xs text-gray-800">
+                className="border border-border rounded-md bg-surface px-2 py-1.5 text-xs text-text">
                 <option value="newest">Date (newest)</option>
                 <option value="oldest">Date (oldest)</option>
                 <option value="ground">Ground name</option>
@@ -104,17 +104,17 @@ export default function MyPayments({ onBack }: Props) {
         )}
 
         {loading ? (
-          <p className="text-center text-gray-500 py-8">Loading...</p>
+          <p className="text-center text-muted py-8">Loading...</p>
         ) : payments.length === 0 ? (
           <Card>
-            <CardContent className="py-8 text-center text-gray-500">
+            <CardContent className="py-8 text-center text-muted">
               <CreditCard size={32} className="mx-auto mb-2 opacity-50" />
               No payments yet
             </CardContent>
           </Card>
         ) : shown.length === 0 ? (
           <Card>
-            <CardContent className="py-8 text-center text-gray-500">Nothing unpaid. You're all settled.</CardContent>
+            <CardContent className="py-8 text-center text-muted">Nothing unpaid. You're all settled.</CardContent>
           </Card>
         ) : (
           shown.map(payment => (
@@ -123,19 +123,19 @@ export default function MyPayments({ onBack }: Props) {
                 <div className="flex items-center gap-3">
                   <SportTile sport={payment.sport_type} />
                   <div className="flex-1">
-                    <h4 className="font-semibold text-gray-800">{payment.game_title}</h4>
-                    {payment.guest_name && <p className="text-xs text-purple-600" data-testid="guest-payment">For your guest {payment.guest_name}</p>}
-                    <p className="text-xs text-gray-500">{payment.ground_name} - {WEEKDAYS[weekdayOf(payment.game_date)]} {payment.game_date}</p>
+                    <h4 className="font-semibold text-text">{payment.game_title}</h4>
+                    {payment.guest_name && <p className="text-xs text-primary" data-testid="guest-payment">For your guest {payment.guest_name}</p>}
+                    <p className="text-xs text-muted">{payment.ground_name} - {WEEKDAYS[weekdayOf(payment.game_date)]} {payment.game_date}</p>
                   </div>
                   <div className="text-right">
                     <p className="font-bold">{formatMoney(payment.amount.toFixed(2), payment.currency)}</p>
-                    <Badge className={payment.status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}>
+                    <Badge className={payment.status === 'paid' ? 'bg-success-soft text-primary' : 'bg-danger-soft text-danger'}>
                       {payment.status === 'paid' ? 'Paid' : 'Pending'}
                     </Badge>
                   </div>
                 </div>
                 {payment.paid_at && (
-                  <p className="text-xs text-gray-400 mt-2">Paid: {new Date(payment.paid_at).toLocaleString()}</p>
+                  <p className="text-xs text-muted mt-2">Paid: {new Date(payment.paid_at).toLocaleString()}</p>
                 )}
               </CardContent>
             </Card>

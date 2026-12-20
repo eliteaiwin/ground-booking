@@ -228,7 +228,7 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
         <Button size="sm" variant="outline" className="h-7 w-7 p-0" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
           <ChevronLeft size={14} />
         </Button>
-        <span className="text-xs text-gray-600">Page {page} of {total}</span>
+        <span className="text-xs text-muted">Page {page} of {total}</span>
         <Button size="sm" variant="outline" className="h-7 w-7 p-0" disabled={page >= total} onClick={() => onPageChange(page + 1)}>
           <ChevronRight size={14} />
         </Button>
@@ -244,8 +244,8 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="text-white" style={{ backgroundColor: activeTheme.header_bg }}>
+    <div className="min-h-screen bg-bg">
+      <header className="text-on-hero" style={{ backgroundColor: activeTheme.header_bg }}>
         <div className="max-w-4xl mx-auto px-4 py-3">
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
@@ -277,18 +277,18 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
           )}
         </div>
         {registerAccess?.status === 'rejected' && (
-          <p className="text-xs text-red-600">Admin did not approve your last request{registerAccess.reason ? `: ${registerAccess.reason}` : ''}. You can ask again.</p>
+          <p className="text-xs text-danger">Admin did not approve your last request{registerAccess.reason ? `: ${registerAccess.reason}` : ''}. You can ask again.</p>
         )}
-        {nearbyError && <div className="bg-red-50 text-red-700 p-3 rounded-md text-sm">{nearbyError}</div>}
+        {nearbyError && <div className="bg-danger-soft text-danger p-3 rounded-md text-sm">{nearbyError}</div>}
 
         {nearby ? (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-500">{nearby.length} ground{nearby.length !== 1 ? 's' : ''} nearest first</p>
-              <button className="text-xs underline text-gray-500" onClick={() => setNearby(null)}>Search by name instead</button>
+              <p className="text-sm text-muted">{nearby.length} ground{nearby.length !== 1 ? 's' : ''} nearest first</p>
+              <button className="text-xs underline text-muted" onClick={() => setNearby(null)}>Search by name instead</button>
             </div>
             {nearby.length === 0 && (
-              <Card><CardContent className="py-8 text-center text-gray-500">No grounds listed yet.</CardContent></Card>
+              <Card><CardContent className="py-8 text-center text-muted">No grounds listed yet.</CardContent></Card>
             )}
             {nearby.map(g => (
               <Card key={g.id} className="overflow-hidden cursor-pointer hover:shadow-md" onClick={() => setViewGroundId(g.id)}>
@@ -300,14 +300,14 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
                   )}
                   <div className="flex-1 min-w-0 p-3">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-semibold text-gray-800 truncate">{g.name}</p>
-                      {g.distance_km != null && <Badge className="shrink-0 bg-blue-50 text-blue-700">{g.distance_km} km</Badge>}
+                      <p className="font-semibold text-text truncate">{g.name}</p>
+                      {g.distance_km != null && <Badge className="shrink-0 bg-success-soft text-primary">{g.distance_km} km</Badge>}
                     </div>
-                    <p className="text-xs text-gray-500 truncate flex items-center gap-1"><MapPin size={11} /> {g.address || g.location}</p>
-                    <div className="flex items-center gap-2 mt-1 text-xs text-gray-600">
+                    <p className="text-xs text-muted truncate flex items-center gap-1"><MapPin size={11} /> {g.address || g.location}</p>
+                    <div className="flex items-center gap-2 mt-1 text-xs text-muted">
                       <span>{g.sport_types.filter(sportVisible).map(s => sportIconChar(s)).join(' ')}</span>
                       <span className="flex items-center gap-1"><Calendar size={11} /> {g.upcoming_games} upcoming</span>
-                      <a href={directionsUrl(g)} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} className="ml-auto text-blue-600 flex items-center gap-1">
+                      <a href={directionsUrl(g)} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} className="ml-auto text-primary flex items-center gap-1">
                         <Navigation size={11} /> Directions
                       </a>
                     </div>
@@ -354,21 +354,21 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
         {searched && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-500">{results.length} ground{results.length !== 1 ? 's' : ''} found</p>
+              <p className="text-sm text-muted">{results.length} ground{results.length !== 1 ? 's' : ''} found</p>
               {totalPages > 1 && (
-                <p className="text-xs text-gray-400">Showing {(currentPage - 1) * GROUNDS_PER_PAGE + 1}-{Math.min(currentPage * GROUNDS_PER_PAGE, results.length)} of {results.length}</p>
+                <p className="text-xs text-muted">Showing {(currentPage - 1) * GROUNDS_PER_PAGE + 1}-{Math.min(currentPage * GROUNDS_PER_PAGE, results.length)} of {results.length}</p>
               )}
             </div>
             {results.length === 0 && (
               <Card>
-                <CardContent className="py-8 text-center text-gray-500">
-                  <Building size={24} className="mx-auto mb-2 text-gray-400" />
+                <CardContent className="py-8 text-center text-muted">
+                  <Building size={24} className="mx-auto mb-2 text-muted" />
                   No grounds found. Try a different search.
                 </CardContent>
               </Card>
             )}
             {joinSuccess && (
-              <div className="bg-green-50 text-green-700 p-3 rounded-md text-sm">{joinSuccess}</div>
+              <div className="bg-success-soft text-primary p-3 rounded-md text-sm">{joinSuccess}</div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {paginatedResults.map(ground => (
@@ -403,32 +403,32 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
                     </div>
                     {ground.moderators.length > 0 ? (
                       <div className="mb-2">
-                        <p className="text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
-                          <Shield size={14} className="text-purple-600" /> Moderators ({ground.moderators.length})
+                        <p className="text-sm font-medium text-text mb-1 flex items-center gap-1">
+                          <Shield size={14} className="text-primary" /> Moderators ({ground.moderators.length})
                         </p>
                         <div className="space-y-1">
                           {ground.moderators.slice(0, 2).map((mod, idx) => (
-                            <div key={mod.user_id + '-' + idx} className="flex items-center gap-2 p-1.5 bg-purple-50 rounded text-xs">
-                              <Shield size={10} className="text-purple-600 shrink-0" />
+                            <div key={mod.user_id + '-' + idx} className="flex items-center gap-2 p-1.5 bg-success-soft rounded text-xs">
+                              <Shield size={10} className="text-primary shrink-0" />
                               <span className="font-medium truncate">{mod.name}</span>
-                              <a href={'tel:' + mod.phone} className="ml-auto text-blue-600 hover:underline shrink-0" aria-label="Call">
+                              <a href={'tel:' + mod.phone} className="ml-auto text-primary hover:underline shrink-0" aria-label="Call">
                                 <Phone size={10} />
                               </a>
                               {mod.phone && (
                                 <a href={whatsappUrl(mod.phone, joinGameMessage({ moderator: mod.name, userName: user?.name, userPhone: user?.phone, ground: ground.display_name || ground.name }))}
-                                  target="_blank" rel="noreferrer" className="text-emerald-600 shrink-0" aria-label="WhatsApp moderator" data-testid="mod-whatsapp">
+                                  target="_blank" rel="noreferrer" className="text-primary shrink-0" aria-label="WhatsApp moderator" data-testid="mod-whatsapp">
                                   <MessageCircle size={12} />
                                 </a>
                               )}
                             </div>
                           ))}
                           {ground.moderators.length > 2 && (
-                            <p className="text-xs text-gray-400">+{ground.moderators.length - 2} more</p>
+                            <p className="text-xs text-muted">+{ground.moderators.length - 2} more</p>
                           )}
                         </div>
                       </div>
                     ) : (
-                      <p className="text-xs text-gray-400 mb-2">No moderators assigned yet</p>
+                      <p className="text-xs text-muted mb-2">No moderators assigned yet</p>
                     )}
                     {ground.moderators.length > 0 && !ground.is_member && !ground.is_mod_or_admin && (
                     <div className="border-t pt-2 mt-auto">
@@ -459,7 +459,7 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
                             {userSports.map(s => (
                               <button key={s}
                                 onClick={() => { setSelectedSport(s); handleViewPlayers(ground.id, s); }}
-                                className={'text-xs px-1.5 py-0.5 rounded-full border ' + (selectedSport === s && expandedGround === ground.id ? 'border-current' : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100')}
+                                className={'text-xs px-1.5 py-0.5 rounded-full border ' + (selectedSport === s && expandedGround === ground.id ? 'border-current' : 'bg-bg border-border text-muted hover:bg-surface-2')}
                                 style={selectedSport === s && expandedGround === ground.id ? { backgroundColor: activeTheme.primary_color + '15', color: activeTheme.primary_color, borderColor: activeTheme.primary_color } : undefined}>
                                 {sportIconChar(s)} {s.charAt(0).toUpperCase() + s.slice(1)}
                               </button>
@@ -475,22 +475,22 @@ export default function SearchGrounds({ onBack, onViewGame }: Props) {
                       {expandedGround === ground.id && (
                         <div className="space-y-2 mt-2">
                           {loadingPlayers ? (
-                            <p className="text-xs text-gray-400">Loading...</p>
+                            <p className="text-xs text-muted">Loading...</p>
                           ) : groundGames.length === 0 ? (
-                            <p className="text-xs text-gray-400">No games found{selectedSport ? ' for ' + selectedSport : ''}</p>
+                            <p className="text-xs text-muted">No games found{selectedSport ? ' for ' + selectedSport : ''}</p>
                           ) : (
                             <>
                               {groundPlayers.length > 0 && (
                                 <div className="relative">
-                                  <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
+                                  <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted" />
                                   <Input className="h-7 text-xs pl-7" placeholder="Search players..." value={playerSearch} onChange={e => { setPlayerSearch(e.target.value); }} />
                                 </div>
                               )}
                               {filteredPlayers.length === 0 ? (
-                                <p className="text-xs text-gray-400">No players match &quot;{playerSearch}&quot;</p>
+                                <p className="text-xs text-muted">No players match &quot;{playerSearch}&quot;</p>
                               ) : (
                                 <>
-                                  <div className="text-xs text-gray-400">{filteredPlayers.length} player{filteredPlayers.length !== 1 ? 's' : ''}</div>
+                                  <div className="text-xs text-muted">{filteredPlayers.length} player{filteredPlayers.length !== 1 ? 's' : ''}</div>
                                   <PlayerGrid players={filteredPlayers} onSelect={setProfileUserId} pageSize={PLAYERS_PER_PAGE} />
                                 </>
                               )}

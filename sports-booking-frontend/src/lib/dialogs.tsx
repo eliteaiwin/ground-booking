@@ -88,12 +88,12 @@ export function DialogHost() {
   return (
     <>
       {current && o && (
-        <div className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4" data-testid="app-dialog"
+        <div className="fixed inset-0 z-[100] bg-scrim/50 flex items-center justify-center p-4" data-testid="app-dialog"
           onClick={() => close(false)}>
-          <div role="dialog" aria-modal="true" className="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 space-y-3"
+          <div role="dialog" aria-modal="true" className="bg-surface rounded-xl shadow-xl w-full max-w-sm p-5 space-y-3"
             onClick={e => e.stopPropagation()}>
-            {o.title && <h3 className="font-semibold text-gray-900 text-base">{o.title}</h3>}
-            {o.message && <div className="text-sm text-gray-700 whitespace-pre-line">{o.message}</div>}
+            {o.title && <h3 className="font-semibold text-text text-base">{o.title}</h3>}
+            {o.message && <div className="text-sm text-text whitespace-pre-line">{o.message}</div>}
             {current.kind === 'prompt' && (
               <input ref={inputRef} value={value} onChange={e => setValue(e.target.value)} placeholder={current.opts.placeholder}
                 onKeyDown={e => { if (e.key === 'Enter') close(true); }} data-testid="app-dialog-input"
@@ -104,7 +104,7 @@ export function DialogHost() {
                 {o.cancelLabel || 'Cancel'}
               </Button>
               <Button ref={confirmRef} size="sm" onClick={() => close(true)} data-testid="app-dialog-ok"
-                className={danger ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-green-600 hover:bg-green-700 text-white'}>
+                className={danger ? 'bg-danger hover:bg-danger/90 text-on-danger' : 'bg-primary hover:bg-primary/90 text-on-danger'}>
                 {o.confirmLabel || 'OK'}
               </Button>
             </div>
@@ -114,7 +114,7 @@ export function DialogHost() {
       <div className="fixed bottom-4 inset-x-0 z-[110] flex flex-col items-center gap-2 pointer-events-none px-4">
         {toasts.map(t => (
           <div key={t.id} data-testid="app-toast" role="status"
-            className="pointer-events-auto bg-gray-900/90 text-white text-sm rounded-lg px-4 py-2 shadow-lg max-w-md text-center animate-in fade-in">
+            className="pointer-events-auto bg-text/90 text-on-hero text-sm rounded-lg px-4 py-2 shadow-lg max-w-md text-center animate-in fade-in">
             {t.text}
           </div>
         ))}

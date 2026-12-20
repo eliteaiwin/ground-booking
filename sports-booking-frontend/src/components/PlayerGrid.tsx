@@ -61,7 +61,7 @@ export default function PlayerGrid({ players, onSelect, pageSize = 10 }: Props) 
 
   const Header = ({ k, label, className = '' }: { k: SortKey; label: string; className?: string }) => (
     <th className={`px-1.5 py-1 font-medium ${className}`}>
-      <button type="button" onClick={() => toggle(k)} className="inline-flex items-center gap-0.5 hover:text-gray-900">
+      <button type="button" onClick={() => toggle(k)} className="inline-flex items-center gap-0.5 hover:text-text">
         {label}
         {sortKey === k ? (desc ? <ArrowDown size={10} /> : <ArrowUp size={10} />) : <ArrowUpDown size={10} className="opacity-40" />}
       </button>
@@ -72,7 +72,7 @@ export default function PlayerGrid({ players, onSelect, pageSize = 10 }: Props) 
     <div>
       <div className="overflow-x-auto border rounded">
         <table className="w-full text-xs">
-          <thead className="bg-gray-50 text-gray-600">
+          <thead className="bg-bg text-muted">
             <tr>
               <Header k="name" label="Name" className="text-left" />
               <Header k="sports" label="Sports" className="text-left" />
@@ -83,7 +83,7 @@ export default function PlayerGrid({ players, onSelect, pageSize = 10 }: Props) 
           </thead>
           <tbody>
             {rows.map(p => (
-              <tr key={p.user_id} onClick={() => onSelect(p.user_id)} className="border-t cursor-pointer hover:bg-green-50" data-testid="player-grid-row">
+              <tr key={p.user_id} onClick={() => onSelect(p.user_id)} className="border-t cursor-pointer hover:bg-success-soft" data-testid="player-grid-row">
                 <td className="px-1.5 py-1.5 font-medium">{preferredName(p)}</td>
                 <td className="px-1.5 py-1.5" title={p.sports.map(sportLabel).join(', ')}>{p.sports.map(sportIconChar).join(' ')}</td>
                 <td className="px-1.5 py-1.5 text-right">{p.age ?? '—'}</td>

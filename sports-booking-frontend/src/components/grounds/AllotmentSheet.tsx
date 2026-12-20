@@ -197,12 +197,12 @@ export default function AllotmentSheet({ groundId, groups, date: dateProp, onDat
   };
 
   if (!sports.length) {
-    return <p className="text-sm text-gray-500 p-4">Add the sports this ground offers in the Details tab first.</p>;
+    return <p className="text-sm text-muted p-4">Add the sports this ground offers in the Details tab first.</p>;
   }
 
   if (loaded && sports.length === 0) {
     return (
-      <p className="text-sm text-gray-600 bg-amber-50 border border-amber-200 rounded-md p-3" data-testid="allot-no-sports">
+      <p className="text-sm text-muted bg-warning-soft border border-warning/40 rounded-md p-3" data-testid="allot-no-sports">
         No sports set up for this ground yet. Open <b>Details</b>, tick the sports played here (and their pitch formats), tap Save details, then come back to Allot.
       </p>
     );
@@ -240,18 +240,18 @@ export default function AllotmentSheet({ groundId, groups, date: dateProp, onDat
         )}
       </div>
 
-      <div className="flex flex-wrap gap-3 text-xs text-gray-600">
-        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-200 border border-green-400" /> Free for rent</span>
-        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-gray-200" /> Not free for {format || 'this pitch'}</span>
-        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-red-500" /> Allotted</span>
-        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-red-300 border border-dashed border-red-600" /> Game without allotment</span>
+      <div className="flex flex-wrap gap-3 text-xs text-muted">
+        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-success-soft border border-primary" /> Free for rent</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-surface-2" /> Not free for {format || 'this pitch'}</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-danger" /> Allotted</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-danger border border-dashed border-danger" /> Game without allotment</span>
       </div>
 
-      {info && <pre className="whitespace-pre-wrap text-xs bg-green-50 text-green-800 p-2 rounded">{info}</pre>}
-      {error && <p className="text-xs bg-red-50 text-red-700 p-2 rounded">{error}</p>}
+      {info && <pre className="whitespace-pre-wrap text-xs bg-success-soft text-primary p-2 rounded">{info}</pre>}
+      {error && <p className="text-xs bg-danger-soft text-danger p-2 rounded">{error}</p>}
 
-      <div className="bg-white rounded-lg border shadow-sm">
-        <div className="flex border-b text-xs font-semibold text-gray-700">
+      <div className="bg-surface rounded-lg border shadow-sm">
+        <div className="flex border-b text-xs font-semibold text-text">
           <div className="w-12 shrink-0" />
           <div className="flex-1 flex">
             {pitches.map((p) => (
@@ -265,7 +265,7 @@ export default function AllotmentSheet({ groundId, groups, date: dateProp, onDat
           <div className="flex">
             <div className="w-12 shrink-0">
               {Array.from({ length: 24 }, (_, h) => (
-                <div key={h} className="text-[10px] text-gray-500 text-right pr-1 border-b" style={{ height: SLOT_PX * 2 }}>
+                <div key={h} className="text-[10px] text-muted text-right pr-1 border-b" style={{ height: SLOT_PX * 2 }}>
                   {`${String(h).padStart(2, '0')}:00`}
                 </div>
               ))}
@@ -285,7 +285,7 @@ export default function AllotmentSheet({ groundId, groups, date: dateProp, onDat
                       disabled={busy || !canManage}
                       onClick={() => openDraft(p.number, p.label, start)}
                       aria-label={`${p.label} ${minutesToTime(start)} ${busy ? 'not free' : 'free'}`}
-                      className={`absolute border-l border-b ${i % 2 ? 'border-b-gray-300' : 'border-b-gray-100'} ${busy ? 'bg-gray-200' : 'bg-green-100 hover:bg-green-300'} ${isDraft ? 'ring-2 ring-green-700 z-10' : ''}`}
+                      className={`absolute border-l border-b ${i % 2 ? 'border-b-border' : 'border-b-border'} ${busy ? 'bg-surface-2' : 'bg-success-soft hover:bg-primary-fill'} ${isDraft ? 'ring-2 ring-primary z-10' : ''}`}
                       style={{ left: `${left}%`, width: `${width}%`, top: i * SLOT_PX, height: SLOT_PX }}
                     />
                   );
@@ -300,7 +300,7 @@ export default function AllotmentSheet({ groundId, groups, date: dateProp, onDat
                     key={`${it.kind}-${it.id}`}
                     type="button"
                     onClick={() => { setDraft(null); setSelected(it); }}
-                    className={`absolute z-20 rounded text-left px-1 overflow-hidden text-[10px] leading-tight shadow ${isAllotment ? 'bg-red-500 text-white' : 'bg-red-300 text-red-900 border border-dashed border-red-600'}`}
+                    className={`absolute z-20 rounded text-left px-1 overflow-hidden text-[10px] leading-tight shadow ${isAllotment ? 'bg-danger text-on-danger' : 'bg-danger text-danger border border-dashed border-danger'}`}
                     style={{
                       left: `calc(${(lo / totalUnits) * 100}% + 2px)`,
                       width: `calc(${((hi - lo) / totalUnits) * 100}% - 4px)`,
@@ -321,7 +321,7 @@ export default function AllotmentSheet({ groundId, groups, date: dateProp, onDat
       </div>
 
       {draft && (
-        <div className="fixed inset-x-0 bottom-0 z-40 bg-white border-t shadow-2xl p-4 pb-[calc(1rem+var(--sab))] max-w-lg mx-auto rounded-t-xl space-y-3">
+        <div className="fixed inset-x-0 bottom-0 z-40 bg-surface border-t shadow-2xl p-4 pb-[calc(1rem+var(--sab))] max-w-lg mx-auto rounded-t-xl space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold">Allot {draft.label}{draft.repeat === 'range' ? '' : ` on ${date}`}</h3>
             <button type="button" aria-label="Close" onClick={() => setDraft(null)}><X size={18} /></button>
@@ -385,7 +385,7 @@ export default function AllotmentSheet({ groundId, groups, date: dateProp, onDat
             </div>
           </div>
           {draft.repeat === 'range' && (
-            <div className="space-y-2 bg-gray-50 rounded-md p-2" data-testid="allot-range">
+            <div className="space-y-2 bg-bg rounded-md p-2" data-testid="allot-range">
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label htmlFor="allot-from">From</Label>
@@ -402,7 +402,7 @@ export default function AllotmentSheet({ groundId, groups, date: dateProp, onDat
                   return (
                     <button key={d} type="button" aria-pressed={on}
                       onClick={() => setDraft({ ...draft, weekdays: on ? draft.weekdays.filter((x) => x !== i) : [...draft.weekdays, i] })}
-                      className={`flex-1 rounded border text-xs py-1 ${on ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-500'}`}>
+                      className={`flex-1 rounded border text-xs py-1 ${on ? 'bg-primary text-on-primary border-primary' : 'bg-surface text-muted'}`}>
                       {d}
                     </button>
                   );
@@ -411,15 +411,15 @@ export default function AllotmentSheet({ groundId, groups, date: dateProp, onDat
             </div>
           )}
           <Input placeholder="Note (optional)" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
-          {error && <p className="text-xs bg-red-50 text-red-700 p-2 rounded" data-testid="allot-error">{error}</p>}
-          <Button className="w-full bg-green-600 hover:bg-green-700" disabled={saving} onClick={confirm}>
+          {error && <p className="text-xs bg-danger-soft text-danger p-2 rounded" data-testid="allot-error">{error}</p>}
+          <Button className="w-full bg-primary hover:bg-primary/90" disabled={saving} onClick={confirm}>
             {saving ? 'Allotting...' : 'Confirm allotment'}
           </Button>
         </div>
       )}
 
       {selected && (
-        <div className="fixed inset-x-0 bottom-0 z-40 bg-white border-t shadow-2xl p-4 pb-[calc(1rem+var(--sab))] max-w-lg mx-auto rounded-t-xl space-y-2 text-sm">
+        <div className="fixed inset-x-0 bottom-0 z-40 bg-surface border-t shadow-2xl p-4 pb-[calc(1rem+var(--sab))] max-w-lg mx-auto rounded-t-xl space-y-2 text-sm">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold">{selected.pitch_label} · {selected.start.slice(11)}–{selected.end.slice(11)}</h3>
             <button type="button" aria-label="Close" onClick={() => setSelected(null)}><X size={18} /></button>
@@ -430,15 +430,15 @@ export default function AllotmentSheet({ groundId, groups, date: dateProp, onDat
               <p>Rent: {formatMoney(selected.rent || 0, currency)} · {selected.rent_paid ? 'Paid' : 'Not paid'}</p>
               {(occ?.items || [])
                 .filter((it) => it.kind === 'game' && it.allotment_id === selected.id)
-                .map((g) => <p key={g.id} className="text-xs text-gray-600">Game: {g.title} ({g.status})</p>)}
+                .map((g) => <p key={g.id} className="text-xs text-muted">Game: {g.title} ({g.status})</p>)}
               {canManage && (
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Button size="sm" variant="outline" onClick={() => toggleRentPaid(selected)}>
                     {selected.rent_paid ? 'Mark unpaid' : 'Mark rent paid'}
                   </Button>
-                  <Button size="sm" variant="outline" className="text-red-600" onClick={() => cancel(selected, false)}>Cancel</Button>
+                  <Button size="sm" variant="outline" className="text-danger" onClick={() => cancel(selected, false)}>Cancel</Button>
                   {selected.series_key && (
-                    <Button size="sm" variant="outline" className="text-red-600" onClick={() => cancel(selected, true)}>
+                    <Button size="sm" variant="outline" className="text-danger" onClick={() => cancel(selected, true)}>
                       Cancel this &amp; later weeks
                     </Button>
                   )}

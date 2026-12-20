@@ -36,15 +36,15 @@ const APP_NAMES: Record<App, string> = { paytm: 'Paytm', phonepe: 'PhonePe', gpa
 
 export function AppBadge({ app }: { app: App }) {
   const base = 'inline-flex items-center justify-center w-12 h-7 rounded-md text-[10px] font-extrabold shrink-0';
-  if (app === 'paytm') return <span className={`${base} bg-[#00BAF2] text-white`} aria-label="Paytm">Paytm</span>;
-  if (app === 'phonepe') return <span className={`${base} bg-[#5F259F] text-white text-[9px]`} aria-label="PhonePe">PhonePe</span>;
-  if (app === 'cred') return <span className={`${base} bg-black text-white tracking-wider`} aria-label="CRED">CRED</span>;
+  if (app === 'paytm') return <span className={`${base} bg-primary text-on-primary`} aria-label="Paytm">Paytm</span>;
+  if (app === 'phonepe') return <span className={`${base} bg-primary text-on-primary text-[9px]`} aria-label="PhonePe">PhonePe</span>;
+  if (app === 'cred') return <span className={`${base} bg-scrim text-on-hero tracking-wider`} aria-label="CRED">CRED</span>;
   if (app === 'gpay') return (
-    <span className={`${base} bg-white border text-xs`} aria-label="Google Pay">
-      <span className="text-[#4285F4]">G</span><span className="text-[#EA4335]">P</span><span className="text-[#FBBC05]">a</span><span className="text-[#34A853]">y</span>
+    <span className={`${base} bg-surface border text-xs`} aria-label="Google Pay">
+      <span className="text-text">G</span><span className="text-text">P</span><span className="text-text">a</span><span className="text-text">y</span>
     </span>
   );
-  return <span className={`${base} bg-white border italic`} aria-label="UPI"><span className="text-[#097939]">U</span><span className="text-[#ED752E]">PI</span></span>;
+  return <span className={`${base} bg-surface border italic`} aria-label="UPI"><span className="text-primary">U</span><span className="text-warning">PI</span></span>;
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -52,7 +52,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button type="button" aria-label={`Copy ${text}`} data-testid="copy-pay-method"
       onClick={() => { navigator.clipboard?.writeText(text).catch(() => {}); setDone(true); setTimeout(() => setDone(false), 1500); }}
-      className={`p-1.5 rounded-md border ${done ? 'text-green-600 border-green-300' : 'text-gray-500 hover:text-green-600'}`}>
+      className={`p-1.5 rounded-md border ${done ? 'text-primary border-primary/30' : 'text-muted hover:text-primary'}`}>
       {done ? <Check size={16} /> : <Copy size={16} />}
     </button>
   );
@@ -66,7 +66,7 @@ export function PayTo({ receiver, className = '' }: { receiver: PublicReceiver; 
       <span className={`inline-flex items-center gap-1.5 ${className}`} data-testid="pay-to">
         Pay to: <strong>{receiver.nick_name}</strong>
         <button type="button" onClick={() => setOpen(true)} aria-label="Ways to pay" data-testid="pay-to-wallet"
-          className="p-1 rounded-full bg-green-100 text-green-700 hover:bg-green-200">
+          className="p-1 rounded-full bg-success-soft text-primary hover:bg-success-soft">
           <Wallet size={16} />
         </button>
       </span>
@@ -80,14 +80,14 @@ export function PayTo({ receiver, className = '' }: { receiver: PublicReceiver; 
                 <div key={`${m.kind}-${m.value}`} className="flex items-center gap-3 p-2 border rounded-lg">
                   <AppBadge app={app} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] text-gray-500">{m.kind === 'upi' ? `${APP_NAMES[app] === 'UPI' ? '' : APP_NAMES[app] + ' '}UPI ID` : METHOD_LABELS[m.kind]}</div>
+                    <div className="text-[11px] text-muted">{m.kind === 'upi' ? `${APP_NAMES[app] === 'UPI' ? '' : APP_NAMES[app] + ' '}UPI ID` : METHOD_LABELS[m.kind]}</div>
                     <div className="text-sm font-medium break-all">{m.value}</div>
                   </div>
                   <CopyButton text={m.value} />
                 </div>
               );
             })}
-            <p className="text-xs text-gray-500">Copy a UPI ID or number, pay in your app, then come back and tap Mark as paid.</p>
+            <p className="text-xs text-muted">Copy a UPI ID or number, pay in your app, then come back and tap Mark as paid.</p>
           </div>
         </DialogContent>
       </Dialog>
@@ -120,7 +120,7 @@ export function ReceiverSelect({ groundName, value, onChange, autoPick = false }
         </SelectContent>
       </Select>
       {groundName && options.length === 0 && (
-        <p className="text-xs text-gray-500">No payment receivers for this ground yet. Add them under Dashboard → Receivers.</p>
+        <p className="text-xs text-muted">No payment receivers for this ground yet. Add them under Dashboard → Receivers.</p>
       )}
     </div>
   );

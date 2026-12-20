@@ -47,18 +47,18 @@ const mediaUrl = (path: string) => `${import.meta.env.VITE_API_URL || ''}${path}
 
 const insightIcon = (category: string) => {
   switch (category) {
-    case 'goals': return <Goal size={16} className="text-green-600" />;
-    case 'own_goals': return <Frown size={16} className="text-red-500" />;
-    case 'payments': return <Wallet size={16} className="text-blue-600" />;
-    case 'streak': return <Flame size={16} className="text-orange-500" />;
-    case 'fame': return <Trophy size={16} className="text-yellow-500" />;
-    default: return <Users size={16} className="text-purple-600" />;
+    case 'goals': return <Goal size={16} className="text-primary" />;
+    case 'own_goals': return <Frown size={16} className="text-danger" />;
+    case 'payments': return <Wallet size={16} className="text-primary" />;
+    case 'streak': return <Flame size={16} className="text-warning" />;
+    case 'fame': return <Trophy size={16} className="text-warning" />;
+    default: return <Users size={16} className="text-primary" />;
   }
 };
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="flex justify-between gap-3">
-    <span className="text-gray-500 shrink-0">{label}</span>
+    <span className="text-muted shrink-0">{label}</span>
     <span className="font-medium text-right break-all">{children}</span>
   </div>
 );
@@ -99,19 +99,19 @@ export default function PlayerProfileDialog({ userId, onClose, sport, gameId, ch
   const mainPhoto = (s && sport && s.photos.find(p => p.purpose === sport.toLowerCase())?.filename) || s?.profile_pic || '';
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 bg-scrim/50 flex items-center justify-center z-50 p-4" onMouseDown={onClose}>
       <div
-        className="bg-white rounded-xl shadow-lg max-w-sm w-full p-5 relative max-h-[90vh] overflow-y-auto"
+        className="bg-surface rounded-xl shadow-lg max-w-sm w-full p-5 relative max-h-[90vh] overflow-y-auto"
         data-profile-modal
         onMouseDown={e => e.stopPropagation()}
       >
-        <button type="button" aria-label="Close" className="absolute top-3 right-3 text-gray-400 hover:text-gray-600" onClick={onClose}>
+        <button type="button" aria-label="Close" className="absolute top-3 right-3 text-muted hover:text-muted" onClick={onClose}>
           <X size={18} />
         </button>
         {error ? (
-          <p className="text-sm text-red-600 text-center py-6">{error}</p>
+          <p className="text-sm text-danger text-center py-6">{error}</p>
         ) : !s ? (
-          <p className="text-sm text-gray-500 text-center py-6">Loading...</p>
+          <p className="text-sm text-muted text-center py-6">Loading...</p>
         ) : (
           <>
             <div className="flex flex-col items-center mb-4">
@@ -123,7 +123,7 @@ export default function PlayerProfileDialog({ userId, onClose, sport, gameId, ch
                 <span className="mb-2"><PlayerAvatar size="lg" gender={s.gender} /></span>
               )}
               <h3 className="text-lg font-bold text-center">{s.display_name || s.name}</h3>
-              {s.display_name && <p className="text-xs text-gray-500">{s.name}</p>}
+              {s.display_name && <p className="text-xs text-muted">{s.name}</p>}
               {s.sports.length > 0 && (
                 <p className="text-sm mt-1" title={s.sports.map(sportLabel).join(', ')}>{s.sports.map(sportIconChar).join(' ')}</p>
               )}
@@ -133,7 +133,7 @@ export default function PlayerProfileDialog({ userId, onClose, sport, gameId, ch
                 <TabsTrigger value="info" className="flex-1">Info</TabsTrigger>
                 <TabsTrigger value="photos" className="flex-1">Photos{photoCount ? ` (${photoCount})` : ''}</TabsTrigger>
                 <TabsTrigger value="insights" className="flex-1 gap-1">
-                  <Sparkles size={14} className="text-purple-500" /> Insights
+                  <Sparkles size={14} className="text-primary" /> Insights
                 </TabsTrigger>
                 {canSeePayments && <TabsTrigger value="payments" className="flex-1">Payment</TabsTrigger>}
               </TabsList>
@@ -161,34 +161,34 @@ export default function PlayerProfileDialog({ userId, onClose, sport, gameId, ch
                   </div>
                   {s.grounds.length > 0 && (
                     <div className="pt-2 border-t">
-                      <p className="text-gray-500 mb-1">Plays at</p>
+                      <p className="text-muted mb-1">Plays at</p>
                       <ul className="space-y-1">
                         {s.grounds.map(g => (
                           <li key={g.ground_name} className="flex justify-between text-xs">
-                            <span>{g.ground_name}</span><span className="text-gray-500">{g.games} game{g.games !== 1 ? 's' : ''}</span>
+                            <span>{g.ground_name}</span><span className="text-muted">{g.games} game{g.games !== 1 ? 's' : ''}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
                   )}
-                  {s.member_since && <p className="text-xs text-gray-400 pt-1">Member since {s.member_since.slice(0, 10)}</p>}
+                  {s.member_since && <p className="text-xs text-muted pt-1">Member since {s.member_since.slice(0, 10)}</p>}
                   {children}
                 </div>
               </TabsContent>
               <TabsContent value="photos">
                 {photoCount === 0 ? (
-                  <p className="text-sm text-gray-500 text-center py-4">No photos yet</p>
+                  <p className="text-sm text-muted text-center py-4">No photos yet</p>
                 ) : (
                   <div className="space-y-3">
                     {s.photos.length > 0 && (
                       <div>
-                        <p className="text-xs text-gray-500 mb-1">Profile photos</p>
+                        <p className="text-xs text-muted mb-1">Profile photos</p>
                         <div className="grid grid-cols-3 gap-2">
                           {s.photos.map(p => (
                             <button type="button" key={`p${p.id}-${p.filename}`} onClick={() => setEnlarged(api.getProfilePicUrl(p.filename))} className="relative">
                               <img src={api.getProfilePicUrl(p.filename)} alt={p.purpose} className="w-full aspect-square object-cover rounded" />
                               {p.purpose && p.purpose !== 'profile' && (
-                                <span className="absolute bottom-0 inset-x-0 text-[10px] bg-black/50 text-white rounded-b">{sportLabel(p.purpose)}</span>
+                                <span className="absolute bottom-0 inset-x-0 text-[10px] bg-scrim/50 text-on-hero rounded-b">{sportLabel(p.purpose)}</span>
                               )}
                             </button>
                           ))}
@@ -197,12 +197,12 @@ export default function PlayerProfileDialog({ userId, onClose, sport, gameId, ch
                     )}
                     {s.game_photos.length > 0 && (
                       <div>
-                        <p className="text-xs text-gray-500 mb-1">From games</p>
+                        <p className="text-xs text-muted mb-1">From games</p>
                         <div className="grid grid-cols-3 gap-2">
                           {s.game_photos.map(p => (
                             <button type="button" key={`g${p.id}`} onClick={() => setEnlarged(mediaUrl(p.file_path))} className="text-left">
                               <img src={mediaUrl(p.file_path)} alt={p.caption || p.ground_name} className="w-full aspect-square object-cover rounded" />
-                              <span className="block text-[10px] text-gray-500 truncate">{p.ground_name} · {p.game_date}</span>
+                              <span className="block text-[10px] text-muted truncate">{p.ground_name} · {p.game_date}</span>
                             </button>
                           ))}
                         </div>
@@ -213,17 +213,17 @@ export default function PlayerProfileDialog({ userId, onClose, sport, gameId, ch
               </TabsContent>
               <TabsContent value="insights">
                 {insightsError ? (
-                  <p className="text-sm text-red-600 text-center py-4">{insightsError}</p>
+                  <p className="text-sm text-danger text-center py-4">{insightsError}</p>
                 ) : !insights ? (
-                  <p className="text-sm text-gray-500 text-center py-4">Analysing games...</p>
+                  <p className="text-sm text-muted text-center py-4">Analysing games...</p>
                 ) : insights.length === 0 ? (
-                  <p className="text-sm text-gray-500 text-center py-4">Not enough games yet</p>
+                  <p className="text-sm text-muted text-center py-4">Not enough games yet</p>
                 ) : (
                   <ul className="space-y-2 max-h-80 overflow-y-auto">
                     {insights.map((insight, idx) => (
-                      <li key={idx} className="flex items-start gap-2 text-sm bg-gray-50 rounded-lg p-2">
+                      <li key={idx} className="flex items-start gap-2 text-sm bg-bg rounded-lg p-2">
                         <span className="mt-0.5 shrink-0">{insightIcon(insight.category)}</span>
-                        <span className="text-gray-800">{insight.text}</span>
+                        <span className="text-text">{insight.text}</span>
                       </li>
                     ))}
                   </ul>
@@ -239,7 +239,7 @@ export default function PlayerProfileDialog({ userId, onClose, sport, gameId, ch
         )}
       </div>
       {enlarged && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60] p-4" onMouseDown={e => { e.stopPropagation(); setEnlarged(null); }}>
+        <div className="fixed inset-0 bg-scrim/80 flex items-center justify-center z-[60] p-4" onMouseDown={e => { e.stopPropagation(); setEnlarged(null); }}>
           <img src={enlarged} alt="" className="max-w-full max-h-full rounded" />
         </div>
       )}

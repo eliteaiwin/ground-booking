@@ -38,34 +38,34 @@ export default function DeleteAccount() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 to-orange-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-danger-soft to-warning-soft flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardContent className="p-6">
           <div className="text-center mb-6">
             <div className="w-16 h-16 mx-auto mb-3"><AppLogo size={64} /></div>
-            <h1 className="text-xl font-bold text-gray-800"><span className="text-red-600">Elite</span> Turf Booking</h1>
-            <h2 className="text-lg font-semibold text-red-600 mt-2">Delete Account</h2>
-            <p className="text-sm text-gray-500 mt-1">
+            <h1 className="text-xl font-bold text-text"><span className="text-danger">Elite</span> Turf Booking</h1>
+            <h2 className="text-lg font-semibold text-danger mt-2">Delete Account</h2>
+            <p className="text-sm text-muted mt-1">
               Permanently delete your Elite Turf Booking account and all associated data
             </p>
           </div>
 
           {success ? (
             <div className="text-center py-4">
-              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                <Trash2 className="text-green-600" size={24} />
+              <div className="w-12 h-12 bg-success-soft rounded-full flex items-center justify-center mx-auto mb-3">
+                <Trash2 className="text-primary" size={24} />
               </div>
-              <div className="text-green-700 font-semibold mb-2">Account scheduled for deletion</div>
-              <p className="text-sm text-gray-500">
+              <div className="text-primary font-semibold mb-2">Account scheduled for deletion</div>
+              <p className="text-sm text-muted">
                 Your data will be retained for 90 days. If you log back in within that period, your account will be restored automatically. After 90 days, your phone number and email will be permanently removed.
               </p>
             </div>
           ) : (
             <>
-              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+              <div className="bg-warning-soft border border-warning/40 rounded-lg p-3 mb-4">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="text-amber-500 flex-shrink-0 mt-0.5" size={18} />
-                  <div className="text-sm text-amber-800">
+                  <AlertTriangle className="text-warning flex-shrink-0 mt-0.5" size={18} />
+                  <div className="text-sm text-warning">
                     <strong>Warning:</strong> Deleting your account will schedule permanent removal of:
                     <ul className="list-disc ml-4 mt-1 space-y-0.5">
                       <li>Your profile and personal information</li>
@@ -81,7 +81,7 @@ export default function DeleteAccount() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                  <label className="block text-sm font-medium text-text mb-1">Phone Number</label>
                   <input
                     type="tel"
                     value={phone}
@@ -93,7 +93,7 @@ export default function DeleteAccount() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                  <label className="block text-sm font-medium text-text mb-1">Password</label>
                   <input
                     type="password"
                     value={password}
@@ -105,7 +105,7 @@ export default function DeleteAccount() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Reason (optional)</label>
+                  <label className="block text-sm font-medium text-text mb-1">Reason (optional)</label>
                   <textarea
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
@@ -116,11 +116,11 @@ export default function DeleteAccount() {
                   />
                 </div>
 
-                {error && <p className="text-red-500 text-sm">{error}</p>}
+                {error && <p className="text-danger text-sm">{error}</p>}
 
                 {confirmStep && (
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
-                    <p className="text-sm text-red-700 font-medium">
+                  <div className="bg-danger-soft border border-danger/40 rounded-lg p-3 text-center">
+                    <p className="text-sm text-danger font-medium">
                       Are you sure? Click "Delete My Account" again to confirm. Your data will be kept for 90 days before permanent removal.
                     </p>
                   </div>
@@ -128,7 +128,7 @@ export default function DeleteAccount() {
 
                 <Button
                   type="submit"
-                  className={`w-full ${confirmStep ? 'bg-red-600 hover:bg-red-700' : 'bg-red-500 hover:bg-red-600'}`}
+                  className={`w-full ${confirmStep ? 'bg-danger hover:bg-danger/90' : 'bg-danger hover:bg-danger'}`}
                   disabled={loading}
                 >
                   {loading ? 'Deleting...' : confirmStep ? 'Confirm Delete My Account' : 'Delete My Account'}
@@ -138,7 +138,7 @@ export default function DeleteAccount() {
           )}
 
           <div className="mt-6 pt-4 border-t text-center">
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-muted">
               Need help? Contact us at support@turfbooking.app
             </p>
           </div>

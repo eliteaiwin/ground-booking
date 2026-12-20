@@ -79,12 +79,12 @@ export default function ModeratorGroups({ groundId, location, groups, canManage,
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-muted">
         Name a set of moderators (e.g. “Sun Whitefield Mod”) and allot pitches to the whole group. A person can be in several groups.
         Groups can sit under a parent group (e.g. “Lobo Sun Mod” under “Lobo Mod Gang”): a slot allotted to the parent covers everyone in its sub-groups.
         Games played on a group’s allotment are only visible to, and managed by, that group’s moderators.
       </p>
-      {error && <p className="text-xs bg-red-50 text-red-700 p-2 rounded">{error}</p>}
+      {error && <p className="text-xs bg-danger-soft text-danger p-2 rounded">{error}</p>}
       {canManage && (
         <form
           className="space-y-2"
@@ -96,12 +96,12 @@ export default function ModeratorGroups({ groundId, location, groups, canManage,
         >
           <div className="flex gap-2">
             <Input placeholder="New group name, e.g. Tue Whitefield Mod" value={newName} onChange={(e) => setNewName(e.target.value)} />
-            <Button type="submit" className="bg-amber-600 hover:bg-amber-700"><Plus size={14} className="mr-1" />Create</Button>
+            <Button type="submit" className="bg-warning hover:bg-warning/90"><Plus size={14} className="mr-1" />Create</Button>
           </div>
           {groups.length > 0 && (
-            <label className="flex items-center gap-2 text-xs text-gray-600">
+            <label className="flex items-center gap-2 text-xs text-muted">
               Under
-              <select data-testid="new-group-parent" className="border rounded px-2 py-1 bg-white flex-1" value={newParent} onChange={(e) => setNewParent(e.target.value)}>
+              <select data-testid="new-group-parent" className="border rounded px-2 py-1 bg-surface flex-1" value={newParent} onChange={(e) => setNewParent(e.target.value)}>
                 <option value="">No parent (top level)</option>
                 {tree.map(({ group, depth }) => (
                   <option key={group.id} value={group.id}>{'\u00a0\u00a0'.repeat(depth)}{group.name}</option>
@@ -111,20 +111,20 @@ export default function ModeratorGroups({ groundId, location, groups, canManage,
           )}
         </form>
       )}
-      {groups.length === 0 && <p className="text-sm text-gray-500 text-center py-6">No moderator groups yet.</p>}
+      {groups.length === 0 && <p className="text-sm text-muted text-center py-6">No moderator groups yet.</p>}
       {tree.map(({ group: g, depth }) => (
-        <Card key={g.id} style={depth ? { marginLeft: depth * 16, width: `calc(100% - ${depth * 16}px)` } : undefined} className={depth ? 'border-l-4 border-l-amber-300' : ''} data-testid="group-card">
+        <Card key={g.id} style={depth ? { marginLeft: depth * 16, width: `calc(100% - ${depth * 16}px)` } : undefined} className={depth ? 'border-l-4 border-l-warning/40' : ''} data-testid="group-card">
           <CardContent className="p-3 space-y-2">
             <div className="flex items-center justify-between">
               <h4 className="font-semibold text-sm flex items-center gap-2">
-                <Users size={14} />{g.name} <span className="text-xs text-gray-500 font-normal">({g.members.length})</span>
+                <Users size={14} />{g.name} <span className="text-xs text-muted font-normal">({g.members.length})</span>
               </h4>
               {canManage && (
                 <span className="flex items-center gap-3">
                 <button
                   type="button"
                   aria-label={`Rename ${g.name}`}
-                  className="text-gray-400 hover:text-blue-600"
+                  className="text-muted hover:text-primary"
                   onClick={async () => {
                     const name = (await appPrompt('New group name', g.name))?.trim();
                     if (name && name !== g.name) run(() => api.renameModeratorGroup(g.id, name));
@@ -135,7 +135,7 @@ export default function ModeratorGroups({ groundId, location, groups, canManage,
                 <button
                   type="button"
                   aria-label={`Delete ${g.name}`}
-                  className="text-gray-400 hover:text-red-600"
+                  className="text-muted hover:text-danger"
                   onClick={async () => await appConfirm(`Delete group “${g.name}”?`) && run(() => api.deleteModeratorGroup(g.id))}
                 >
                   <Trash2 size={14} />
@@ -144,14 +144,14 @@ export default function ModeratorGroups({ groundId, location, groups, canManage,
               )}
             </div>
             {g.parent_id != null && nameOf(g.parent_id) && (
-              <p className="text-xs text-gray-500">Sub-group of {nameOf(g.parent_id)}</p>
+              <p className="text-xs text-muted">Sub-group of {nameOf(g.parent_id)}</p>
             )}
             {groups.some((c) => c.parent_id === g.id) && (
-              <p className="text-xs text-gray-500">Sub-groups: {groups.filter((c) => c.parent_id === g.id).map((c) => c.name).join(', ')}</p>
+              <p className="text-xs text-muted">Sub-groups: {groups.filter((c) => c.parent_id === g.id).map((c) => c.name).join(', ')}</p>
             )}
             <div className="flex flex-wrap gap-1">
               {g.members.map((m) => (
-                <span key={m.user_id} className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 text-xs rounded-full px-2 py-0.5">
+                <span key={m.user_id} className="inline-flex items-center gap-1 bg-warning-soft text-warning text-xs rounded-full px-2 py-0.5">
                   {m.name}
                   {canManage && (
                     <button type="button" aria-label={`Remove ${m.name}`} onClick={() => run(() => api.removeModeratorGroupMember(g.id, m.user_id))}>
@@ -160,15 +160,15 @@ export default function ModeratorGroups({ groundId, location, groups, canManage,
                   )}
                 </span>
               ))}
-              {g.members.length === 0 && <span className="text-xs text-gray-400">No members yet</span>}
+              {g.members.length === 0 && <span className="text-xs text-muted">No members yet</span>}
             </div>
             {canManage && groups.length > 1 && (
-              <label className="flex items-center gap-2 text-xs text-gray-600">
+              <label className="flex items-center gap-2 text-xs text-muted">
                 Under
                 <select
                   data-testid="group-parent"
                   aria-label={`Parent group of ${g.name}`}
-                  className="border rounded px-2 py-1 bg-white flex-1"
+                  className="border rounded px-2 py-1 bg-surface flex-1"
                   value={g.parent_id ?? ''}
                   onChange={(e) => run(() => api.setModeratorGroupParent(g.id, e.target.value ? Number(e.target.value) : null))}
                 >
@@ -186,7 +186,7 @@ export default function ModeratorGroups({ groundId, location, groups, canManage,
             )}
             {canManage && (
               <div className="relative">
-                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
                 <Input
                   className="pl-8 text-sm h-8"
                   placeholder="Add person by name or phone..."
@@ -194,15 +194,15 @@ export default function ModeratorGroups({ groundId, location, groups, canManage,
                   onChange={(e) => search(g.id, e.target.value)}
                 />
                 {searchGroup === g.id && hits.length > 0 && (
-                  <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                  <div className="absolute z-10 w-full mt-1 bg-surface border rounded-lg shadow-lg max-h-48 overflow-y-auto">
                     {hits.map((u) => (
                       <button
                         key={u.id}
                         type="button"
-                        className="w-full text-left px-3 py-2 text-sm hover:bg-amber-50 border-b last:border-b-0"
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-warning-soft border-b last:border-b-0"
                         onClick={() => run(() => api.addModeratorGroupMember(g.id, u.id)).then(() => { setQuery(''); setHits([]); })}
                       >
-                        {u.name} <span className="text-xs text-gray-500">{formatPhone(u.phone)}</span>
+                        {u.name} <span className="text-xs text-muted">{formatPhone(u.phone)}</span>
                       </button>
                     ))}
                   </div>

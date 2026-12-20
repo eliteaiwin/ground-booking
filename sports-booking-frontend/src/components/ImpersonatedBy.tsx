@@ -15,15 +15,15 @@ export default function ImpersonatedBy() {
   return (
     <Card data-testid="impersonated-by">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base flex items-center gap-2"><UserCheck size={18} className="text-blue-600" /> Who has impersonated me</CardTitle>
+        <CardTitle className="text-base flex items-center gap-2"><UserCheck size={18} className="text-primary" /> Who has impersonated me</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        {!sessions.length && <p className="text-sm text-gray-500">Nobody is signed in as you.</p>}
+        {!sessions.length && <p className="text-sm text-muted">Nobody is signed in as you.</p>}
         {sessions.map(s => (
-          <div key={s.id} className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
+          <div key={s.id} className="flex items-center justify-between rounded-lg bg-bg px-3 py-2">
             <div>
-              <p className="text-sm font-medium">{s.user.name}{s.is_me && <span className="ml-1 text-xs text-green-700">(You)</span>}</p>
-              <p className="text-xs text-gray-500">since {new Date(`${s.since.replace(' ', 'T')}Z`).toLocaleString()}</p>
+              <p className="text-sm font-medium">{s.user.name}{s.is_me && <span className="ml-1 text-xs text-primary">(You)</span>}</p>
+              <p className="text-xs text-muted">since {new Date(`${s.since.replace(' ', 'T')}Z`).toLocaleString()}</p>
             </div>
             {!s.is_me && (
               <Button size="sm" variant="outline" onClick={() => api.revokeImpersonation(s.id).then(load).catch((e: Error) => notify(e.message))}>Log off</Button>

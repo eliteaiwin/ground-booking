@@ -57,18 +57,18 @@ export default function ChangePassword({ isForced, onComplete }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-success-soft to-success-soft flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardContent className="p-6">
           <div className="text-center mb-6">
-            <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
-              <Lock className="text-orange-600" size={32} />
+            <div className="w-16 h-16 bg-warning-soft rounded-full flex items-center justify-center mx-auto mb-3">
+              <Lock className="text-warning" size={32} />
             </div>
-            <h2 className="text-xl font-bold text-gray-800">
+            <h2 className="text-xl font-bold text-text">
               {isForced ? 'Password Change Required' : 'Change Password'}
             </h2>
             {isForced && (
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm text-muted mt-1">
                 Your administrator has required you to change your password before continuing.
               </p>
             )}
@@ -76,14 +76,14 @@ export default function ChangePassword({ isForced, onComplete }: Props) {
 
           {success ? (
             <div className="text-center py-4">
-              <div className="text-green-600 font-semibold mb-2">Password changed successfully!</div>
-              <p className="text-sm text-gray-500">You will be logged out. Please login with your new password.</p>
+              <div className="text-primary font-semibold mb-2">Password changed successfully!</div>
+              <p className="text-sm text-muted">You will be logged out. Please login with your new password.</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {!isForced && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
+                  <label className="block text-sm font-medium text-text mb-1">Current Password</label>
                   <input
                     type="password"
                     value={currentPassword}
@@ -94,7 +94,7 @@ export default function ChangePassword({ isForced, onComplete }: Props) {
                 </div>
               )}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
+                <label className="block text-sm font-medium text-text mb-1">New Password</label>
                 <input
                   type="password"
                   value={newPassword}
@@ -105,7 +105,7 @@ export default function ChangePassword({ isForced, onComplete }: Props) {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+                <label className="block text-sm font-medium text-text mb-1">Confirm New Password</label>
                 <input
                   type="password"
                   value={confirmPassword}
@@ -115,7 +115,7 @@ export default function ChangePassword({ isForced, onComplete }: Props) {
                   minLength={6}
                 />
               </div>
-              {error && <p className="text-red-500 text-sm">{error}</p>}
+              {error && <p className="text-danger text-sm">{error}</p>}
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? 'Changing...' : 'Change Password'}
               </Button>

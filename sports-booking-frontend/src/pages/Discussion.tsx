@@ -25,7 +25,7 @@ function MessageText({ text, members, className }: { text: string; members: Memb
   return (
     <p className={className}>
       {text.split(re).map((part, i) => (i % 2 === 1
-        ? <span key={i} className="text-blue-700 font-semibold">{part}</span>
+        ? <span key={i} className="text-primary font-semibold">{part}</span>
         : part))}
     </p>
   );
@@ -36,15 +36,15 @@ function ChatMedia({ media }: { media: MediaBrief }) {
   if (media.media_type === 'doc') {
     return (
       <a href={src} target="_blank" rel="noreferrer" data-testid="chat-doc"
-        className="mt-1 flex items-center gap-2 rounded-lg border bg-white px-2.5 py-2 text-sm text-gray-800 hover:bg-gray-50">
-        <FileText size={20} className="text-red-500 shrink-0" />
+        className="mt-1 flex items-center gap-2 rounded-lg border bg-surface px-2.5 py-2 text-sm text-text hover:bg-bg">
+        <FileText size={20} className="text-danger shrink-0" />
         <span className="truncate">{media.file_name || 'Document'}</span>
-        {media.file_size ? <span className="ml-auto text-[10px] text-gray-400 shrink-0">{Math.max(1, Math.round(media.file_size / 1024))} KB</span> : null}
+        {media.file_size ? <span className="ml-auto text-[10px] text-muted shrink-0">{Math.max(1, Math.round(media.file_size / 1024))} KB</span> : null}
       </a>
     );
   }
   return media.media_type === 'video'
-    ? <video src={src} controls className="mt-1 rounded-lg max-h-56 w-full bg-black" data-testid="chat-media" />
+    ? <video src={src} controls className="mt-1 rounded-lg max-h-56 w-full bg-scrim" data-testid="chat-media" />
     : <a href={src} target="_blank" rel="noreferrer"><img src={src} alt="Shared" className="mt-1 rounded-lg max-h-56 w-auto max-w-full object-contain" data-testid="chat-media" /></a>;
 }
 
@@ -116,9 +116,9 @@ function timeAgo(dateStr: string): string {
 
 function EmojiPicker({ onSelect, onClose }: { onSelect: (emoji: string) => void; onClose: () => void }) {
   return (
-    <div className="absolute bottom-full left-0 mb-1 bg-white border rounded-lg shadow-lg p-2 flex gap-1 z-20">
+    <div className="absolute bottom-full left-0 mb-1 bg-surface border rounded-lg shadow-lg p-2 flex gap-1 z-20">
       {EMOJI_OPTIONS.map(emoji => (
-        <button key={emoji} onClick={() => { onSelect(emoji); onClose(); }} className="text-lg hover:bg-gray-100 rounded p-1 transition-transform hover:scale-125">
+        <button key={emoji} onClick={() => { onSelect(emoji); onClose(); }} className="text-lg hover:bg-surface-2 rounded p-1 transition-transform hover:scale-125">
           {emoji}
         </button>
       ))}
@@ -143,16 +143,16 @@ function ReactionBar({ reactions, targetType, targetId, userId, onReact }: {
           <button
             key={r.emoji}
             onClick={() => onReact(targetType, targetId, r.emoji)}
-            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs border transition-colors ${isMine ? 'bg-blue-100 border-blue-300' : 'bg-gray-50 border-gray-200 hover:bg-gray-100'}`}
+            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs border transition-colors ${isMine ? 'bg-success-soft border-primary/30' : 'bg-bg border-border hover:bg-surface-2'}`}
             title={r.users.map(u => u.name).join(', ')}
           >
             <span>{r.emoji}</span>
-            <span className="text-[10px] text-gray-600">{r.count}</span>
+            <span className="text-[10px] text-muted">{r.count}</span>
           </button>
         );
       })}
       <div className="relative">
-        <button onClick={() => setShowPicker(!showPicker)} className="p-0.5 rounded hover:bg-gray-100 text-gray-400">
+        <button onClick={() => setShowPicker(!showPicker)} className="p-0.5 rounded hover:bg-surface-2 text-muted">
           <Smile size={14} />
         </button>
         {showPicker && (
@@ -390,21 +390,21 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
   }, [gameId, viewing, maxChat, maxMedia, seen, seenKey]);
 
   if (loading) {
-    return <div className="text-center text-gray-400 py-8 text-sm">Loading discussion...</div>;
+    return <div className="text-center text-muted py-8 text-sm">Loading discussion...</div>;
   }
 
   const rowButton = (tab: 'chat' | 'media', label: string, unread: number) => (
     <div className={`flex items-center gap-2 ${tab === 'media' ? 'border-t pt-2 mt-1' : ''} ${openRow === tab ? 'mb-2' : ''}`}>
       <button type="button" data-testid={`row-${tab}`} onClick={() => setOpenRow(openRow === tab ? null : tab)}
-        className="flex-1 flex items-center gap-2 py-1.5 text-sm font-semibold text-gray-800 text-left">
-        {tab === 'chat' ? <MessageCircle size={16} className="text-blue-600" /> : <Image size={16} className="text-blue-600" />}
+        className="flex-1 flex items-center gap-2 py-1.5 text-sm font-semibold text-text text-left">
+        {tab === 'chat' ? <MessageCircle size={16} className="text-primary" /> : <Image size={16} className="text-primary" />}
         {label}
-        {unread > 0 && <span className="text-xs font-semibold text-white bg-blue-600 rounded-full px-1.5 min-w-5 text-center" data-testid={`unread-${tab}`}>{unread}</span>}
-        <span className="ml-auto text-gray-400">{openRow === tab ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</span>
+        {unread > 0 && <span className="text-xs font-semibold text-on-primary bg-primary rounded-full px-1.5 min-w-5 text-center" data-testid={`unread-${tab}`}>{unread}</span>}
+        <span className="ml-auto text-muted">{openRow === tab ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</span>
       </button>
       {openRow === tab && (
         <button type="button" onClick={() => { setActiveTab(tab); setFullscreen(true); }} data-testid="discussion-fullscreen"
-          className="p-1 rounded hover:bg-gray-100 text-gray-500" aria-label="Full screen">
+          className="p-1 rounded hover:bg-surface-2 text-muted" aria-label="Full screen">
           <Maximize2 size={16} />
         </button>
       )}
@@ -415,8 +415,8 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
     <Card className={fullscreen ? 'fixed inset-x-0 bottom-0 z-20 rounded-none flex flex-col overflow-hidden' : ''}
       style={fullscreen ? { top: headerBottom || 'var(--sat)' } : undefined} data-testid="discussion">
       {fullscreen ? (
-        <div className="flex items-end gap-1 px-2 pt-2 border-b border-gray-200 bg-gray-50 shrink-0" data-testid="fullscreen-header">
-          <button type="button" onClick={() => { setFullscreen(false); setOpenRow(activeTab); }} className="p-2 mb-0.5 rounded hover:bg-gray-100 text-gray-600" aria-label="Back">
+        <div className="flex items-end gap-1 px-2 pt-2 border-b border-border bg-bg shrink-0" data-testid="fullscreen-header">
+          <button type="button" onClick={() => { setFullscreen(false); setOpenRow(activeTab); }} className="p-2 mb-0.5 rounded hover:bg-surface-2 text-muted" aria-label="Back">
             <ArrowLeft size={18} />
           </button>
           <div className="flex gap-1" role="tablist">
@@ -424,18 +424,18 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
               <button key={t} type="button" role="tab" aria-selected={activeTab === t} onClick={() => setActiveTab(t)}
                 aria-label={t === 'chat' ? 'Chat' : 'Photos and videos'} data-testid={`fs-${t}`}
                 className={`-mb-px flex items-center gap-1.5 px-3 py-1.5 rounded-t-lg text-sm border ${activeTab === t
-                  ? 'relative z-10 bg-white text-green-700 font-semibold border-gray-200 border-t-2 border-t-green-600 border-b-white'
-                  : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-50'}`}>
+                  ? 'relative z-10 bg-surface text-primary font-semibold border-border border-t-2 border-t-primary border-b-surface'
+                  : 'bg-surface-2 text-muted border-border hover:bg-bg'}`}>
                 {t === 'chat' ? <MessageCircle size={16} /> : <Image size={16} />}
                 {t === 'chat' ? 'Chat' : 'Photos'}
               </button>
             ))}
           </div>
           <div className="ml-auto flex items-center mb-0.5">
-            <button type="button" onClick={() => { setFullscreen(false); setOpenRow(activeTab); }} className="p-2 rounded text-gray-500 hover:bg-gray-100" aria-label="Smaller view" data-testid="discussion-fullscreen">
+            <button type="button" onClick={() => { setFullscreen(false); setOpenRow(activeTab); }} className="p-2 rounded text-muted hover:bg-surface-2" aria-label="Smaller view" data-testid="discussion-fullscreen">
               <Minimize2 size={18} />
             </button>
-            <button type="button" onClick={() => setFullscreen(false)} className="p-2 rounded text-gray-500 hover:bg-gray-100" aria-label="Close">
+            <button type="button" onClick={() => setFullscreen(false)} className="p-2 rounded text-muted hover:bg-surface-2" aria-label="Close">
               <X size={18} />
             </button>
           </div>
@@ -443,10 +443,10 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
       ) : rows ? null : (
         <CardHeader className="pb-2">
           <CardTitle className="text-base flex items-center gap-2">
-            <MessageCircle size={18} className="text-blue-600" />
+            <MessageCircle size={18} className="text-primary" />
             Discussion
             <button type="button" onClick={() => setFullscreen(true)} data-testid="discussion-fullscreen"
-              className="ml-auto p-1 rounded hover:bg-gray-100 text-gray-500" aria-label="Full screen">
+              className="ml-auto p-1 rounded hover:bg-surface-2 text-muted" aria-label="Full screen">
               <Maximize2 size={16} />
             </button>
           </CardTitle>
@@ -461,7 +461,7 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
             {/* Messages */}
             <div className={`${fullscreen ? 'flex-1 min-h-0' : 'max-h-80'} overflow-y-auto space-y-2 mb-3 pr-1`}>
               {messages.length === 0 ? (
-                <p className="text-center text-gray-400 text-xs py-6">No messages yet. Start the conversation!</p>
+                <p className="text-center text-muted text-xs py-6">No messages yet. Start the conversation!</p>
               ) : (
                 [...messages].reverse().map(msg => (
                   <MessageBubble
@@ -484,54 +484,54 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
 
             {/* Reply indicator */}
             {replyTo && (
-              <div className="flex items-center gap-2 mb-1 px-2 py-1 bg-blue-50 rounded text-xs text-blue-700">
+              <div className="flex items-center gap-2 mb-1 px-2 py-1 bg-success-soft rounded text-xs text-primary">
                 <Reply size={12} />
                 <span>Replying to {replyTo.name}</span>
-                <button onClick={() => setReplyTo(null)} className="ml-auto text-blue-400 hover:text-blue-600">
+                <button onClick={() => setReplyTo(null)} className="ml-auto text-primary hover:text-primary">
                   <X size={12} />
                 </button>
               </div>
             )}
 
             {attachFile && (
-              <div className="mb-1 px-2 py-1.5 bg-gray-50 border rounded text-xs space-y-1" data-testid="chat-attachment">
+              <div className="mb-1 px-2 py-1.5 bg-bg border rounded text-xs space-y-1" data-testid="chat-attachment">
                 <div className="flex items-center gap-2">
                   {attachFile.type.startsWith('video/') ? <Video size={12} /> : <Image size={12} />}
                   <span className="truncate flex-1">{attachFile.name}</span>
                   <button type="button" onClick={clearAttachment} aria-label="Remove attachment"><X size={12} /></button>
                 </div>
                 {gameId && (
-                  <label className="flex items-center gap-2 text-gray-700">
+                  <label className="flex items-center gap-2 text-text">
                     <input type="checkbox" checked={addToGallery} onChange={e => setAddToGallery(e.target.checked)} data-testid="add-to-gallery" />
                     Add to today's game images
                   </label>
                 )}
               </div>
             )}
-            {chatError && <p className="text-xs text-red-600 mb-1">{chatError}</p>}
+            {chatError && <p className="text-xs text-danger mb-1">{chatError}</p>}
 
             {/* Input */}
             <div className="relative flex gap-1.5 items-center">
               {mentionOptions.length > 0 && (
-                <div className="absolute bottom-full left-0 right-0 mb-1 bg-white border rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto" data-testid="mention-list">
+                <div className="absolute bottom-full left-0 right-0 mb-1 bg-surface border rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto" data-testid="mention-list">
                   {mentionOptions.map(m => (
                     <button key={m.id} type="button" onMouseDown={e => e.preventDefault()} onClick={() => pickMention(m)}
-                      className="block w-full text-left px-3 py-2 text-sm hover:bg-blue-50">@{m.name}</button>
+                      className="block w-full text-left px-3 py-2 text-sm hover:bg-success-soft">@{m.name}</button>
                   ))}
                 </div>
               )}
               {showSmileys && (
-                <div className="absolute bottom-full left-0 mb-1 bg-white border rounded-lg shadow-lg p-2 grid grid-cols-9 gap-0.5 z-20 w-full max-w-xs" data-testid="smiley-picker">
+                <div className="absolute bottom-full left-0 mb-1 bg-surface border rounded-lg shadow-lg p-2 grid grid-cols-9 gap-0.5 z-20 w-full max-w-xs" data-testid="smiley-picker">
                   {SMILEYS.map(e => (
-                    <button key={e} type="button" className="text-xl hover:bg-gray-100 rounded p-0.5"
+                    <button key={e} type="button" className="text-xl hover:bg-surface-2 rounded p-0.5"
                       onClick={() => { setNewMessage(t => t + e); setShowSmileys(false); inputRef.current?.focus(); }}>{e}</button>
                   ))}
                 </div>
               )}
-              <button type="button" onClick={() => setShowSmileys(s => !s)} className="p-1.5 text-gray-500 hover:text-blue-600" aria-label="Smileys" data-testid="smiley-button">
+              <button type="button" onClick={() => setShowSmileys(s => !s)} className="p-1.5 text-muted hover:text-primary" aria-label="Smileys" data-testid="smiley-button">
                 <Smile size={18} />
               </button>
-              <button type="button" onClick={() => attachRef.current?.click()} className="p-1.5 text-gray-500 hover:text-blue-600" aria-label="Attach photo or video" data-testid="attach-button">
+              <button type="button" onClick={() => attachRef.current?.click()} className="p-1.5 text-muted hover:text-primary" aria-label="Attach photo or video" data-testid="attach-button">
                 <Paperclip size={18} />
               </button>
               <input ref={attachRef} type="file" accept="image/*,video/*" className="hidden" data-testid="attach-input"
@@ -571,7 +571,7 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
                 </Button>
 
                 {showUpload && (
-                  <div className="mt-2 p-3 bg-gray-50 rounded-lg space-y-2">
+                  <div className="mt-2 p-3 bg-bg rounded-lg space-y-2">
                     <Input
                       value={uploadCaption}
                       onChange={(e) => setUploadCaption(e.target.value)}
@@ -586,24 +586,24 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
                       className="text-xs w-full"
                       disabled={uploading}
                     />
-                    {uploading && <p className="text-xs text-blue-600">Uploading...</p>}
+                    {uploading && <p className="text-xs text-primary">Uploading...</p>}
                   </div>
                 )}
               </div>
             ) : (
-              <p className="text-xs text-gray-400 mb-3">Media upload is available after the game is completed.</p>
+              <p className="text-xs text-muted mb-3">Media upload is available after the game is completed.</p>
             )}
 
             {/* Media grid */}
             {media.length === 0 ? (
-              <p className="text-center text-gray-400 text-xs py-6">No photos or videos yet.</p>
+              <p className="text-center text-muted text-xs py-6">No photos or videos yet.</p>
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 {media.map(item => (
                   <div
                     key={item.id}
                     onClick={() => openMediaDetail(item)}
-                    className="cursor-pointer rounded-lg overflow-hidden border hover:shadow-md transition-shadow bg-white"
+                    className="cursor-pointer rounded-lg overflow-hidden border hover:shadow-md transition-shadow bg-surface"
                   >
                     {item.media_type === 'photo' ? (
                       <img
@@ -612,15 +612,15 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
                         className="w-full h-28 object-cover"
                       />
                     ) : (
-                      <div className="w-full h-28 bg-gray-900 flex items-center justify-center">
-                        <Video size={24} className="text-white" />
+                      <div className="w-full h-28 bg-text flex items-center justify-center">
+                        <Video size={24} className="text-on-hero" />
                       </div>
                     )}
                     <div className="p-1.5">
-                      {item.caption && <p className="text-[10px] text-gray-600 truncate">{item.caption}</p>}
+                      {item.caption && <p className="text-[10px] text-muted truncate">{item.caption}</p>}
                       <div className="flex items-center justify-between mt-0.5">
-                        <span className="text-[10px] text-gray-400">{item.user_name}</span>
-                        <span className="text-[10px] text-gray-400 flex items-center gap-0.5">
+                        <span className="text-[10px] text-muted">{item.user_name}</span>
+                        <span className="text-[10px] text-muted flex items-center gap-0.5">
                           <MessageCircle size={8} /> {item.comment_count}
                         </span>
                       </div>
@@ -634,28 +634,28 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
 
         {/* Media Detail Modal */}
         {selectedMedia && (
-          <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center">
-            <div className="bg-white w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl">
+          <div className="fixed inset-0 bg-scrim/60 z-50 flex items-end sm:items-center justify-center">
+            <div className="bg-surface w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl">
               {/* Header */}
-              <div className="sticky top-0 bg-white border-b p-3 flex items-center justify-between z-10">
+              <div className="sticky top-0 bg-surface border-b p-3 flex items-center justify-between z-10">
                 <div>
                   <p className="text-sm font-semibold">{selectedMedia.user_name}</p>
-                  <p className="text-[10px] text-gray-400">{timeAgo(selectedMedia.created_at)}</p>
+                  <p className="text-[10px] text-muted">{timeAgo(selectedMedia.created_at)}</p>
                 </div>
                 <div className="flex items-center gap-1">
                   {(selectedMedia.user_id === user?.id || canModerate) && (
-                    <button onClick={() => handleDeleteMedia(selectedMedia.id)} className="p-1 hover:bg-red-50 rounded text-red-500" aria-label="Delete permanently" data-testid="delete-media">
+                    <button onClick={() => handleDeleteMedia(selectedMedia.id)} className="p-1 hover:bg-danger-soft rounded text-danger" aria-label="Delete permanently" data-testid="delete-media">
                       <Trash2 size={16} />
                     </button>
                   )}
-                  <button onClick={() => { setSelectedMedia(null); setMediaComments([]); }} className="p-1 hover:bg-gray-100 rounded">
+                  <button onClick={() => { setSelectedMedia(null); setMediaComments([]); }} className="p-1 hover:bg-surface-2 rounded">
                     <X size={18} />
                   </button>
                 </div>
               </div>
 
               {/* Media */}
-              <div className="bg-gray-900">
+              <div className="bg-text">
                 {selectedMedia.media_type === 'photo' ? (
                   <img
                     src={backendUrl(selectedMedia.file_path)}
@@ -674,7 +674,7 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
               {/* Caption & reactions */}
               <div className="p-3 space-y-2">
                 {selectedMedia.caption && (
-                  <p className="text-sm text-gray-700">{selectedMedia.caption}</p>
+                  <p className="text-sm text-text">{selectedMedia.caption}</p>
                 )}
                 <ReactionBar
                   reactions={selectedMedia.reactions}
@@ -690,7 +690,7 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
               {/* Comments */}
               <div className="p-3 space-y-3 max-h-48 overflow-y-auto">
                 {mediaComments.length === 0 ? (
-                  <p className="text-center text-gray-400 text-xs py-2">No comments yet</p>
+                  <p className="text-center text-muted text-xs py-2">No comments yet</p>
                 ) : (
                   mediaComments.map(c => (
                     <CommentItem
@@ -705,9 +705,9 @@ export default function Discussion({ gameId, gameStatus, members = [], openChat 
               </div>
 
               {/* Comment input */}
-              <div className="sticky bottom-0 bg-white border-t p-2">
+              <div className="sticky bottom-0 bg-surface border-t p-2">
                 {commentReplyTo && (
-                  <div className="flex items-center gap-2 mb-1 px-2 py-1 bg-blue-50 rounded text-xs text-blue-700">
+                  <div className="flex items-center gap-2 mb-1 px-2 py-1 bg-success-soft rounded text-xs text-primary">
                     <Reply size={10} />
                     <span>Replying to {commentReplyTo.name}</span>
                     <button onClick={() => setCommentReplyTo(null)} className="ml-auto">
@@ -755,32 +755,32 @@ export function MessageBubble({ msg, userId, onReact, onReply, onDelete, onOpenP
 
   return (
     <div className={`${isMine ? 'ml-6' : 'mr-6'}`}>
-      <div className={`rounded-xl px-3 py-2 ${isMine ? 'bg-blue-50 border border-blue-100' : 'bg-gray-50 border border-gray-100'}`}>
+      <div className={`rounded-xl px-3 py-2 ${isMine ? 'bg-success-soft border border-primary/30' : 'bg-bg border border-border'}`}>
         <div className="flex items-center justify-between mb-0.5">
           <button type="button" onClick={() => onOpenProfile(msg.user_id)} data-testid="chat-user"
-            className={`text-[11px] font-semibold hover:underline ${isMine ? 'text-blue-700' : 'text-gray-700'}`}>
+            className={`text-[11px] font-semibold hover:underline ${isMine ? 'text-primary' : 'text-text'}`}>
             {msg.user_name}
           </button>
-          <span className="text-[10px] text-gray-400">{timeAgo(msg.created_at)}</span>
+          <span className="text-[10px] text-muted">{timeAgo(msg.created_at)}</span>
         </div>
-        <MessageText text={msg.message} members={members} className="text-sm text-gray-800 whitespace-pre-wrap break-words" />
+        <MessageText text={msg.message} members={members} className="text-sm text-text whitespace-pre-wrap break-words" />
         {msg.media && <ChatMedia media={msg.media} />}
         {msg.media && gameId && (
           (isMine || canModerate) ? (
-            <label className="flex items-center gap-1.5 text-[11px] text-gray-600 mt-1">
+            <label className="flex items-center gap-1.5 text-[11px] text-muted mt-1">
               <input type="checkbox" checked={msg.media.in_gallery} onChange={() => onToggleGallery(msg.media!)} data-testid="bubble-gallery" />
               In today's game images
             </label>
-          ) : msg.media.in_gallery ? <p className="text-[11px] text-gray-500 mt-1">In today's game images</p> : null
+          ) : msg.media.in_gallery ? <p className="text-[11px] text-muted mt-1">In today's game images</p> : null
         )}
 
         <div className="flex items-center gap-2 mt-1.5">
           <ReactionBar reactions={msg.reactions} targetType="message" targetId={msg.id} userId={userId} onReact={onReact} />
-          <button onClick={() => onReply(msg.id, msg.user_name)} className="text-gray-400 hover:text-blue-600 p-0.5">
+          <button onClick={() => onReply(msg.id, msg.user_name)} className="text-muted hover:text-primary p-0.5">
             <Reply size={12} />
           </button>
           {(isMine || canModerate) && (
-            <button onClick={() => onDelete(msg.id)} className="text-gray-300 hover:text-red-500 p-0.5" aria-label="Delete message" data-testid="delete-message">
+            <button onClick={() => onDelete(msg.id)} className="text-muted hover:text-danger p-0.5" aria-label="Delete message" data-testid="delete-message">
               <Trash2 size={12} />
             </button>
           )}
@@ -792,23 +792,23 @@ export function MessageBubble({ msg, userId, onReact, onReply, onDelete, onOpenP
         <div className="ml-4 mt-1">
           <button
             onClick={() => setShowReplies(!showReplies)}
-            className="text-[10px] text-blue-600 flex items-center gap-1 mb-1"
+            className="text-[10px] text-primary flex items-center gap-1 mb-1"
           >
             {showReplies ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
             {msg.replies.length} {msg.replies.length === 1 ? 'reply' : 'replies'}
           </button>
           {showReplies && msg.replies.map(r => (
-            <div key={r.id} className="mb-1 rounded-lg px-2.5 py-1.5 bg-white border border-gray-100">
+            <div key={r.id} className="mb-1 rounded-lg px-2.5 py-1.5 bg-surface border border-border">
               <div className="flex items-center justify-between mb-0.5">
-                <button type="button" onClick={() => onOpenProfile(r.user_id)} className="text-[10px] font-semibold text-gray-600 hover:underline">{r.user_name}</button>
-                <span className="text-[9px] text-gray-400">{timeAgo(r.created_at)}</span>
+                <button type="button" onClick={() => onOpenProfile(r.user_id)} className="text-[10px] font-semibold text-muted hover:underline">{r.user_name}</button>
+                <span className="text-[9px] text-muted">{timeAgo(r.created_at)}</span>
               </div>
-              <MessageText text={r.message} members={members} className="text-xs text-gray-700 break-words" />
+              <MessageText text={r.message} members={members} className="text-xs text-text break-words" />
               {r.media && <ChatMedia media={r.media} />}
               <div className="flex items-center gap-2">
                 <ReactionBar reactions={r.reactions} targetType="message" targetId={r.id} userId={userId} onReact={onReact} />
                 {(r.user_id === userId || canModerate) && (
-                  <button onClick={() => onDelete(r.id)} className="text-gray-300 hover:text-red-500 p-0.5" aria-label="Delete reply"><Trash2 size={11} /></button>
+                  <button onClick={() => onDelete(r.id)} className="text-muted hover:text-danger p-0.5" aria-label="Delete reply"><Trash2 size={11} /></button>
                 )}
               </div>
             </div>
@@ -830,18 +830,18 @@ function CommentItem({ comment, userId, onReact, onReply }: {
   return (
     <div>
       <div className="flex gap-2">
-        <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-bold text-gray-600 flex-shrink-0">
+        <div className="w-6 h-6 rounded-full bg-surface-2 flex items-center justify-center text-[10px] font-bold text-muted flex-shrink-0">
           {comment.user_name.charAt(0)}
         </div>
         <div className="flex-1">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-gray-700">{comment.user_name}</span>
-            <span className="text-[10px] text-gray-400">{timeAgo(comment.created_at)}</span>
+            <span className="text-xs font-semibold text-text">{comment.user_name}</span>
+            <span className="text-[10px] text-muted">{timeAgo(comment.created_at)}</span>
           </div>
-          <p className="text-xs text-gray-600 mt-0.5">{comment.comment}</p>
+          <p className="text-xs text-muted mt-0.5">{comment.comment}</p>
           <div className="flex items-center gap-2 mt-1">
             <ReactionBar reactions={comment.reactions} targetType="media_comment" targetId={comment.id} userId={userId} onReact={onReact} />
-            <button onClick={() => onReply(comment.id, comment.user_name)} className="text-[10px] text-gray-400 hover:text-blue-600">
+            <button onClick={() => onReply(comment.id, comment.user_name)} className="text-[10px] text-muted hover:text-primary">
               Reply
             </button>
           </div>
@@ -851,21 +851,21 @@ function CommentItem({ comment, userId, onReact, onReply }: {
       {/* Replies */}
       {comment.replies.length > 0 && (
         <div className="ml-8 mt-1 space-y-1.5">
-          <button onClick={() => setShowReplies(!showReplies)} className="text-[10px] text-blue-600 flex items-center gap-1">
+          <button onClick={() => setShowReplies(!showReplies)} className="text-[10px] text-primary flex items-center gap-1">
             {showReplies ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
             {comment.replies.length} {comment.replies.length === 1 ? 'reply' : 'replies'}
           </button>
           {showReplies && comment.replies.map(r => (
             <div key={r.id} className="flex gap-2">
-              <div className="w-5 h-5 rounded-full bg-gray-100 flex items-center justify-center text-[9px] font-bold text-gray-500 flex-shrink-0">
+              <div className="w-5 h-5 rounded-full bg-surface-2 flex items-center justify-center text-[9px] font-bold text-muted flex-shrink-0">
                 {r.user_name.charAt(0)}
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-semibold text-gray-600">{r.user_name}</span>
-                  <span className="text-[9px] text-gray-400">{timeAgo(r.created_at)}</span>
+                  <span className="text-[10px] font-semibold text-muted">{r.user_name}</span>
+                  <span className="text-[9px] text-muted">{timeAgo(r.created_at)}</span>
                 </div>
-                <p className="text-[11px] text-gray-600">{r.comment}</p>
+                <p className="text-[11px] text-muted">{r.comment}</p>
                 <ReactionBar reactions={r.reactions} targetType="media_comment" targetId={r.id} userId={userId} onReact={onReact} />
               </div>
             </div>

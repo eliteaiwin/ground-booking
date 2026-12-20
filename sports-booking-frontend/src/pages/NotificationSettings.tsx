@@ -169,15 +169,15 @@ export default function NotificationSettings({ onBack }: Props) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-500">Loading notification settings...</p>
+      <div className="min-h-screen bg-bg flex items-center justify-center">
+        <p className="text-muted">Loading notification settings...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-indigo-600 text-white shadow-lg">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-hero text-on-hero shadow-lg">
         <div className="max-w-lg mx-auto px-4 py-3">
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
@@ -185,7 +185,7 @@ export default function NotificationSettings({ onBack }: Props) {
           <h1 className="text-xl font-bold flex items-center gap-2">
             <Bell size={20} /> Notification Settings
           </h1>
-          <p className="text-sm text-indigo-200 mt-1">Manage your alerts and notification preferences</p>
+          <p className="text-sm text-primary mt-1">Manage your alerts and notification preferences</p>
         </div>
       </header>
 
@@ -194,11 +194,11 @@ export default function NotificationSettings({ onBack }: Props) {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
-              <Volume2 size={18} className="text-blue-600" /> Alert Preferences
+              <Volume2 size={18} className="text-primary" /> Alert Preferences
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-xs text-gray-500">Enable or disable specific notification types. These apply to all grounds where you haven't paused alerts.</p>
+            <p className="text-xs text-muted">Enable or disable specific notification types. These apply to all grounds where you haven't paused alerts.</p>
             {settings && (
               <div className="space-y-2">
                 {[
@@ -207,10 +207,10 @@ export default function NotificationSettings({ onBack }: Props) {
                   { key: 'game_completed_vote', label: 'Nominate Player of the Day', desc: 'Reminder to nominate POTD after game completes' },
                   { key: 'potd_announced', label: 'Player of the Day Announced', desc: 'Get notified when POTD winner is announced' },
                 ].map(item => (
-                  <div key={item.key} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                  <div key={item.key} className="flex items-center justify-between p-3 bg-bg rounded-lg">
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-gray-800">{item.label}</p>
-                      <p className="text-xs text-gray-500">{item.desc}</p>
+                      <p className="text-sm font-medium text-text">{item.label}</p>
+                      <p className="text-xs text-muted">{item.desc}</p>
                     </div>
                     <Switch checked={!!getSettingValue(item.key)} disabled={saving} aria-label={item.label}
                       onCheckedChange={(v) => toggleSetting(item.key, v)} data-testid={`alert-${item.key}`} />
@@ -226,18 +226,18 @@ export default function NotificationSettings({ onBack }: Props) {
         {isUserRole && (<Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
-              <MapPin size={18} className="text-orange-600" /> Ground Alert Pauses
+              <MapPin size={18} className="text-warning" /> Ground Alert Pauses
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-xs text-gray-500">Pause or resume alerts for specific grounds and sports. Paused grounds won't send you any user-controlled notifications.</p>
+            <p className="text-xs text-muted">Pause or resume alerts for specific grounds and sports. Paused grounds won't send you any user-controlled notifications.</p>
             {grounds.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-4">No grounds found. Join a ground to manage alerts.</p>
+              <p className="text-sm text-muted text-center py-4">No grounds found. Join a ground to manage alerts.</p>
             ) : (
               grounds.map(ground => (
                 <div key={ground.id} className="border rounded-lg p-3">
                   <div className="flex items-center gap-2 mb-2">
-                    <MapPin size={14} className="text-green-600" />
+                    <MapPin size={14} className="text-primary" />
                     <p className="text-sm font-medium">{ground.display_name}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -246,8 +246,8 @@ export default function NotificationSettings({ onBack }: Props) {
                       onClick={() => toggleGroundPause(ground.id, '', isGroundPaused(ground.id, ''))}
                       className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-full border transition-colors ${
                         isGroundPaused(ground.id, '')
-                          ? 'bg-red-50 border-red-300 text-red-700'
-                          : 'bg-green-50 border-green-300 text-green-700'
+                          ? 'bg-danger-soft border-danger/40 text-danger'
+                          : 'bg-success-soft border-primary/30 text-primary'
                       }`}
                     >
                       {isGroundPaused(ground.id, '') ? <VolumeX size={12} /> : <Volume2 size={12} />}
@@ -260,8 +260,8 @@ export default function NotificationSettings({ onBack }: Props) {
                         onClick={() => toggleGroundPause(ground.id, sport, isGroundPaused(ground.id, sport))}
                         className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-full border transition-colors ${
                           isGroundPaused(ground.id, sport)
-                            ? 'bg-red-50 border-red-300 text-red-700'
-                            : 'bg-green-50 border-green-300 text-green-700'
+                            ? 'bg-danger-soft border-danger/40 text-danger'
+                            : 'bg-success-soft border-primary/30 text-primary'
                         }`}
                       >
                         {isGroundPaused(ground.id, sport) ? <VolumeX size={12} /> : <Volume2 size={12} />}
@@ -280,28 +280,28 @@ export default function NotificationSettings({ onBack }: Props) {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">
-                <Shield size={18} className="text-purple-600" /> Moderator Alert Controls
+                <Shield size={18} className="text-primary" /> Moderator Alert Controls
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-xs text-gray-500 mb-3">
+              <p className="text-xs text-muted mb-3">
                 As a moderator, you can control payment-related alerts for users. These alerts cannot be disabled by the user themselves.
               </p>
               <div className="space-y-2">
-                <div className="p-3 bg-purple-50 rounded-lg">
-                  <p className="text-sm font-medium text-purple-800">Payment Overdue Alert</p>
-                  <p className="text-xs text-purple-600">Sent 10 minutes after game ends if payment not made</p>
+                <div className="p-3 bg-success-soft rounded-lg">
+                  <p className="text-sm font-medium text-primary">Payment Overdue Alert</p>
+                  <p className="text-xs text-primary">Sent 10 minutes after game ends if payment not made</p>
                 </div>
-                <div className="p-3 bg-purple-50 rounded-lg">
-                  <p className="text-sm font-medium text-purple-800">Payment Reminder (Every 6 Hours)</p>
-                  <p className="text-xs text-purple-600">Recurring reminder until payment is made. After 4th reminder, you (moderator) are alerted.</p>
+                <div className="p-3 bg-success-soft rounded-lg">
+                  <p className="text-sm font-medium text-primary">Payment Reminder (Every 6 Hours)</p>
+                  <p className="text-xs text-primary">Recurring reminder until payment is made. After 4th reminder, you (moderator) are alerted.</p>
                 </div>
-                <div className="p-3 bg-purple-50 rounded-lg">
-                  <p className="text-sm font-medium text-purple-800">Nomination Payment Alert</p>
-                  <p className="text-xs text-purple-600">When a user is nominated by someone else, both get payment alerts</p>
+                <div className="p-3 bg-success-soft rounded-lg">
+                  <p className="text-sm font-medium text-primary">Nomination Payment Alert</p>
+                  <p className="text-xs text-primary">When a user is nominated by someone else, both get payment alerts</p>
                 </div>
               </div>
-              <p className="text-xs text-gray-400 mt-3">To configure these per-user, go to Ground Management and manage individual user alert settings.</p>
+              <p className="text-xs text-muted mt-3">To configure these per-user, go to Ground Management and manage individual user alert settings.</p>
             </CardContent>
           </Card>
         )}
@@ -310,12 +310,12 @@ export default function NotificationSettings({ onBack }: Props) {
         {isUserRole && pauses.length > 0 && (
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm text-gray-600">Active Pauses</CardTitle>
+              <CardTitle className="text-sm text-muted">Active Pauses</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-2">
                 {pauses.filter(p => p.paused).map(p => (
-                  <Badge key={p.id} variant="outline" className="text-xs bg-red-50 text-red-700 border-red-200">
+                  <Badge key={p.id} variant="outline" className="text-xs bg-danger-soft text-danger border-danger/40">
                     <BellOff size={10} className="mr-1" />
                     {p.ground_name} {p.sport_type ? `(${p.sport_type})` : '(all sports)'}
                   </Badge>
@@ -333,21 +333,21 @@ export default function NotificationSettings({ onBack }: Props) {
             <button type="button" onClick={() => setVacOpen(o => !o)} aria-expanded={vacOpen} data-testid="vacation-toggle"
               className="w-full flex items-center justify-between text-left">
               <CardTitle className="text-base flex items-center gap-2">
-                <Palmtree size={18} className="text-green-600" /> Vacation Mode
-                {settings?.is_on_vacation && <Badge className="bg-green-100 text-green-700 border-0 text-xs">On</Badge>}
+                <Palmtree size={18} className="text-primary" /> Vacation Mode
+                {settings?.is_on_vacation && <Badge className="bg-success-soft text-primary border-0 text-xs">On</Badge>}
               </CardTitle>
-              <ChevronDown size={18} className={`text-gray-500 transition-transform ${vacOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown size={18} className={`text-muted transition-transform ${vacOpen ? 'rotate-180' : ''}`} />
             </button>
           </CardHeader>
           {vacOpen && (<CardContent className="space-y-3">
             {settings?.is_on_vacation && (
-              <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                <p className="text-sm text-green-700 font-medium flex items-center gap-1">
+              <div className="bg-success-soft border border-primary/30 rounded-lg p-3">
+                <p className="text-sm text-primary font-medium flex items-center gap-1">
                   <BellOff size={14} /> You are on vacation - all alerts paused
                 </p>
               </div>
             )}
-            <p className="text-xs text-gray-500">During vacation, you won't receive any game alerts (voting, cancellation, POTD). Moderator-controlled alerts (payment reminders) are not affected.</p>
+            <p className="text-xs text-muted">During vacation, you won't receive any game alerts (voting, cancellation, POTD). Moderator-controlled alerts (payment reminders) are not affected.</p>
             <div className="grid grid-cols-2 gap-3">
               <div className="min-w-0">
                 <Label className="text-xs">Start Date</Label>
@@ -359,7 +359,7 @@ export default function NotificationSettings({ onBack }: Props) {
               </div>
             </div>
             <div className="flex gap-2">
-              <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={saveVacation} disabled={saving || !vacStart || !vacEnd}>
+              <Button size="sm" className="bg-primary hover:bg-primary/90" onClick={saveVacation} disabled={saving || !vacStart || !vacEnd}>
                 {settings?.is_on_vacation ? 'Update Vacation' : 'Set Vacation'}
               </Button>
               {(settings?.vacation_start || vacStart) && (

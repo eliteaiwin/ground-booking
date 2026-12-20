@@ -1,0 +1,39 @@
+/* Theme tokens: RGB channels, so Tailwind opacity utilities work (bg-primary/90). The only place colours are defined. */
+:root {
+  color-scheme: light;
+  --bg: 244 246 243; --surface: 255 255 255; --surface-2: 238 242 238; --border: 227 232 227;
+  --text: 15 26 20; --muted: 85 98 90;
+  --primary: 13 127 63; --on-primary: 255 255 255; --primary-fill: 18 161 80;
+  --hero: 15 61 36; --on-hero: 255 255 255;
+  --accent: 198 244 50; --on-accent: 15 26 20;
+  --warning: 180 83 9; --on-warning: 255 255 255; --warning-soft: 255 241 220;
+  --danger: 217 45 32; --on-danger: 255 255 255; --danger-soft: 254 236 235;
+  --success-soft: 236 248 240;
+  --disabled-bg: 238 242 238; --disabled-text: 107 118 111;
+  --scrim: 0 0 0;
+  --turf-a: 27 107 58; --turf-b: 23 96 58;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: 11 21 16; --surface: 18 33 26; --surface-2: 26 46 36; --border: 38 57 46;
+  --text: 232 240 234; --muted: 157 179 165;
+  --primary: 43 182 115; --on-primary: 4 20 10; --primary-fill: 43 182 115;
+  --hero: 15 61 36; --on-hero: 255 255 255;
+  --accent: 198 244 50; --on-accent: 15 26 20;
+  --warning: 245 158 11; --on-warning: 30 18 0; --warning-soft: 58 42 14;
+  --danger: 249 112 102; --on-danger: 30 6 4; --danger-soft: 66 24 22;
+  --success-soft: 20 58 38;
+  --disabled-bg: 26 46 36; --disabled-text: 111 133 119;
+  --scrim: 0 0 0;
+}
+/* Ready-made colours for inline styles and native code (TS must not contain colour literals). */
+:root, [data-theme="dark"] {
+  --c-bg: rgb(var(--bg)); --c-surface: rgb(var(--surface)); --c-text: rgb(var(--text)); --c-muted: rgb(var(--muted));
+  --c-primary: rgb(var(--primary)); --c-primary-hover: rgb(var(--primary) / 0.9); --c-on-primary: rgb(var(--on-primary));
+  --c-hero: rgb(var(--hero)); --c-on-hero: rgb(var(--on-hero)); --c-scrim-50: rgb(var(--scrim) / 0.5);
+  --jersey-blue: #2563eb; --jersey-green: #16a34a; --jersey-yellow: #facc15; --jersey-red: #dc2626;
+  --jersey-white: #ffffff; --jersey-black: #111827; --jersey-other: #9ca3af;
+}
+.bg-turf { background: repeating-linear-gradient(90deg, rgb(var(--turf-a)) 0 28px, rgb(var(--turf-b)) 28px 56px); }
+.bg-turf-wide { background: repeating-linear-gradient(90deg, rgb(var(--turf-a)) 0 32px, rgb(var(--turf-b)) 32px 64px); }
+.shadow-hero { box-shadow: 0 8px 24px rgb(var(--hero) / 0.25); }

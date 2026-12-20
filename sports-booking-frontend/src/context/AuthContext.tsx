@@ -25,6 +25,7 @@ interface User {
   profile_pic: string;
   roles: string[];
   games_filter?: string;
+  theme_pref?: string;
   created_at: string;
 }
 

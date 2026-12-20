@@ -91,14 +91,14 @@ export default function PaymentReceivers({ onBack }: { onBack: () => void }) {
         <div className="space-y-1">
           <Label>Nick Name</Label>
           <Input value={nick} onChange={e => setNick(e.target.value)} placeholder="Tittle Wallet" maxLength={40} data-testid="receiver-nick" />
-          <p className="text-xs text-gray-500">Players only see this name.</p>
+          <p className="text-xs text-muted">Players only see this name.</p>
         </div>
         <div className="space-y-1">
           <Label>Receiver (app user)</Label>
           {owner ? (
             <div className="flex items-center justify-between border rounded-md px-3 py-2 text-sm" data-testid="receiver-owner">
-              <span>{owner.name} <span className="text-gray-500">{owner.phone}</span></span>
-              <button type="button" className="text-xs text-blue-600" onClick={() => setOwner(null)}>Change</button>
+              <span>{owner.name} <span className="text-muted">{owner.phone}</span></span>
+              <button type="button" className="text-xs text-primary" onClick={() => setOwner(null)}>Change</button>
             </div>
           ) : (
             <>
@@ -110,14 +110,14 @@ export default function PaymentReceivers({ onBack }: { onBack: () => void }) {
                   else setOwnerResults([]);
                 }} />
               {ownerResults.map(u => (
-                <button type="button" key={u.id} className="block w-full text-left text-sm px-3 py-1.5 hover:bg-gray-50 border-b"
+                <button type="button" key={u.id} className="block w-full text-left text-sm px-3 py-1.5 hover:bg-bg border-b"
                   onClick={() => { setOwner(u); setOwnerResults([]); setOwnerQuery(''); }}>
-                  {u.name} <span className="text-gray-500">{u.phone}</span>
+                  {u.name} <span className="text-muted">{u.phone}</span>
                 </button>
               ))}
             </>
           )}
-          <p className="text-xs text-gray-500">Gets the Payment Receiver role to confirm payments. Players never see this name.</p>
+          <p className="text-xs text-muted">Gets the Payment Receiver role to confirm payments. Players never see this name.</p>
         </div>
         <div className="space-y-2">
           <Label>Ways to pay</Label>
@@ -135,7 +135,7 @@ export default function PaymentReceivers({ onBack }: { onBack: () => void }) {
                 inputMode={m.kind === 'upi' ? 'email' : 'tel'} onChange={e => setMethod(i, { value: e.target.value })} />
               {methods.length > 1 && (
                 <button type="button" aria-label="Remove" onClick={() => setMethods(ms => ms.filter((_, j) => j !== i))}
-                  className="text-gray-400 hover:text-red-600"><X size={16} /></button>
+                  className="text-muted hover:text-danger"><X size={16} /></button>
               )}
             </div>
           ))}
@@ -145,7 +145,7 @@ export default function PaymentReceivers({ onBack }: { onBack: () => void }) {
         </div>
         <div className="space-y-1">
           <Label>Grounds</Label>
-          {grounds.length === 0 && <p className="text-xs text-gray-500">No grounds to tag.</p>}
+          {grounds.length === 0 && <p className="text-xs text-muted">No grounds to tag.</p>}
           <div className="max-h-48 overflow-y-auto space-y-1 border rounded-md p-2">
             {grounds.map(g => (
               <label key={g.id} className="flex items-center gap-2 text-sm">
@@ -155,11 +155,11 @@ export default function PaymentReceivers({ onBack }: { onBack: () => void }) {
               </label>
             ))}
           </div>
-          <p className="text-xs text-gray-500">Moderators of these grounds can pick this receiver when creating a game.</p>
+          <p className="text-xs text-muted">Moderators of these grounds can pick this receiver when creating a game.</p>
         </div>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
         <div className="flex gap-2">
-          <Button className="flex-1 bg-green-600 hover:bg-green-700" disabled={saving} onClick={save} data-testid="save-receiver">
+          <Button className="flex-1 bg-primary hover:bg-primary/90" disabled={saving} onClick={save} data-testid="save-receiver">
             {saving ? 'Saving...' : 'Save'}
           </Button>
           <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
@@ -169,21 +169,21 @@ export default function PaymentReceivers({ onBack }: { onBack: () => void }) {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b"><div className="px-4 py-3 flex items-center gap-3">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-surface border-b"><div className="px-4 py-3 flex items-center gap-3">
         <button onClick={onBack} aria-label="Back"><ArrowLeft size={20} /></button>
         <h1 className="font-semibold flex items-center gap-2 flex-1"><Wallet size={18} /> Payment Receivers</h1>
         {editing === null && (
-          <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => startEdit(null)} data-testid="new-receiver">
+          <Button size="sm" className="bg-primary hover:bg-primary/90" onClick={() => startEdit(null)} data-testid="new-receiver">
             <Plus size={14} className="mr-1" /> Add
           </Button>
         )}
       </div></header>
       <div className="p-4 space-y-3 max-w-xl mx-auto">
         {editing === 'new' && form}
-        {error && editing === null && <p className="text-sm text-red-600">{error}</p>}
+        {error && editing === null && <p className="text-sm text-danger">{error}</p>}
         {receivers.length === 0 && editing === null && (
-          <p className="text-sm text-gray-500 text-center py-8">No payment receivers yet. Tap Add to create one, e.g. "Tittle Wallet".</p>
+          <p className="text-sm text-muted text-center py-8">No payment receivers yet. Tap Add to create one, e.g. "Tittle Wallet".</p>
         )}
         {receivers.map(r => editing === r.id ? <div key={r.id}>{form}</div> : (
           <Card key={r.id} data-testid="receiver-card">
@@ -191,24 +191,24 @@ export default function PaymentReceivers({ onBack }: { onBack: () => void }) {
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="font-semibold">{r.nick_name}</h3>
-                  {r.owner && <p className="text-xs text-gray-500">{r.owner.name} · {r.owner.phone}</p>}
+                  {r.owner && <p className="text-xs text-muted">{r.owner.name} · {r.owner.phone}</p>}
                 </div>
                 <div className="flex gap-1">
-                  <button aria-label="Edit" onClick={() => startEdit(r)} className="p-1.5 text-gray-500 hover:text-blue-600"><Pencil size={16} /></button>
-                  <button aria-label="Remove" onClick={() => remove(r)} className="p-1.5 text-gray-500 hover:text-red-600"><Trash2 size={16} /></button>
+                  <button aria-label="Edit" onClick={() => startEdit(r)} className="p-1.5 text-muted hover:text-primary"><Pencil size={16} /></button>
+                  <button aria-label="Remove" onClick={() => remove(r)} className="p-1.5 text-muted hover:text-danger"><Trash2 size={16} /></button>
                 </div>
               </div>
               {r.methods.map(m => (
                 <div key={`${m.kind}-${m.value}`} className="flex items-center gap-2 text-sm">
                   <AppBadge app={methodApp(m)} />
-                  <span className="text-gray-500 text-xs w-24 shrink-0">{METHOD_LABELS[m.kind]}</span>
+                  <span className="text-muted text-xs w-24 shrink-0">{METHOD_LABELS[m.kind]}</span>
                   <span className="break-all">{m.value}</span>
                 </div>
               ))}
               <div className="flex flex-wrap gap-1 pt-1">
                 {r.grounds.length === 0
-                  ? <span className="text-xs text-orange-600">Not tagged to any ground</span>
-                  : r.grounds.map(g => <span key={g.id} className="text-xs bg-amber-50 text-amber-800 border border-amber-200 rounded-full px-2 py-0.5">{g.display_name}</span>)}
+                  ? <span className="text-xs text-warning">Not tagged to any ground</span>
+                  : r.grounds.map(g => <span key={g.id} className="text-xs bg-warning-soft text-warning border border-warning/40 rounded-full px-2 py-0.5">{g.display_name}</span>)}
               </div>
             </CardContent>
           </Card>

@@ -8,10 +8,10 @@ export function ImpersonationBanner() {
   if (!user || !isImpersonating()) return null;
   const owner = impersonationOwner();
   return (
-    <div className="bg-amber-100 text-amber-900 text-xs px-3 py-1.5 flex items-center gap-3" data-testid="imp-banner">
+    <div className="bg-warning-soft text-warning text-xs px-3 py-1.5 flex items-center gap-3" data-testid="imp-banner">
       <span className="truncate">{owner?.name ? `${owner.name}, you` : 'You'} are acting as <strong>{user.first_name} {user.last_name}</strong></span>
       <button type="button" className="ml-auto underline shrink-0" data-testid="imp-banner-back" onClick={backToOwner}>Back to me</button>
-      <button type="button" className="underline shrink-0 text-red-700" data-testid="imp-banner-end" onClick={() => void leaveImpersonation(true)}>End impersonation</button>
+      <button type="button" className="underline shrink-0 text-danger" data-testid="imp-banner-end" onClick={() => void leaveImpersonation(true)}>End impersonation</button>
     </div>
   );
 }

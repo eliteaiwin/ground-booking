@@ -16,9 +16,9 @@ export function GetAppBanner() {
   const href = platform === 'android' ? links?.play_store_url : platform === 'ios' ? links?.app_store_url : '';
   if (hidden || !href) return null;
   return (
-    <div className="fixed bottom-0 inset-x-0 z-50 bg-green-700 text-white px-3 py-2 flex items-center gap-2 text-sm" data-testid="get-app-banner">
+    <div className="fixed bottom-0 inset-x-0 z-50 bg-primary text-on-primary px-3 py-2 flex items-center gap-2 text-sm" data-testid="get-app-banner">
       <span className="flex-1">Get the Elite Turf Booking app</span>
-      <a href={href} className="bg-white text-green-800 font-semibold rounded px-3 py-1">{platform === 'ios' ? 'App Store' : 'Google Play'}</a>
+      <a href={href} className="bg-surface text-primary font-semibold rounded px-3 py-1">{platform === 'ios' ? 'App Store' : 'Google Play'}</a>
       <button type="button" aria-label="Continue in browser" onClick={() => setHidden(true)}><X size={16} /></button>
     </div>
   );

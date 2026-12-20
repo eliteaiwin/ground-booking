@@ -59,13 +59,13 @@ const jerseyShades = (c: string) => c.replace('Bibs - ', '').replace(' or ', '/'
   .filter(Boolean).map(p => (p === 'Blue' || p === 'Black' ? 'Dark' : p));
 const jerseysClash = (a: string, b: string) => jerseyShades(a).some(s => jerseyShades(b).includes(s));
 const JERSEY_HEX: Record<string, string> = {
-  Blue: '#2563eb', Green: '#16a34a', Yellow: '#facc15', Red: '#dc2626', White: '#ffffff', Black: '#111827',
+  Blue: 'var(--jersey-blue)', Green: 'var(--jersey-green)', Yellow: 'var(--jersey-yellow)', Red: 'var(--jersey-red)', White: 'var(--jersey-white)', Black: 'var(--jersey-black)',
 };
 
 function JerseySwatch({ color }: { color?: string }) {
   if (!color) return null;
-  const [a, b = a] = color.replace('Bibs - ', '').replace(' or ', '/').split('/').map(c => JERSEY_HEX[c] || '#9ca3af');
-  return <span className="inline-block w-3.5 h-3.5 rounded-full border border-gray-400 shrink-0"
+  const [a, b = a] = color.replace('Bibs - ', '').replace(' or ', '/').split('/').map(c => JERSEY_HEX[c] || 'var(--jersey-other)');
+  return <span className="inline-block w-3.5 h-3.5 rounded-full border border-border shrink-0"
     style={{ background: `linear-gradient(90deg, ${a} 50%, ${b} 50%)` }} aria-hidden />;
 }
 
@@ -83,7 +83,7 @@ function JerseyPicker({ value, taken, onChange, testId }: { value: string; taken
   );
 }
 
-const NOMINATION_COLOR = { self: 'text-green-600', moderator: 'text-brand', guest: 'text-purple-600' } as const;
+const NOMINATION_COLOR = { self: 'text-primary', moderator: 'text-primary', guest: 'text-primary' } as const;
 
 const longDateTime = (ts?: string | null): string => {
   if (!ts) return '';
@@ -126,7 +126,7 @@ function PlayerInfoButton({ player }: { player: Player }) {
         <Info size={14} />
       </button>
       {tip && info && (
-        <span role="tooltip" className="absolute right-0 bottom-full mb-1 z-20 w-56 rounded bg-gray-900 text-white text-xs px-2 py-1 shadow">
+        <span role="tooltip" className="absolute right-0 bottom-full mb-1 z-20 w-56 rounded bg-text text-on-hero text-xs px-2 py-1 shadow">
           {info}
         </span>
       )}
@@ -148,17 +148,17 @@ function RemovePlayerButton({ allowed, paid, onRemove }: { allowed: boolean; pai
   if (allowed && paid) {
     return (
       <button type="button" aria-label="Already paid" title="Already paid – can't remove" data-testid="remove-player-paid"
-        onClick={() => notify("This player has already paid, so their name can't be removed.")} className="text-gray-300">
+        onClick={() => notify("This player has already paid, so their name can't be removed.")} className="text-muted">
         <X size={15} />
       </button>
     );
   }
   return allowed ? (
-    <button type="button" aria-label="Remove player" data-testid="remove-player" onClick={onRemove} className="text-red-500 hover:text-red-700">
+    <button type="button" aria-label="Remove player" data-testid="remove-player" onClick={onRemove} className="text-danger hover:text-danger">
       <X size={15} />
     </button>
   ) : (
-    <span title="You can't remove this player" data-testid="remove-player-disabled" className="text-gray-300 cursor-not-allowed">
+    <span title="You can't remove this player" data-testid="remove-player-disabled" className="text-muted cursor-not-allowed">
       <X size={15} />
     </span>
   );
@@ -232,24 +232,24 @@ function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProo
   const pending = pd?.pending || 0;
   const rs = (n: number) => `${formatMoney(Math.ceil(n - 0.001), currency)}`;
   const owed = pd ? pending : share;
-  let color = due ? 'text-red-500' : 'text-gray-300';
+  let color = due ? 'text-danger' : 'text-muted';
   let text = due ? `Due ${rs(owed)}` : `${rs(owed)} to pay after the game`;
   const refund = !!pd?.refund_due && paid > 0;
   const awaiting = pd?.proof_status === 'pending' && pending > 0;
   if (awaiting) {
-    color = 'text-brand';
+    color = 'text-primary';
     text = `Says they paid ${rs(pending)}: awaiting confirmation by the moderator.`;
   } else if (refund) {
-    color = 'text-purple-600';
+    color = 'text-primary';
     text = `Game cancelled: refund of ${rs(paid)} due. Offline settlement to be done by the Payment Receiver.`;
   } else if (pd && excess > 0) {
-    color = 'text-amber-500';
+    color = 'text-warning';
     text = `Paid ${rs(paid)}, excess ${rs(excess)}. Share is ${rs(pd.amount)}.`;
   } else if (pd && paid > 0 && pending > 0) {
-    color = 'text-amber-500';
+    color = 'text-warning';
     text = `Paid ${rs(paid)}, remaining ${rs(pending)}. Share is ${rs(pd.amount)}.`;
   } else if ((pd && pending <= 0 && paid > 0) || confirmed) {
-    color = 'text-green-600';
+    color = 'text-primary';
     const when = shortDateTime(pd?.paid_at);
     if (pd?.paid_via === 'moderator') text = `Moderator ${pd.paid_by_name || ''} marked it as paid${when ? ` on ${when}` : ''}`.replace('  ', ' ');
     else if (pd?.paid_via === 'online') text = `Paid ${rs(paid)} online by Self${when ? ` on ${when}` : ''}`;
@@ -262,44 +262,44 @@ function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProo
         <span className="relative inline-flex">
           {refund ? <Undo2 size={16} data-testid="refund-icon" /> : <Banknote size={16} />}
           {received && !refund && (
-            <span className="absolute -top-1.5 -right-1.5 bg-green-600 text-white rounded-full p-[1px]" data-testid="received-tick">
+            <span className="absolute -top-1.5 -right-1.5 bg-primary text-on-primary rounded-full p-[1px]" data-testid="received-tick">
               <Check size={8} strokeWidth={4} />
             </span>
           )}
         </span>
       </button>
       {tip && (
-        <span role="tooltip" onClick={() => setTip(false)} className="absolute right-0 top-full mt-1 z-20 w-56 rounded bg-gray-900 text-white text-xs px-2 py-1 shadow">
+        <span role="tooltip" onClick={() => setTip(false)} className="absolute right-0 top-full mt-1 z-20 w-56 rounded bg-text text-on-hero text-xs px-2 py-1 shadow">
           {text}
           {received && !online && !refund && (
-            <span className="block mt-1 text-green-300" data-testid="received-note">
+            <span className="block mt-1 text-primary" data-testid="received-note">
               ✓ {pd?.received_by_name?.split(' ')[0] || 'The receiver'} verified the receiving of payment too.
             </span>
           )}
           {onReceived && paid > 0 && !received && (
             <span className="flex gap-2 mt-1">
-              <button type="button" className="px-2 py-0.5 rounded bg-green-600 font-medium" data-testid="confirm-received"
+              <button type="button" className="px-2 py-0.5 rounded bg-primary font-medium" data-testid="confirm-received"
                 onClick={(e) => { e.stopPropagation(); setTip(false); onReceived(true); }}>Received ✓</button>
-              <button type="button" className="px-2 py-0.5 rounded bg-red-600 font-medium" data-testid="not-received"
+              <button type="button" className="px-2 py-0.5 rounded bg-danger font-medium" data-testid="not-received"
                 onClick={(e) => { e.stopPropagation(); setTip(false); onReceived(false); }}>Not received</button>
             </span>
           )}
           {awaiting && (onConfirmProof || onRejectProof) && (
             <span className="flex gap-2 mt-1">
-              {onConfirmProof && <button type="button" className="px-2 py-0.5 rounded bg-green-600 font-medium" data-testid="confirm-proof"
+              {onConfirmProof && <button type="button" className="px-2 py-0.5 rounded bg-primary font-medium" data-testid="confirm-proof"
                 onClick={(e) => { e.stopPropagation(); setTip(false); onConfirmProof(); }}>Confirm paid</button>}
-              {onRejectProof && <button type="button" className="px-2 py-0.5 rounded bg-red-600 font-medium" data-testid="reject-proof"
+              {onRejectProof && <button type="button" className="px-2 py-0.5 rounded bg-danger font-medium" data-testid="reject-proof"
                 onClick={(e) => { e.stopPropagation(); setTip(false); onRejectProof(); }}>Reject</button>}
             </span>
           )}
           {(pd?.has_proof || !!pd?.proof_note) && onViewProof && (
-            <button type="button" className="block mt-1 underline font-medium text-green-300" data-testid="view-proof"
+            <button type="button" className="block mt-1 underline font-medium text-primary" data-testid="view-proof"
               onClick={(e) => { e.stopPropagation(); setTip(false); onViewProof(); }}>
               View payment details
             </button>
           )}
           {excess > 0 && onSettle && (
-            <button type="button" className="block mt-1 underline font-medium text-amber-300"
+            <button type="button" className="block mt-1 underline font-medium text-warning"
               onClick={(e) => { e.stopPropagation(); setTip(false); onSettle(String(Math.ceil(excess - 0.001))); }}>
               Settle (returned offline)
             </button>
@@ -322,28 +322,28 @@ function PotdCard({ game, playerId, result, onOpen }: { game: Game; playerId: nu
   const name = p ? (p.display_name || p.name) : (result?.name || game.player_of_the_day?.name || 'Player');
   const o = stats;
   const stat = (label: string, v?: number | null) => (
-    <div className="text-center"><div className="text-base font-bold text-yellow-800">{v ?? 0}</div><div className="text-[10px] text-yellow-700">{label}</div></div>
+    <div className="text-center"><div className="text-base font-bold text-warning">{v ?? 0}</div><div className="text-[10px] text-warning">{label}</div></div>
   );
   return (
-    <Card className="border-yellow-300 bg-gradient-to-br from-yellow-50 to-amber-100" data-testid="potd-card">
+    <Card className="border-warning/40 bg-gradient-to-br from-warning-soft to-warning-soft" data-testid="potd-card">
       <CardContent className="p-4">
         <div className="flex items-center gap-3">
           <button type="button" onClick={onOpen} aria-label={`Open ${name}'s profile`}>
             <PlayerAvatar photo={p?.photo} gender={p?.gender} size="lg" alt={name} />
           </button>
           <div className="flex-1 min-w-0">
-            <div className="text-xs font-semibold text-yellow-700 flex items-center gap-1"><Trophy size={14} /> Player of the Day</div>
-            <div className="text-lg font-bold text-gray-900 truncate">{name}</div>
+            <div className="text-xs font-semibold text-warning flex items-center gap-1"><Trophy size={14} /> Player of the Day</div>
+            <div className="text-lg font-bold text-text truncate">{name}</div>
             {result && result.points > 0 ? (
-              <div className="text-xs text-gray-600">
+              <div className="text-xs text-muted">
                 {result.points} {result.points === 1 ? 'pt' : 'pts'} in this game
                 {result.first_pref > 0 && ` · 1st: ${result.first_pref}`}{result.second_pref > 0 && ` · 2nd: ${result.second_pref}`}{result.third_pref > 0 && ` · 3rd: ${result.third_pref}`}
               </div>
-            ) : <div className="text-xs text-gray-600">Picked by the moderator</div>}
+            ) : <div className="text-xs text-muted">Picked by the moderator</div>}
           </div>
         </div>
         {o && (
-          <div className="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-yellow-200" data-testid="potd-stats">
+          <div className="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-warning/40" data-testid="potd-stats">
             {stat('Games', o.games_played)}{stat('Goals', o.total_goals)}{stat('POTD wins', o.potd_wins)}{stat('Rank', o.overall_potd_rank)}
           </div>
         )}
@@ -361,12 +361,12 @@ function PotdPointsBadge({ result }: { result: POTDResult }) {
   return (
     <span ref={tipRef} className="relative inline-flex" {...tipHover}>
       <button type="button" data-testid="potd-points" onClick={toggleTip}>
-        <Badge variant="outline" className="text-xs text-yellow-700 border-yellow-300">
+        <Badge variant="outline" className="text-xs text-warning border-warning/40">
           <Star size={10} className="mr-0.5" />{result.points} pts
         </Badge>
       </button>
       {tip && (
-        <span role="tooltip" onClick={() => setTip(false)} className="absolute right-0 top-full mt-1 z-20 w-56 rounded bg-gray-900 text-white text-xs px-2 py-1.5 shadow">
+        <span role="tooltip" onClick={() => setTip(false)} className="absolute right-0 top-full mt-1 z-20 w-56 rounded bg-text text-on-hero text-xs px-2 py-1.5 shadow">
           <span className="block font-semibold mb-1">POTD votes</span>
           {result.voters
             ? result.voters.map(v => (
@@ -379,10 +379,10 @@ function PotdPointsBadge({ result }: { result: POTDResult }) {
                 <span>{PREF_LABEL[pref]} choice × {n}</span><span>{n * pts} pts</span>
               </span>
             ))}
-          <span className="flex justify-between gap-2 border-t border-gray-600 mt-1 pt-1 font-semibold">
+          <span className="flex justify-between gap-2 border-t border-muted mt-1 pt-1 font-semibold">
             <span>Total</span><span>{result.points} pts</span>
           </span>
-          <span className="block text-gray-400 mt-1">1st = 3 pts, 2nd = 2 pts, 3rd = 1 pt</span>
+          <span className="block text-muted mt-1">1st = 3 pts, 2nd = 2 pts, 3rd = 1 pt</span>
         </span>
       )}
     </span>
@@ -525,10 +525,10 @@ function TentativeBadge({ onRemove }: { onRemove?: () => void }) {
   return (
     <span className="relative ml-1 inline-flex align-middle">
       <span title="Tentative" data-testid="tentative-badge"
-        className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold">T</span>
+        className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-warning text-on-warning text-[10px] font-bold">T</span>
       {onRemove && (
         <button type="button" aria-label="I will definitely play" data-testid="tentative-remove" onClick={onRemove}
-          className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-gray-700 text-white flex items-center justify-center ring-1 ring-white">
+          className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-text text-on-hero flex items-center justify-center ring-1 ring-surface">
           <X size={8} strokeWidth={3} />
         </button>
       )}
@@ -975,17 +975,17 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-gray-500">Loading...</div>
+      <div className="min-h-screen bg-bg flex items-center justify-center">
+        <div className="text-muted">Loading...</div>
       </div>
     );
   }
 
   if (!game) {
     return (
-      <div className="min-h-screen bg-gray-50 p-4">
+      <div className="min-h-screen bg-bg p-4">
         <Button variant="ghost" onClick={onBack}><ArrowLeft size={16} className="mr-1" /> Back</Button>
-        <p className="text-center text-gray-500 mt-8">Game not found</p>
+        <p className="text-center text-muted mt-8">Game not found</p>
       </div>
     );
   }
@@ -1058,7 +1058,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
   const nudgeButton = (p: Player) => canNudge(p) && (
     <button type="button" data-testid="nudge-tentative" disabled={actionLoading === `nudge-${p.user_id}`}
       onClick={() => handleAction(`nudge-${p.user_id}`, () => api.nudgeTentative(game.id, p.user_id))}
-      className="ml-1 align-middle text-[10px] px-1.5 py-0.5 rounded border border-amber-400 text-amber-700 hover:bg-amber-50">
+      className="ml-1 align-middle text-[10px] px-1.5 py-0.5 rounded border border-warning text-warning hover:bg-warning-soft">
       {p.tentative_nudged_at ? 'Nudged \u2713' : 'Nudge'}
     </button>
   );
@@ -1100,8 +1100,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-green-600 text-white">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-hero text-on-hero">
         <div className="max-w-lg mx-auto px-4 py-3">
           <div className="flex items-center mb-2">
             <button onClick={onBack} className="flex items-center gap-1 text-sm hover:underline">
@@ -1110,11 +1110,11 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
             <div className="ml-auto flex items-center gap-1">
               {canEditGame && (
                 <button type="button" onClick={() => guardCompleted('edit')} aria-label="Edit game" title="Edit game" data-testid="hdr-edit"
-                  className="p-1.5 rounded-md hover:bg-white/20"><Pencil size={18} /></button>
+                  className="p-1.5 rounded-md hover:bg-on-hero/20"><Pencil size={18} /></button>
               )}
               {canCloneGame && (
                 <button type="button" onClick={() => setCloneOpen(true)} aria-label="Clone game" title="Clone game" data-testid="hdr-clone"
-                  className="p-1.5 rounded-md hover:bg-white/20"><Copy size={18} /></button>
+                  className="p-1.5 rounded-md hover:bg-on-hero/20"><Copy size={18} /></button>
               )}
               {canHideGame && (
                 <button type="button" data-testid="hdr-hide"
@@ -1123,25 +1123,25 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                   disabled={actionLoading === 'hide'}
                   onClick={async () => (game.hidden_from_players || await appConfirm('Hide this game from players? Moderators and Admins will still see it.')) &&
                     handleAction('hide', () => api.setGameHidden(game.id, !game.hidden_from_players))}
-                  className={`p-1.5 rounded-md hover:bg-white/20 ${game.hidden_from_players ? 'bg-white/25' : ''}`}>
+                  className={`p-1.5 rounded-md hover:bg-on-hero/20 ${game.hidden_from_players ? 'bg-on-hero/25' : ''}`}>
                   {game.hidden_from_players ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               )}
               {canDeleteGame && (
                 <button type="button" onClick={() => guardCompleted('delete')} aria-label="Delete game" title="Delete game" data-testid="hdr-delete"
-                  className="p-1.5 rounded-md hover:bg-white/20"><Trash2 size={18} /></button>
+                  className="p-1.5 rounded-md hover:bg-on-hero/20"><Trash2 size={18} /></button>
               )}
             </div>
           </div>
           <Dialog open={cloneOpen} onOpenChange={setCloneOpen}>
             <DialogContent className="max-w-sm" data-testid="clone-confirm">
-              <DialogHeader><DialogTitle className="flex items-center gap-2"><Copy size={16} className="text-green-600" /> Clone game</DialogTitle></DialogHeader>
-              <p className="text-sm text-gray-600">
+              <DialogHeader><DialogTitle className="flex items-center gap-2"><Copy size={16} className="text-primary" /> Clone game</DialogTitle></DialogHeader>
+              <p className="text-sm text-muted">
                 This game will be cloned for {cloneDateLabel} at the same time, with the same set of players. Are you sure?
               </p>
               <div className="flex gap-2 justify-end">
                 <Button variant="outline" onClick={() => setCloneOpen(false)}>No</Button>
-                <Button className="bg-green-600 hover:bg-green-700" disabled={cloning} data-testid="clone-yes"
+                <Button className="bg-primary hover:bg-primary/90" disabled={cloning} data-testid="clone-yes"
                   onClick={async () => {
                     setCloning(true);
                     try {
@@ -1161,11 +1161,11 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           </Dialog>
           <Dialog open={!!confirmCompleted} onOpenChange={o => !o && setConfirmCompleted(null)}>
             <DialogContent className="max-w-sm" data-testid="completed-confirm">
-              <DialogHeader><DialogTitle className="flex items-center gap-2"><AlertTriangle size={16} className="text-orange-500" /> Game already completed</DialogTitle></DialogHeader>
-              <p className="text-sm text-gray-600">This game was completed {completedAgo()}. Do you want to {confirmCompleted === 'delete' ? 'delete' : 'modify'} it?</p>
+              <DialogHeader><DialogTitle className="flex items-center gap-2"><AlertTriangle size={16} className="text-warning" /> Game already completed</DialogTitle></DialogHeader>
+              <p className="text-sm text-muted">This game was completed {completedAgo()}. Do you want to {confirmCompleted === 'delete' ? 'delete' : 'modify'} it?</p>
               <div className="flex gap-2 justify-end">
                 <Button variant="outline" onClick={() => setConfirmCompleted(null)}>No</Button>
-                <Button className={confirmCompleted === 'delete' ? 'bg-red-700 hover:bg-red-800' : 'bg-green-600 hover:bg-green-700'}
+                <Button className={confirmCompleted === 'delete' ? 'bg-danger hover:bg-danger/90' : 'bg-primary hover:bg-primary/90'}
                   onClick={() => { const w = confirmCompleted; setConfirmCompleted(null); if (w === 'delete') openDeleteGame(); else openEditGame(); }}>
                   Yes, {confirmCompleted === 'delete' ? 'delete' : 'modify'}
                 </Button>
@@ -1173,30 +1173,30 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
             </DialogContent>
           </Dialog>
           <div className="flex items-center gap-3">
-            <SportTile sport={game.sport_type} className="w-12 h-12 ring-2 ring-white/60" />
+            <SportTile sport={game.sport_type} className="w-12 h-12 ring-2 ring-on-hero/60" />
             <div>
               <h1 className="text-xl font-bold">{game.ground_name}</h1>
-              {game.title && <p className="text-sm font-medium text-white/90">{game.title}</p>}
-              {game.game_code && <p className="text-xs font-mono text-white/70">{game.game_code}</p>}
+              {game.title && <p className="text-sm font-medium text-on-hero/90">{game.title}</p>}
+              {game.game_code && <p className="text-xs font-mono text-on-hero/70">{game.game_code}</p>}
               <div className="flex gap-2 mt-1 hide-when-compact">
                 {(!game.is_archived || ['completed', 'cancelled'].includes(game.status)) && (
                   <Badge className={`${statusColor(game.status)} mt-1`}>{statusLabel(game.status)}</Badge>
                 )}
                 {game.is_archived && <ArchivedIcon className="mt-1" />}
                 {timeToGame(game) && (
-                  <span className="mt-1 self-center text-[10px] font-medium tabular-nums text-white/80" data-testid="time-to-game">{timeToGame(game)}</span>
+                  <span className="mt-1 self-center text-[10px] font-medium tabular-nums text-on-hero/80" data-testid="time-to-game">{timeToGame(game)}</span>
                 )}
                 {game.hidden_from_players && (
-                  <Badge className="mt-1 bg-gray-700 text-white gap-1" data-testid="hidden-badge" title="Only moderators and Admins can see this game">
+                  <Badge className="mt-1 bg-text text-on-hero gap-1" data-testid="hidden-badge" title="Only moderators and Admins can see this game">
                     <EyeOff size={12} /> Hidden
                   </Badge>
                 )}
                 <a href={game.ground_map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(game.ground_name)}`}
                   target="_blank" rel="noreferrer" data-testid="maps-link" aria-label="Open ground location in Google Maps" title="Open in Google Maps"
-                  className="mt-1 inline-flex items-center justify-center w-7 h-7 rounded-md bg-white shadow-sm hover:scale-105 transition-transform">
+                  className="mt-1 inline-flex items-center justify-center w-7 h-7 rounded-md bg-surface shadow-sm hover:scale-105 transition-transform">
                   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                    <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Z" fill="#EA4335" />
-                    <circle cx="12" cy="9" r="2.6" fill="#fff" />
+                    <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Z" className="fill-danger" />
+                    <circle cx="12" cy="9" r="2.6" className="fill-surface" />
                   </svg>
                 </a>
               </div>
@@ -1206,15 +1206,15 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
       </header>
 
       <div className="max-w-lg mx-auto px-4 py-4 space-y-4">
-        {error && <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm">{error}</div>}
+        {error && <div className="bg-danger-soft text-danger p-3 rounded-md text-sm">{error}</div>}
         {game.status === 'cancelled' && game.cancel_reason && (
-          <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-md text-sm" data-testid="cancel-reason">
+          <div className="bg-danger-soft border border-danger/40 text-danger p-3 rounded-md text-sm" data-testid="cancel-reason">
             <span className="font-semibold">Cancelled:</span> {game.cancel_reason}
           </div>
         )}
         {game.status !== 'cancelled' && !myAwaiting && (isSelectedPlayer || game.waiting_list.some(p => p.user_id === user?.id)) && (
           <div className="flex items-center justify-between gap-2 text-sm font-medium" data-testid="my-status-line">
-            <span className={isSelectedPlayer ? 'text-green-700' : 'text-orange-700'}>
+            <span className={isSelectedPlayer ? 'text-primary' : 'text-warning'}>
               {game.status === 'completed'
                 ? (isSelectedPlayer ? 'You played it.' : 'You stayed on the waiting list')
                 : (isSelectedPlayer ? 'You are playing' : `You're on the waiting list (#${game.waiting_list.findIndex(p => p.user_id === user?.id) + 1})`)}
@@ -1222,20 +1222,20 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
             </span>
             <div className="ml-auto flex items-center gap-2">
               {['draft', 'voting_open', 'in_progress'].includes(game.status) && !gameIsOver && !isReadOnly && (
-                <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-red-300 text-red-600 hover:bg-red-50"
+                <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-danger/40 text-danger hover:bg-danger-soft"
                   onClick={handleQuitClick} disabled={actionLoading === 'quit' || iPaid} data-testid="unjoin"
                   title={iPaid ? "You've already paid, so you can't unjoin" : undefined}>
                   {actionLoading === 'quit' ? 'Leaving...' : iPaid ? 'Paid – can’t unjoin' : 'Unjoin'}
                 </Button>
               )}
               {(canModTent || (!myTentative && isSelectedPlayer)) && ['draft', 'voting_open', 'in_progress'].includes(game.status) && !gameIsOver && !isReadOnly && (
-                <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-amber-400 text-amber-700 hover:bg-amber-50"
+                <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-warning text-warning hover:bg-warning-soft"
                   disabled={actionLoading === 'mark-tent'} data-testid="mark-tentative" onClick={() => canModTent ? setModTentOpen(true) : setMarkTentOpen(true)}>
                   Mark Tentative
                 </Button>
               )}
               {myTentative && !gameIsOver && !isReadOnly && (
-                <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-amber-400 text-amber-700 hover:bg-amber-50"
+                <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-warning text-warning hover:bg-warning-soft"
                   disabled={actionLoading === 'confirm-avail'} data-testid="confirm-playing"
                   onClick={() => handleAction('confirm-avail', () => api.confirmAvailability(game.id))}>
                   I'm playing
@@ -1247,7 +1247,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
         {canModTent && !isPlayerInGame && ['draft', 'voting_open', 'in_progress'].includes(game.status) && !gameIsOver && !isReadOnly && (
           <div className="flex justify-end" data-testid="mod-tent-line">
-            <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-amber-400 text-amber-700 hover:bg-amber-50"
+            <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-warning text-warning hover:bg-warning-soft"
               data-testid="mark-tentative" onClick={() => setModTentOpen(true)}>
               Mark Tentative
             </Button>
@@ -1257,11 +1257,11 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         {myPlayerRecord && !myPlayerRecord.is_guest && guestLimit > 0 && ['voting_open', 'in_progress'].includes(game.status) && !gameIsOver && !isReadOnly && (
           <div className="space-y-1.5" data-testid="guests-line">
             <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="text-gray-700">
+              <span className="text-text">
                 {myGuests.length === 0 ? 'Bringing someone?' : `Your guests: ${myGuests.length} of ${guestLimit} (you pay for them)`}
               </span>
               {myGuests.length < guestLimit && !guestOpen && (
-                <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-purple-300 text-purple-700 hover:bg-purple-50"
+                <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-primary/30 text-primary hover:bg-success-soft"
                   data-testid="add-guest" onClick={() => { setGuestName(''); setGuestOpen(true); }}>
                   <Plus size={12} className="mr-1" />Add guest
                 </Button>
@@ -1271,7 +1271,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               <div className="flex items-center gap-2" data-testid="add-guest-form">
                 <Input className="h-8 text-sm" placeholder="Guest's name (optional)" maxLength={40} value={guestName}
                   onChange={e => setGuestName(e.target.value)} data-testid="guest-name" />
-                <Button size="sm" className="h-8 px-3 text-xs bg-purple-600 hover:bg-purple-700" disabled={actionLoading === 'guest'}
+                <Button size="sm" className="h-8 px-3 text-xs bg-primary hover:bg-primary/90" disabled={actionLoading === 'guest'}
                   data-testid="save-guest"
                   onClick={() => handleAction('guest', async () => { await api.addGuest(game.id, guestName.trim()); setGuestOpen(false); })}>
                   {actionLoading === 'guest' ? 'Adding...' : `Add +${myGuests.length + 1}`}
@@ -1284,8 +1284,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
         {game.status === 'voting_open' && !gameIsOver && !isReadOnly && !isPlayerInGame && !myAwaiting && (
           <div className="flex items-center justify-between gap-2 text-sm font-medium" data-testid="join-line">
-            <span className="text-gray-700">You haven't joined yet</span>
-            <Button size="sm" className="h-7 px-4 text-xs bg-green-600 hover:bg-green-700" data-testid="join"
+            <span className="text-text">You haven't joined yet</span>
+            <Button size="sm" className="h-7 px-4 text-xs bg-primary hover:bg-primary/90" data-testid="join"
               disabled={actionLoading === 'vote'}
               onClick={() => { setJoinTentative(false); setShowJoinConfirm(true); }}>
               {actionLoading === 'vote' ? 'Joining...' : 'Join'}
@@ -1293,17 +1293,17 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           </div>
         )}
         {showJoinConfirm && game.status === 'voting_open' && !isPlayerInGame && (
-          <Card className="border-green-300 bg-green-50" data-testid="join-confirm">
+          <Card className="border-primary/30 bg-success-soft" data-testid="join-confirm">
             <CardContent className="p-4">
-              <h4 className="font-semibold text-green-800 mb-2">Join {game.title}?</h4>
+              <h4 className="font-semibold text-primary mb-2">Join {game.title}?</h4>
               {(
-              <label className="flex items-start gap-2 text-sm text-gray-700 mb-3">
-                <input type="checkbox" className="mt-0.5 accent-amber-500" checked={joinTentative}
+              <label className="flex items-start gap-2 text-sm text-text mb-3">
+                <input type="checkbox" className="mt-0.5 accent-warning" checked={joinTentative}
                   onChange={e => setJoinTentative(e.target.checked)} data-testid="join-tentative" />
                 <span>
                   <span className="font-medium">Tentative</span> <TentativeBadge />
                   {joinTentative && (
-                    <span className="block text-xs text-gray-500" data-testid="tentative-note">
+                    <span className="block text-xs text-muted" data-testid="tentative-note">
                       You are joining tentatively.
                       {(game.late_quit_hours ?? 0) > 0 && ` You still pay for the game if you decide to quit just ${game.late_quit_hours} hours before start the game and no one is in queue to take your place`}
                     </span>
@@ -1313,7 +1313,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               )}
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setShowJoinConfirm(false)}>Cancel</Button>
-                <Button size="sm" className="bg-green-600 hover:bg-green-700" data-testid="join-yes"
+                <Button size="sm" className="bg-primary hover:bg-primary/90" data-testid="join-yes"
                   disabled={actionLoading === 'vote'}
               onClick={async () => {
                 setActionLoading('vote');
@@ -1340,36 +1340,36 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
         {/* Game Score Display - for completed soccer games */}
         {game.status === 'completed' && game.game_score && (
-          <Card className="border-green-200 bg-gradient-to-br from-green-50 to-emerald-50">
+          <Card className="border-primary/30 bg-gradient-to-br from-success-soft to-success-soft">
             <CardContent className="p-4">
               <button type="button" onClick={() => setScoreOpen(o => !o)} data-testid="score-toggle"
-                className="w-full font-semibold text-green-800 mb-3 flex items-center gap-2">
+                className="w-full font-semibold text-primary mb-3 flex items-center gap-2">
                 <Trophy size={16} /> Final Score
                 <ChevronDown size={16} className={`ml-auto transition-transform ${scoreOpen ? 'rotate-180' : ''}`} />
               </button>
               <div className="flex items-center justify-center gap-4 mb-3">
                 <div className="text-center">
-                  <p className="text-sm font-medium text-green-700">{game.game_score.team_a_name}</p>
-                  <p className="text-3xl font-bold text-green-800">{game.game_score.team_a_score}</p>
+                  <p className="text-sm font-medium text-primary">{game.game_score.team_a_name}</p>
+                  <p className="text-3xl font-bold text-primary">{game.game_score.team_a_score}</p>
                 </div>
-                <span className="text-2xl font-bold text-green-400">-</span>
+                <span className="text-2xl font-bold text-primary">-</span>
                 <div className="text-center">
-                  <p className="text-sm font-medium text-green-700">{game.game_score.team_b_name}</p>
-                  <p className="text-3xl font-bold text-green-800">{game.game_score.team_b_score}</p>
+                  <p className="text-sm font-medium text-primary">{game.game_score.team_b_name}</p>
+                  <p className="text-3xl font-bold text-primary">{game.game_score.team_b_score}</p>
                 </div>
               </div>
               {scoreOpen && game.goal_scorers.length > 0 && (
-                <div className="border-t border-green-200 pt-2 mt-2" data-testid="score-details">
-                  <p className="text-xs font-semibold text-green-700 mb-1">Goal Scorers:</p>
+                <div className="border-t border-primary/30 pt-2 mt-2" data-testid="score-details">
+                  <p className="text-xs font-semibold text-primary mb-1">Goal Scorers:</p>
                   <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,auto)] gap-x-3 gap-y-1.5 text-sm items-start">
                     {game.goal_scorers.map(s => (
                       <Fragment key={s.user_id}>
-                        <span className="text-green-800 truncate">{s.display_name || s.name}</span>
-                        <span className="font-semibold text-green-700 whitespace-nowrap">
+                        <span className="text-primary truncate">{s.display_name || s.name}</span>
+                        <span className="font-semibold text-primary whitespace-nowrap">
                           {s.goals} {s.goals === 1 ? 'goal' : 'goals'}
-                          {s.own_goals > 0 && <span className="text-red-600 ml-1">({s.own_goals} own)</span>}
+                          {s.own_goals > 0 && <span className="text-danger ml-1">({s.own_goals} own)</span>}
                         </span>
-                        <span className="text-[11px] text-green-600 leading-5">
+                        <span className="text-[11px] text-primary leading-5">
                           {[...(s.goal_times || []).map(formatGoalTime), ...(s.own_goal_times || []).map(t => `${formatGoalTime(t)} (own)`)].join(', ')}
                         </span>
                       </Fragment>
@@ -1380,7 +1380,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               {scoreOpen && (isAdmin || isModerator) && game.status === 'completed' && (
                 <Button
                   variant="outline"
-                  className="w-full mt-3 border-green-700 text-green-700 hover:bg-green-50"
+                  className="w-full mt-3 border-primary text-primary hover:bg-success-soft"
                   onClick={() => setShowEditResultDialog(true)}
                 >
                   <Pencil size={16} className="mr-2" /> Edit Game Result
@@ -1391,21 +1391,21 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         )}
 
         {(isAdmin || isModerator) && game.status === 'completed' && !game.game_score && (
-          <Button variant="outline" className="w-full border-green-700 text-green-700 hover:bg-green-50"
+          <Button variant="outline" className="w-full border-primary text-primary hover:bg-success-soft"
             data-testid="edit-who-played" onClick={() => setShowEditResultDialog(true)}>
             <Pencil size={16} className="mr-2" /> Edit who played
           </Button>
         )}
 
         {firstTimeAlert && (
-          <Card className="border-orange-300 bg-orange-50">
+          <Card className="border-warning/40 bg-warning-soft">
             <CardContent className="p-4">
-              <h4 className="font-semibold text-orange-800 mb-2 flex items-center gap-2">
+              <h4 className="font-semibold text-warning mb-2 flex items-center gap-2">
                 <AlertTriangle size={16} /> First Time on This Ground
               </h4>
-              <p className="text-sm text-orange-700 mb-3">{firstTimeAlert}</p>
+              <p className="text-sm text-warning mb-3">{firstTimeAlert}</p>
               <div className="flex gap-2">
-                <Button size="sm" className="bg-orange-600 hover:bg-orange-700" onClick={() => setFirstTimeAlert(null)}>
+                <Button size="sm" className="bg-warning hover:bg-warning/90" onClick={() => setFirstTimeAlert(null)}>
                   <CreditCard size={14} className="mr-1" /> Understood, I will pay
                 </Button>
               </div>
@@ -1414,41 +1414,41 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         )}
 
         {lateQuitWarning && (
-          <div className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4" onClick={() => setLateQuitWarning('')}>
-          <Card className={`w-full max-w-sm ${lateQuitWarning === 'wl' ? 'border-amber-300 bg-amber-50' : 'border-red-300 bg-red-50'}`} data-testid="late-quit-warning" onClick={e => e.stopPropagation()}>
+          <div className="fixed inset-0 z-[100] bg-scrim/50 flex items-center justify-center p-4" onClick={() => setLateQuitWarning('')}>
+          <Card className={`w-full max-w-sm ${lateQuitWarning === 'wl' ? 'border-warning/40 bg-warning-soft' : 'border-danger/40 bg-danger-soft'}`} data-testid="late-quit-warning" onClick={e => e.stopPropagation()}>
             <CardContent className="p-4">
-              <h4 className={`font-semibold mb-2 flex items-center gap-2 ${lateQuitWarning === 'wl' ? 'text-amber-800' : 'text-red-800'}`}>
+              <h4 className={`font-semibold mb-2 flex items-center gap-2 ${lateQuitWarning === 'wl' ? 'text-warning' : 'text-danger'}`}>
                 <AlertTriangle size={16} /> {lateQuitWarning === 'wl' ? 'Quitting late' : "You can't quit now"}
               </h4>
               {lateQuitWarning === 'wl' ? (
                 <>
-                  <p className="text-sm text-amber-800 mb-3">
+                  <p className="text-sm text-warning mb-3">
                     You are quitting at short notice (less than {game.late_quit_hours} hours before the game).
                     Please tell <strong>{otherWaiting.length ? otherWaiting.slice(0, Math.max(1, freedPlaces)).map(p => formatPlayerDisplay(p.name, p.phone, undefined, p.display_name)).join(', ') : 'the first player on the waiting list'}</strong> from
                     the waiting list that {freedPlaces > 1 ? 'they are' : 'he is'} now playing in your place.
                   </p>
                   {myGuests.length > 0 && (
-                    <p className="text-sm text-amber-900 font-medium mb-3" data-testid="quit-guests-warning">
+                    <p className="text-sm text-warning font-medium mb-3" data-testid="quit-guests-warning">
                       Your {myGuests.length === 1 ? 'guest' : `${myGuests.length} guests`} ({guestNames}) will be removed too.
                     </p>
                   )}
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => setLateQuitWarning('')}>Cancel</Button>
-                    <Button size="sm" className="bg-red-600 hover:bg-red-700" data-testid="late-quit-anyway"
+                    <Button size="sm" className="bg-danger hover:bg-danger/90" data-testid="late-quit-anyway"
                       onClick={() => { setLateQuitWarning(''); confirmQuit(); }}>Quit anyway</Button>
                   </div>
                 </>
               ) : (
                 <>
                   {myGuests.length > 0 ? (
-                    <p className="text-sm text-red-700 mb-3" data-testid="quit-guests-blocked">
+                    <p className="text-sm text-danger mb-3" data-testid="quit-guests-blocked">
                       It's short notice (less than {game.late_quit_hours} hours before the game). Quitting also removes
                       your {myGuests.length === 1 ? 'guest' : `${myGuests.length} guests`} ({guestNames}), which frees {freedPlaces} confirmed
                       place{freedPlaces > 1 ? 's' : ''}, but only {otherWaiting.length} {otherWaiting.length === 1 ? 'person is' : 'people are'} on
                       the waiting list to take them. So you can't quit, and you still pay for yourself and your guests.
                     </p>
                   ) : (
-                    <p className="text-sm text-red-700 mb-3">
+                    <p className="text-sm text-danger mb-3">
                       It's short notice (less than {game.late_quit_hours} hours before the game) and no one is on the
                       waiting list to take your place, so you can't quit and you still pay for this game.
                     </p>
@@ -1462,46 +1462,46 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         )}
 
         {showQuitConfirm && (
-          <div className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4" onClick={() => setShowQuitConfirm(false)}>
-          <Card className="border-red-300 bg-red-50 w-full max-w-sm" data-testid="leave-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+          <div className="fixed inset-0 z-[100] bg-scrim/50 flex items-center justify-center p-4" onClick={() => setShowQuitConfirm(false)}>
+          <Card className="border-danger/40 bg-danger-soft w-full max-w-sm" data-testid="leave-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <CardContent className="p-4">
-              <h4 className="font-semibold text-red-800 mb-2 flex items-center gap-2">
+              <h4 className="font-semibold text-danger mb-2 flex items-center gap-2">
                 <AlertTriangle size={16} /> Leave game?
               </h4>
-              <p className="text-sm text-gray-800 mb-2" data-testid="leave-game-info">
+              <p className="text-sm text-text mb-2" data-testid="leave-game-info">
                 <strong>{game.title || game.ground_name}</strong><br />
                 {formatGameDate(game.game_date)} at {formatTime12h(game.game_time)}
               </p>
               {(() => {
                 const h = (new Date(`${game.game_date}T${game.game_time || '00:00'}:00+05:30`).getTime() - Date.now()) / 3600000;
                 return h > 0 && h < 2 ? (
-                  <p className="text-sm text-red-800 font-semibold mb-2" data-testid="leave-late-warning">
+                  <p className="text-sm text-danger font-semibold mb-2" data-testid="leave-late-warning">
                     The game starts in less than 2 hours. Leaving this late makes it hard for the team to find a replacement.
                   </p>
                 ) : null;
               })()}
               {quitPenaltyInfo?.must_pay ? (
                 <div>
-                  <p className="text-sm text-red-700 mb-2">
+                  <p className="text-sm text-danger mb-2">
                     The game starts in <strong>{quitPenaltyInfo.hours_until_game?.toFixed(1)} hours</strong>.
                     The quit penalty window is <strong>{quitPenaltyInfo.quit_penalty_hours} hours</strong> before the game.
                   </p>
-                  <p className="text-sm text-red-700 font-semibold mb-3">
+                  <p className="text-sm text-danger font-semibold mb-3">
                     You will still need to pay {formatMoney(game.cost_per_person, currency)} even if you quit now.
                   </p>
                 </div>
               ) : null}
               {myGuests.length > 0 && (
-                <p className="text-sm text-red-800 font-semibold mb-2" data-testid="quit-guests-warning">
+                <p className="text-sm text-danger font-semibold mb-2" data-testid="quit-guests-warning">
                   Your {myGuests.length === 1 ? 'guest' : `${myGuests.length} guests`} ({guestNames}) will be removed from the game too.
                 </p>
               )}
-              <p className="text-sm text-red-700 font-medium mb-3" data-testid="quit-warning">
+              <p className="text-sm text-danger font-medium mb-3" data-testid="quit-warning">
                 If you rejoin later, you go to the end of the queue.
               </p>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setShowQuitConfirm(false)}>Cancel</Button>
-                <Button size="sm" className="bg-red-600 hover:bg-red-700" onClick={confirmQuit} data-testid="leave-confirm">
+                <Button size="sm" className="bg-danger hover:bg-danger/90" onClick={confirmQuit} data-testid="leave-confirm">
                   {quitPenaltyInfo?.must_pay ? 'Leave game (you still pay)' : 'Leave game'}
                 </Button>
               </div>
@@ -1513,27 +1513,27 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         <Card>
           <CardContent className="p-4 space-y-1.5">
             {game.pitch_format && (
-              <div className="flex items-center gap-2 text-gray-600"><MapPin size={16} /> <span>{pitchLabel(game.pitch_format, game.pitch_number)}</span></div>
+              <div className="flex items-center gap-2 text-muted"><MapPin size={16} /> <span>{pitchLabel(game.pitch_format, game.pitch_number)}</span></div>
             )}
             {(isModerator || isAdmin) && game.status !== 'completed' && game.status !== 'cancelled' && !game.is_archived && new Date(`${game.game_date}T${game.game_time || '23:59'}`) > new Date() && (
-              <div className={`text-xs rounded px-2 py-1 ${game.ground_confirmed ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-800'}`}>
+              <div className={`text-xs rounded px-2 py-1 ${game.ground_confirmed ? 'bg-success-soft text-primary' : 'bg-warning-soft text-warning'}`}>
                 {game.ground_confirmed
                   ? `Ground confirmed by Ground Manager${game.moderator_group_name ? ` · ${game.moderator_group_name}` : ''}`
                   : 'No confirmation from the Ground Manager for this ground and time yet'}
               </div>
             )}
-            <div className="flex items-center gap-2 text-gray-600"><Clock size={16} /> <span>{formatGameDate(game.game_date)} at {formatTime12h(game.game_time)}</span></div>
+            <div className="flex items-center gap-2 text-muted"><Clock size={16} /> <span>{formatGameDate(game.game_date)} at {formatTime12h(game.game_time)}</span></div>
             {game.duration_minutes > 0 && (
-              <div className="flex items-center gap-2 text-gray-600"><Clock size={16} /> <span>Duration: {game.duration_minutes} minutes</span></div>
+              <div className="flex items-center gap-2 text-muted"><Clock size={16} /> <span>Duration: {game.duration_minutes} minutes</span></div>
             )}
-            <div className="flex items-center gap-2 text-gray-600"><Users size={16} /> <span>Max {game.max_players} players</span></div>
-            <div className="flex items-center gap-2 text-gray-600">
+            <div className="flex items-center gap-2 text-muted"><Users size={16} /> <span>Max {game.max_players} players</span></div>
+            <div className="flex items-center gap-2 text-muted">
               <CurrencyIcon currency={currency} size={16} />
               <span>
                 {(isModerator || isAdmin || isGroundManagement) ? `Ground fee ${formatMoney((game.base_ground_cost || game.ground_cost).toFixed(0), currency)} / ` : 'Fee '}{formatMoney(perPerson.toFixed(0), currency)} per person ({game.payment_timing === 'before' ? 'PrePaid' : 'PostPaid'})
               </span>
               {game.fee_breakdown && (
-                <button type="button" aria-label="Show cost breakdown" onClick={() => setShowCostBreakdown(v => !v)} className="text-gray-500">
+                <button type="button" aria-label="Show cost breakdown" onClick={() => setShowCostBreakdown(v => !v)} className="text-muted">
                   <Info size={14} />
                 </button>
               )}
@@ -1542,20 +1542,20 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               <div className="ml-6"><FeeBreakdownTable breakdown={game.fee_breakdown} fees={gameFees} currency={currency} /></div>
             )}
             {game.quit_penalty_hours > 0 && game.show_quit_penalty && (
-              <div className="flex items-center gap-2 text-orange-600">
+              <div className="flex items-center gap-2 text-warning">
                 <AlertTriangle size={16} /> <span>Quit penalty: Must pay if quitting within {game.quit_penalty_hours}h of game</span>
               </div>
             )}
             {game.receiver ? (
-              <div className="flex items-center gap-2 text-gray-600"><Wallet size={16} /><PayTo receiver={game.receiver} /></div>
+              <div className="flex items-center gap-2 text-muted"><Wallet size={16} /><PayTo receiver={game.receiver} /></div>
             ) : game.payee && (
-              <div className="flex items-center gap-2 text-gray-600">
+              <div className="flex items-center gap-2 text-muted">
                 <Phone size={16} />
                 <span>Payment Receiver: {game.payee.name} ({formatPhone(game.payee.phone)})</span>
                 <button
                   type="button"
                   onClick={() => navigator.clipboard.writeText(game.payee!.phone)}
-                  className="text-gray-400 hover:text-green-600"
+                  className="text-muted hover:text-primary"
                   title="Copy phone number"
                 >
                   <Copy size={14} />
@@ -1568,10 +1568,10 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         <div className="space-y-2">
           {(isModerator || isAdmin) && game.status === 'draft' && !gameIsOver && !game.is_archived && (
             <div className="space-y-2" data-testid="draft-next-step">
-              <div className="bg-green-50 border border-green-200 text-green-800 p-3 rounded-md text-sm">
+              <div className="bg-success-soft border border-primary/30 text-primary p-3 rounded-md text-sm">
                 Game saved as a draft. Tap <span className="font-semibold">Open for Nomination</span> to let players join, or the pencil icon to change settings.
               </div>
-              <Button className="w-full bg-green-600 hover:bg-green-700" data-testid="open-voting"
+              <Button className="w-full bg-primary hover:bg-primary/90" data-testid="open-voting"
                 onClick={() => handleAction('open-voting', () => api.openVoting(game.id))}
                 disabled={actionLoading === 'open-voting'}>
                 {actionLoading === 'open-voting' ? 'Opening...' : 'Open for Nomination'}
@@ -1581,24 +1581,24 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
           {(isModerator || isAdmin) && game.status === 'draft' && gameIsOver && (
             <div className="space-y-2" data-testid="draft-over">
-              <div className="bg-amber-50 border border-amber-200 text-amber-800 p-3 rounded-md text-sm">
+              <div className="bg-warning-soft border border-warning/40 text-warning p-3 rounded-md text-sm">
                 This draft was never opened for nomination and its time is over. Was it played?
               </div>
-              <Button className="w-full bg-green-600 hover:bg-green-700" data-testid="confirm-played"
+              <Button className="w-full bg-primary hover:bg-primary/90" data-testid="confirm-played"
                 disabled={!!actionLoading}
                 onClick={async () => await appConfirm('Mark this game as played by the confirmed players? Their payments will open.') &&
                   handleAction('confirm-played', () => api.confirmPlayed(game.id))}>
                 {actionLoading === 'confirm-played' ? 'Confirming...' : 'Confirm Game (it was played)'}
               </Button>
               <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="border-red-300 text-red-600" data-testid="cancel-draft"
+                <Button variant="outline" className="border-danger/40 text-danger" data-testid="cancel-draft"
                   disabled={!!actionLoading}
                   onClick={async () => await appConfirm('Cancel this game? Players will be told it did not happen.') &&
                     handleAction('cancel-draft', () => api.cancelGame(game.id, 'Not played'))}>
                   {actionLoading === 'cancel-draft' ? 'Cancelling...' : 'Cancel Game'}
                 </Button>
                 {canDeleteGame && (
-                  <Button variant="outline" className="border-red-300 text-red-600" data-testid="delete-draft"
+                  <Button variant="outline" className="border-danger/40 text-danger" data-testid="delete-draft"
                     disabled={!!actionLoading}
                     onClick={async () => await appConfirm('Delete this game permanently?') && handleDelete()}>
                     {actionLoading === 'delete' ? 'Deleting...' : 'Delete Game'}
@@ -1609,8 +1609,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           )}
 
           {isReadOnly && game.status === 'voting_open' && (
-            <Card className="border-gray-200 bg-gray-50">
-              <CardContent className="p-3 text-center text-sm text-gray-500">
+            <Card className="border-border bg-bg">
+              <CardContent className="p-3 text-center text-sm text-muted">
                 You are in Read-Only mode. Switch to User role to nominate or vote.
               </CardContent>
             </Card>
@@ -1630,7 +1630,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                   <div className="space-y-3">
                     <ReceiverSelect groundName={game.ground_name} value={editReceiverId} onChange={setEditReceiverId} />
                     <div>
-                      <Label className="text-xs text-gray-500">Ground Cost ({currency})</Label>
+                      <Label className="text-xs text-muted">Ground Cost ({currency})</Label>
                       <Input type="number" min="0" step="0.01" value={editGroundCost}
                         onChange={e => setEditGroundCost(e.target.value)} />
                       {(() => {
@@ -1640,9 +1640,9 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                         if (total <= 0 || players <= 0) return null;
                         return (
                           <>
-                            <p className="text-xs text-green-600 mt-1">Cost per person: {formatMoney(Math.ceil(total / players - 0.001), currency)}{game.status === 'completed' ? ` (${players} played)` : ''}</p>
+                            <p className="text-xs text-primary mt-1">Cost per person: {formatMoney(Math.ceil(total / players - 0.001), currency)}{game.status === 'completed' ? ` (${players} played)` : ''}</p>
                             {game.status === 'completed' && (
-                              <p className="text-xs text-gray-500 mt-1">Players who already paid will see any excess or remaining amount next to their name.</p>
+                              <p className="text-xs text-muted mt-1">Players who already paid will see any excess or remaining amount next to their name.</p>
                             )}
                           </>
                         );
@@ -1652,12 +1652,12 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     <>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-xs text-gray-500">Quit Penalty (hours before game)</Label>
+                        <Label className="text-xs text-muted">Quit Penalty (hours before game)</Label>
                         <Input type="number" min="0" max="72" value={editQuitPenalty}
                           onChange={e => setEditQuitPenalty(e.target.value)} />
                       </div>
                       <div>
-                        <Label className="text-xs text-gray-500">When to pay</Label>
+                        <Label className="text-xs text-muted">When to pay</Label>
                         <Select value={editPaymentMode} onValueChange={setEditPaymentMode}>
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>
@@ -1668,24 +1668,24 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                       </div>
                     </div>
                     <div>
-                      <Label className="text-xs text-gray-500">How to pay</Label>
+                      <Label className="text-xs text-muted">How to pay</Label>
                       <PaymentCollectionChoice value={editPaymentCollection} onChange={setEditPaymentCollection} />
                     </div>
                     {game.note_before_players && (
                     <div className="space-y-2">
-                      <Label className="text-xs text-gray-500">Note before player list</Label>
+                      <Label className="text-xs text-muted">Note before player list</Label>
                       <Textarea value={editNoteBefore} onChange={e => setEditNoteBefore(e.target.value)} rows={2} className="text-sm" />
                     </div>
                     )}
                     {game.note_after_players && (
                     <div className="space-y-2">
-                      <Label className="text-xs text-gray-500">Note after player list</Label>
+                      <Label className="text-xs text-muted">Note after player list</Label>
                       <Textarea value={editNoteAfter} onChange={e => setEditNoteAfter(e.target.value)} rows={2} className="text-sm" />
                     </div>
                     )}
                     </>
                     )}
-                    <Button className="w-full bg-brand hover:bg-[#0E7A3E]"
+                    <Button className="w-full bg-primary hover:bg-primary/90"
                       disabled={actionLoading === 'edit-game'}
                       onClick={() => {
                         handleAction('edit-game', () => api.editGame(game.id, game.status === 'completed' ? {
@@ -1714,7 +1714,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
           {(isModerator || isAdmin) && ['draft', 'voting_open'].includes(game.status) && !gameIsOver &&
             game.selected_players.length > 0 && game.selected_players.length < game.max_players && game.in_confirm_window && (
-            <Button className="w-full bg-green-600 hover:bg-green-700 text-white" data-testid="announce-confirmed"
+            <Button className="w-full bg-primary hover:bg-primary/90 text-on-primary" data-testid="announce-confirmed"
               disabled={!!game.confirmed_announced || actionLoading === 'announce'}
               onClick={async () => {
                 if (!await appConfirm(`Tell all ${game.selected_players.length} joined players "Game is Confirmed"?`)) return;
@@ -1728,7 +1728,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           {/* Cancel Game - for Moderator/Admin on active games that aren't over yet */}
           {(isModerator || isAdmin) && (game.status === 'voting_open' || game.status === 'in_progress' || game.status === 'draft') && !gameIsOver && !game.is_archived && (
             <>
-              <Button variant="outline" className="w-full border-[#F5B4AE] text-danger hover:bg-[#FEECEB]" data-testid="cancel-game"
+              <Button variant="outline" className="w-full border-danger/40 text-danger hover:bg-danger-soft" data-testid="cancel-game"
                 disabled={actionLoading === 'cancel-preview' || actionLoading === 'cancel'}
                 onClick={async () => {
                   setActionLoading('cancel-preview');
@@ -1748,28 +1748,28 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               </Button>
 
               {showCancelPreview && cancelPreview && (
-                <Card className="border-red-300 bg-red-50">
+                <Card className="border-danger/40 bg-danger-soft">
                   <CardContent className="p-4 space-y-3">
-                    <h4 className="font-semibold text-red-800 flex items-center gap-2">
+                    <h4 className="font-semibold text-danger flex items-center gap-2">
                       <AlertTriangle size={16} /> Cancel Game Confirmation
                     </h4>
-                    <p className="text-sm font-semibold text-red-800" data-testid="cancel-time-left">{timeToStart(game.game_date, game.game_time)}</p>
+                    <p className="text-sm font-semibold text-danger" data-testid="cancel-time-left">{timeToStart(game.game_date, game.game_time)}</p>
                     {(() => {
                       const full = cancelPreview.confirmed_players >= 0.8 * game.max_players;
                       const minsLeft = (new Date(`${game.game_date}T${game.game_time || '00:00'}`).getTime() - Date.now()) / 60000;
                       if (full && minsLeft > 0 && minsLeft <= 180) return (
-                        <p className="text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded p-2" data-testid="cancel-advice">
+                        <p className="text-sm font-semibold text-warning bg-warning-soft border border-warning/40 rounded p-2" data-testid="cancel-advice">
                           Are you sure you want to cancel this? There are a good number of people confirmed ({cancelPreview.confirmed_players} of {game.max_players}).
                         </p>
                       );
                       if (!full) return (
-                        <p className="text-sm font-semibold text-green-800 bg-green-50 border border-green-300 rounded p-2" data-testid="cancel-advice">
+                        <p className="text-sm font-semibold text-primary bg-success-soft border border-primary/30 rounded p-2" data-testid="cancel-advice">
                           Good decision, fewer people today ({cancelPreview.confirmed_players} of {game.max_players} confirmed).
                         </p>
                       );
                       return null;
                     })()}
-                    <div className="text-sm text-red-700 space-y-1">
+                    <div className="text-sm text-danger space-y-1">
                       <p><strong>Game:</strong> {cancelPreview.title}</p>
                       <p><strong>Ground:</strong> {cancelPreview.ground_name}</p>
                       <p><strong>Date/Time:</strong> {cancelPreview.game_date} at {cancelPreview.game_time}</p>
@@ -1777,41 +1777,41 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                       <p><strong>Confirmed Players:</strong> {cancelPreview.confirmed_players} of {cancelPreview.total_players} total</p>
                       <p><strong>Players who Paid:</strong> {cancelPreview.paid_players}</p>
                       {(cancelPreview.unverified_paid?.length ?? 0) > 0 ? (
-                        <p className="text-amber-800 bg-amber-50 border border-amber-300 rounded p-2 font-medium" data-testid="cancel-unverified">
+                        <p className="text-warning bg-warning-soft border border-warning/40 rounded p-2 font-medium" data-testid="cancel-unverified">
                           Some players have already paid ({cancelPreview.unverified_paid!.join(', ')}). Ask the Payment
                           Receiver{cancelPreview.receiver_name ? ` (${cancelPreview.receiver_name})` : ''} to verify these
                           payments first, then cancel the game.
                         </p>
                       ) : cancelPreview.refund_amount > 0 && (
-                        <p className="text-red-800 font-semibold" data-testid="cancel-refund">
+                        <p className="text-danger font-semibold" data-testid="cancel-refund">
                           Refund {formatMoney(cancelPreview.refund_amount, currency)}: offline settlement to be done by the Payment
                           Receiver{cancelPreview.receiver_name ? ` (${cancelPreview.receiver_name})` : ''}. Game cost becomes 0 and nobody owes anything.
                         </p>
                       )}
                       <Separator className="my-2" />
-                      <p className="text-xs text-red-600">
+                      <p className="text-xs text-danger">
                         All players will receive a cancellation notification with game details.
                         {cancelPreview.paid_players > 0 && ' Paid players will be notified about their refund.'}
                         {' '}Users subscribed to this sport will also be notified.
                       </p>
                     </div>
                     <div className="space-y-1">
-                      <Label htmlFor="cancel-reason" className="text-sm text-red-800">Reason for cancelling (everyone will see this) *</Label>
+                      <Label htmlFor="cancel-reason" className="text-sm text-danger">Reason for cancelling (everyone will see this) *</Label>
                       <div className="flex flex-wrap gap-1">
                         {['Due to rain, cancelling the game', 'Ground is not available, so cancelling the game', 'Not enough players today'].map(r => (
                           <button key={r} type="button" onClick={() => setCancelReason(r)}
-                            className="text-[11px] px-2 py-0.5 rounded-full border border-red-300 bg-white text-red-700 hover:bg-red-100">{r}</button>
+                            className="text-[11px] px-2 py-0.5 rounded-full border border-danger/40 bg-surface text-danger hover:bg-danger-soft">{r}</button>
                         ))}
                       </div>
                       <Textarea id="cancel-reason" data-testid="cancel-reason-input" rows={2} maxLength={300} value={cancelReason}
-                        placeholder="e.g. Due to rain, cancelling the game" onChange={(e) => setCancelReason(e.target.value)} className="bg-white" />
+                        placeholder="e.g. Due to rain, cancelling the game" onChange={(e) => setCancelReason(e.target.value)} className="bg-surface" />
                     </div>
                     <div className="flex gap-2">
                       <Button variant="outline" className="flex-1"
                         onClick={() => { setShowCancelPreview(false); setCancelPreview(null); }}>
                         Go Back
                       </Button>
-                      <Button className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+                      <Button className="flex-1 bg-danger hover:bg-danger/90 text-on-danger"
                         disabled={actionLoading === 'cancel' || (cancelPreview.unverified_paid?.length ?? 0) > 0 || !cancelReason.trim()}
                         data-testid="confirm-cancel"
                         onClick={() => {
@@ -1836,12 +1836,12 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           {canDeleteGame && (
             <>
               {showDeleteConfirm && (
-                <Card id="delete-game" className="border-red-300 bg-red-50">
+                <Card id="delete-game" className="border-danger/40 bg-danger-soft">
                   <CardContent className="p-4 space-y-3">
-                    <h4 className="font-semibold text-red-800 flex items-center gap-2">
+                    <h4 className="font-semibold text-danger flex items-center gap-2">
                       <Trash2 size={16} /> Delete Game Permanently
                     </h4>
-                    <p className="text-sm text-red-700">
+                    <p className="text-sm text-danger">
                       This will permanently remove the game and all nominations, votes, teams, payments, and messages associated with it.
                     </p>
                     <div className="flex gap-2">
@@ -1849,7 +1849,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                         onClick={() => setShowDeleteConfirm(false)}>
                         Cancel
                       </Button>
-                      <Button className="flex-1 bg-red-700 hover:bg-red-800 text-white"
+                      <Button className="flex-1 bg-danger hover:bg-danger/90 text-on-danger"
                         disabled={actionLoading === 'delete'}
                         onClick={handleDelete}>
                         {actionLoading === 'delete' ? 'Deleting...' : 'Delete'}
@@ -1863,7 +1863,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
           {(isModerator || isAdmin) && game.status === 'in_progress' && (
             <>
-              <Button className="w-full bg-purple-600 hover:bg-purple-700"
+              <Button className="w-full bg-primary hover:bg-primary/90"
                 onClick={() => setShowCompleteDialog(true)}
                 disabled={actionLoading === 'complete'}>
                 {actionLoading === 'complete' ? 'Completing...' : 'Mark Game as Completed'}
@@ -1871,11 +1871,11 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
               {/* Soccer Score Dialog */}
               {showScoreDialog && game.sport_type === 'soccer' && (
-                <Card className="border-purple-200 bg-purple-50 mt-3">
+                <Card className="border-primary/30 bg-success-soft mt-3">
                   <CardContent className="p-4">
                     {scoreStep === 'scores' ? (
                       <>
-                        <h4 className="font-semibold text-purple-800 mb-3 flex items-center gap-2">
+                        <h4 className="font-semibold text-primary mb-3 flex items-center gap-2">
                           <Trophy size={16} /> Enter Final Score
                         </h4>
                         <div className="space-y-3">
@@ -1899,18 +1899,18 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                                 onClick={() => setTeamBScore(teamBScore + 1)}>+</Button>
                             </div>
                           </div>
-                          <p className="text-xs text-purple-600">Total goals: {teamAScore + teamBScore}</p>
+                          <p className="text-xs text-primary">Total goals: {teamAScore + teamBScore}</p>
                         </div>
                         <div className="flex gap-2 mt-4">
                           <Button variant="outline" className="flex-1" onClick={() => setShowScoreDialog(false)}>Cancel</Button>
                           {teamAScore + teamBScore > 0 ? (
-                            <Button className="flex-1 bg-purple-600 hover:bg-purple-700" onClick={() => {
+                            <Button className="flex-1 bg-primary hover:bg-primary/90" onClick={() => {
                               setGoalScorers({});
                               setGoalTimes({});
                               setScoreStep('scorers');
                             }}>Next: Goal Scorers</Button>
                           ) : (
-                            <Button className="flex-1 bg-purple-600 hover:bg-purple-700"
+                            <Button className="flex-1 bg-primary hover:bg-primary/90"
                               disabled={actionLoading === 'complete'}
                               onClick={() => {
                                 handleAction('complete', () => api.completeGame(game.id, {
@@ -1926,10 +1926,10 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                       </>
                     ) : (
                       <>
-                        <h4 className="font-semibold text-purple-800 mb-1 flex items-center gap-2">
+                        <h4 className="font-semibold text-primary mb-1 flex items-center gap-2">
                           <Trophy size={16} /> Who Scored?
                         </h4>
-                        <p className="text-xs text-purple-600 mb-3">
+                        <p className="text-xs text-primary mb-3">
                           Total goals: {teamAScore + teamBScore} | Attributed: {Object.values(goalScorers).reduce((a, b) => a + b, 0)} of {teamAScore + teamBScore}
                           {Object.values(goalScorers).reduce((a, b) => a + b, 0) < teamAScore + teamBScore && 
                             ` (${teamAScore + teamBScore - Object.values(goalScorers).reduce((a, b) => a + b, 0)} unattributed — may include self-goals)`}
@@ -1941,7 +1941,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                             const totalGoals = teamAScore + teamBScore;
                             const canAdd = totalAttributed < totalGoals;
                             return (
-                              <div key={player.user_id} className="bg-white rounded p-2">
+                              <div key={player.user_id} className="bg-surface rounded p-2">
                               <div className="flex items-center justify-between">
                                 <span className="text-sm">{formatPlayerDisplay(player.name, player.phone, undefined, player.display_name)}</span>
                                 <div className="flex items-center gap-2">
@@ -1967,7 +1967,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                         </div>
                         <div className="flex gap-2 mt-4">
                           <Button variant="outline" className="flex-1" onClick={() => setScoreStep('scores')}>Back</Button>
-                          <Button className="flex-1 bg-purple-600 hover:bg-purple-700"
+                          <Button className="flex-1 bg-primary hover:bg-primary/90"
                             disabled={actionLoading === 'complete'
                               || Object.values(goalTimes).some(t => t.some(v => !inGoalWindow(v, goalWindow(game.game_time, game.duration_minutes))))}
                             onClick={() => {
@@ -2027,22 +2027,22 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
           {/* Pay-first player: added to the list only once paid */}
           {myAwaiting && (
-            <Card className="border-orange-200 bg-orange-50" data-testid="pay-first-card">
+            <Card className="border-warning/40 bg-warning-soft" data-testid="pay-first-card">
               <CardContent className="p-4">
-                <h4 className="font-semibold text-orange-800 mb-1 flex items-center gap-2">
+                <h4 className="font-semibold text-warning mb-1 flex items-center gap-2">
                   <CreditCard size={16} /> Pay to Confirm Your Spot
                 </h4>
-                <p className="text-xs text-orange-700 mb-1">Your name is added to the list once your payment is received.</p>
-                <p className="text-sm text-orange-700 mb-2">Amount: <strong>{formatMoney(myAwaiting.due ?? perPerson, currency)}</strong></p>
-                {game.receiver ? <p className="text-sm text-orange-700 mb-3"><PayTo receiver={game.receiver} /></p> : game.payee && (
-                  <p className="text-sm text-orange-700 mb-3">
+                <p className="text-xs text-warning mb-1">Your name is added to the list once your payment is received.</p>
+                <p className="text-sm text-warning mb-2">Amount: <strong>{formatMoney(myAwaiting.due ?? perPerson, currency)}</strong></p>
+                {game.receiver ? <p className="text-sm text-warning mb-3"><PayTo receiver={game.receiver} /></p> : game.payee && (
+                  <p className="text-sm text-warning mb-3">
                     Pay to: <strong>{game.payee.name}</strong> - <a href={`tel:${game.payee.phone}`} className="underline">{formatPhone(game.payee.phone)}</a>
                   </p>
                 )}
                 {payOnlineAvailable ? (
                   <>
                     <div className="mb-2"><FeeBreakdownTable breakdown={myAwaitingFees} fees={gameFees} currency={currency} /></div>
-                    <Button className="w-full bg-orange-600 hover:bg-orange-700" data-testid="pay-first-online"
+                    <Button className="w-full bg-warning hover:bg-warning/90" data-testid="pay-first-online"
                       onClick={() => setPayPreview(myAwaitingFees)}
                       disabled={actionLoading === 'pay'}>
                       <Wallet size={16} className="mr-1" />
@@ -2050,7 +2050,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     </Button>
                   </>
                 ) : (
-                  <p className="text-xs text-orange-700">After paying, ask the moderator to mark your payment as received.</p>
+                  <p className="text-xs text-warning">After paying, ask the moderator to mark your payment as received.</p>
                 )}
               </CardContent>
             </Card>
@@ -2067,15 +2067,15 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     [`Cashfree (gateway fee ${gameFees.fee_percent}%${gameFees.gst_percent > 0 ? ` + ${gameFees.gst_percent}% GST` : ''})`, payPreview.gateway_fee],
                   ].map(([label, amt]) => (
                     <div key={label as string} className="flex justify-between gap-2">
-                      <span className="text-gray-700">{label}</span>
+                      <span className="text-text">{label}</span>
                       <span className="whitespace-nowrap">{formatMoney((amt as number).toFixed(2), currency)}</span>
                     </div>
                   ))}
                   <div className="flex justify-between gap-2 font-semibold border-t pt-2">
                     <span>You pay</span><span>{formatMoney(payPreview.total.toFixed(0), currency)}</span>
                   </div>
-                  <p className="text-xs text-gray-500">Cashfree sends the ground share straight to {game.payee?.name || 'the receiver'}'s UPI.</p>
-                  <Button className="w-full bg-orange-600 hover:bg-orange-700" data-testid="pay-continue"
+                  <p className="text-xs text-muted">Cashfree sends the ground share straight to {game.payee?.name || 'the receiver'}'s UPI.</p>
+                  <Button className="w-full bg-warning hover:bg-warning/90" data-testid="pay-continue"
                     onClick={() => { setPayPreview(null); payOnline(game.id); }}>
                     Continue to pay {formatMoney(payPreview.total.toFixed(0), currency)}
                   </Button>
@@ -2086,24 +2086,24 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
           {/* Payment for current user - PrePaid */}
           {isSelectedPlayer && myPlayerRecord && myPlayerRecord.payment_confirmed !== 1 && (game.payment_timing === 'before' || myPlayerRecord.must_prepay) && (game.status === 'voting_open' || game.status === 'in_progress') && (
-            <Card className="border-orange-200 bg-orange-50">
+            <Card className="border-warning/40 bg-warning-soft">
               <CardContent className="p-4">
-                <h4 className="font-semibold text-orange-800 mb-1 flex items-center gap-2">
+                <h4 className="font-semibold text-warning mb-1 flex items-center gap-2">
                   <CreditCard size={16} /> Pay Before the Game
                 </h4>
                 {game.payment_timing !== 'before' && (
-                  <p className="text-xs text-orange-700 mb-1">The moderator has asked you to pay before this game.</p>
+                  <p className="text-xs text-warning mb-1">The moderator has asked you to pay before this game.</p>
                 )}
-                <p className="text-sm text-orange-700 mb-2">Amount: <strong>{formatMoney(game.cost_per_person, currency)}</strong></p>
-                {game.receiver ? <p className="text-sm text-orange-700 mb-3"><PayTo receiver={game.receiver} /></p> : game.payee && (
-                  <p className="text-sm text-orange-700 mb-3">
+                <p className="text-sm text-warning mb-2">Amount: <strong>{formatMoney(game.cost_per_person, currency)}</strong></p>
+                {game.receiver ? <p className="text-sm text-warning mb-3"><PayTo receiver={game.receiver} /></p> : game.payee && (
+                  <p className="text-sm text-warning mb-3">
                     Pay to: <strong>{game.payee.name}</strong> - <a href={`tel:${game.payee.phone}`} className="underline">{formatPhone(game.payee.phone)}</a>
                   </p>
                 )}
                 {payOnlineAvailable ? (
                   <>
                     <div className="mb-2"><FeeBreakdownTable breakdown={myFeeBreakdown} fees={gameFees} currency={currency} /></div>
-                    <Button className="w-full bg-orange-600 hover:bg-orange-700" data-testid="pay-online"
+                    <Button className="w-full bg-warning hover:bg-warning/90" data-testid="pay-online"
                       onClick={() => setPayPreview(myFeeBreakdown)}
                       disabled={actionLoading === 'pay'}>
                       <Wallet size={16} className="mr-1" />
@@ -2111,7 +2111,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     </Button>
                   </>
                 ) : (
-                  <Button className="w-full bg-orange-600 hover:bg-orange-700" data-testid="mark-paid"
+                  <Button className="w-full bg-warning hover:bg-warning/90" data-testid="mark-paid"
                     onClick={() => setProofGameOpen(true)}
                     disabled={actionLoading === 'pay' || myProofPending}>
                     {actionLoading === 'pay' ? 'Recording...' : myProofPending ? 'Sent: awaiting confirmation' : 'Mark as Paid'}
@@ -2129,14 +2129,14 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         <ProofViewer url={proofUrl} note={proofNote} onClose={() => { if (proofUrl) URL.revokeObjectURL(proofUrl); setProofUrl(''); setProofNote(''); }} />
 
         {canCreateTeams && game.teams.length === 0 && (
-          <Card className="border-[#CFE9D8] bg-[#EAF6EE]">
+          <Card className="border-primary/30 bg-success-soft">
             <CardContent className="p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-brand-deep flex items-center gap-2">
+                <p className="text-sm font-medium text-primary flex items-center gap-2">
                   <Users size={16} /> {game.selected_players.length}/{game.max_players} confirmed
                 </p>
                 {!showTeamForm && (
-                  <Button size="sm" className="bg-brand hover:bg-[#0E7A3E]" data-testid="open-team-form"
+                  <Button size="sm" className="bg-primary hover:bg-primary/90" data-testid="open-team-form"
                     onClick={() => setShowTeamForm(true)}>Create Teams</Button>
                 )}
               </div>
@@ -2169,7 +2169,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setShowTeamForm(false)}>Cancel</Button>
-                <Button className="flex-1 bg-brand hover:bg-[#0E7A3E]" data-testid="create-teams-submit"
+                <Button className="flex-1 bg-primary hover:bg-primary/90" data-testid="create-teams-submit"
                   onClick={handleCreateTeams} disabled={actionLoading === 'create-teams'}>
                   {actionLoading === 'create-teams' ? 'Creating...' : 'Create Teams'}
                 </Button>
@@ -2185,7 +2185,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base flex items-center gap-2"><Users size={16} /> Teams</CardTitle>
                 {(isAdmin || isModerator) && (
-                  <Button size="sm" variant="outline" className="text-red-500 border-red-300"
+                  <Button size="sm" variant="outline" className="text-danger border-danger/40"
                     onClick={handleDeleteTeams} disabled={actionLoading === 'delete-teams'}>
                     Remove Teams
                   </Button>
@@ -2194,17 +2194,17 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
             </CardHeader>
             <CardContent className="p-4 pt-0 space-y-3">
               {(isAdmin || isModerator) && (
-                <p className="text-xs text-gray-500">Drag players between teams to reassign them</p>
+                <p className="text-xs text-muted">Drag players between teams to reassign them</p>
               )}
               {game.teams.map(team => (
                 <div key={team.id}
-                  className="bg-gray-50 rounded-lg p-3 border-2 border-dashed border-gray-200"
+                  className="bg-bg rounded-lg p-3 border-2 border-dashed border-border"
                   onDragOver={handleDragOver}
                   onDrop={() => handleDrop(team.id)}>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <h5 className="font-semibold text-sm flex items-center gap-2">
                       <JerseySwatch color={team.jersey_color} /> {team.team_name}
-                      {team.jersey_color && !(isAdmin || isModerator) && <span className="text-xs font-normal text-gray-500">({team.jersey_color})</span>}
+                      {team.jersey_color && !(isAdmin || isModerator) && <span className="text-xs font-normal text-muted">({team.jersey_color})</span>}
                     </h5>
                     {(isAdmin || isModerator) && (
                       <JerseyPicker value={team.jersey_color || ''} testId={`jersey-${team.id}`}
@@ -2217,31 +2217,31 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                       <div key={player.id}
                         draggable={(isAdmin || isModerator) ? true : false}
                         onDragStart={() => handleDragStart(player)}
-                        className={`flex items-center gap-2 text-sm p-1.5 bg-white rounded ${(isAdmin || isModerator) ? 'cursor-grab active:cursor-grabbing' : ''}`}>
-                        {(isAdmin || isModerator) && <GripVertical size={12} className="text-gray-400" />}
+                        className={`flex items-center gap-2 text-sm p-1.5 bg-surface rounded ${(isAdmin || isModerator) ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+                        {(isAdmin || isModerator) && <GripVertical size={12} className="text-muted" />}
                         <span className="flex-1">{formatPlayerDisplay(player.name, player.phone, undefined, player.display_name)}</span>
-                        {player.payment_confirmed === 1 && <CheckCircle size={14} className="text-green-600" />}
+                        {player.payment_confirmed === 1 && <CheckCircle size={14} className="text-primary" />}
                       </div>
                     ))}
                     {getTeamPlayers(team.id).length === 0 && (
-                      <p className="text-xs text-gray-400 py-2 text-center">Drop players here</p>
+                      <p className="text-xs text-muted py-2 text-center">Drop players here</p>
                     )}
                   </div>
                 </div>
               ))}
 
               {getUnassignedPlayers().length > 0 && (
-                <div className="bg-yellow-50 rounded-lg p-3 border-2 border-dashed border-yellow-200"
+                <div className="bg-warning-soft rounded-lg p-3 border-2 border-dashed border-warning/40"
                   onDragOver={handleDragOver}
                   onDrop={() => handleDrop(null)}>
-                  <h5 className="font-semibold text-sm mb-2 text-yellow-700">Unassigned</h5>
+                  <h5 className="font-semibold text-sm mb-2 text-warning">Unassigned</h5>
                   <div className="space-y-1">
                     {getUnassignedPlayers().map(player => (
                       <div key={player.id}
                         draggable={(isAdmin || isModerator) ? true : false}
                         onDragStart={() => handleDragStart(player)}
-                        className={`flex items-center gap-2 text-sm p-1.5 bg-white rounded ${(isAdmin || isModerator) ? 'cursor-grab active:cursor-grabbing' : ''}`}>
-                        {(isAdmin || isModerator) && <GripVertical size={12} className="text-gray-400" />}
+                        className={`flex items-center gap-2 text-sm p-1.5 bg-surface rounded ${(isAdmin || isModerator) ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+                        {(isAdmin || isModerator) && <GripVertical size={12} className="text-muted" />}
                         <span className="flex-1">{formatPlayerDisplay(player.name, player.phone, undefined, player.display_name)}</span>
                       </div>
                     ))}
@@ -2260,50 +2260,50 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
             </CardHeader>
             <CardContent className="p-4 pt-0">
               <div className="grid grid-cols-3 gap-4 text-center mb-4">
-                <div className="bg-gray-50 rounded-lg p-2">
-                  <p className="text-lg font-bold text-gray-800">{formatMoney(totalOutstanding.toFixed(0), currency)}</p>
-                  <p className="text-xs text-gray-500">Total Outstanding</p>
+                <div className="bg-bg rounded-lg p-2">
+                  <p className="text-lg font-bold text-text">{formatMoney(totalOutstanding.toFixed(0), currency)}</p>
+                  <p className="text-xs text-muted">Total Outstanding</p>
                 </div>
-                <div className="bg-green-50 rounded-lg p-2">
-                  <p className="text-lg font-bold text-green-600">{formatMoney(totalReceived.toFixed(0), currency)}</p>
-                  <p className="text-xs text-gray-500">Received</p>
+                <div className="bg-success-soft rounded-lg p-2">
+                  <p className="text-lg font-bold text-primary">{formatMoney(totalReceived.toFixed(0), currency)}</p>
+                  <p className="text-xs text-muted">Received</p>
                 </div>
-                <div className="bg-red-50 rounded-lg p-2">
-                  <p className="text-lg font-bold text-red-600">{formatMoney(pendingAmount.toFixed(0), currency)}</p>
-                  <p className="text-xs text-gray-500">Pending</p>
+                <div className="bg-danger-soft rounded-lg p-2">
+                  <p className="text-lg font-bold text-danger">{formatMoney(pendingAmount.toFixed(0), currency)}</p>
+                  <p className="text-xs text-muted">Pending</p>
                 </div>
               </div>
               {(excessAmount > 0 || game.payment_collection === 'app') && (
-                <p className="text-xs text-gray-600 -mt-2 mb-3 text-center" data-testid="payment-tracking-note">
-                  {excessAmount > 0 && <span className="text-amber-600 font-medium">Excess to return: {formatMoney(excessAmount, currency)}. </span>}
+                <p className="text-xs text-muted -mt-2 mb-3 text-center" data-testid="payment-tracking-note">
+                  {excessAmount > 0 && <span className="text-warning font-medium">Excess to return: {formatMoney(excessAmount, currency)}. </span>}
                   {game.payment_collection === 'app' && 'Amounts are ground shares; app and gateway fees are extra for online payers.'}
                 </p>
               )}
               <div className="grid grid-cols-3 gap-4 text-center mb-4">
-                <div><p className="text-2xl font-bold text-gray-800">{game.payment_summary.total}</p><p className="text-xs text-gray-500">Total Players</p></div>
-                <div><p className="text-2xl font-bold text-green-600">{game.payment_summary.paid}</p><p className="text-xs text-gray-500">Paid</p></div>
-                <div><p className={`text-2xl font-bold ${game.payment_summary.pending > 0 ? 'text-red-600' : 'text-gray-400'}`}>{game.payment_summary.pending}</p><p className="text-xs text-gray-500">Pending</p></div>
+                <div><p className="text-2xl font-bold text-text">{game.payment_summary.total}</p><p className="text-xs text-muted">Total Players</p></div>
+                <div><p className="text-2xl font-bold text-primary">{game.payment_summary.paid}</p><p className="text-xs text-muted">Paid</p></div>
+                <div><p className={`text-2xl font-bold ${game.payment_summary.pending > 0 ? 'text-danger' : 'text-muted'}`}>{game.payment_summary.pending}</p><p className="text-xs text-muted">Pending</p></div>
               </div>
 
               {unpaidPlayers.length > 0 && (isModerator || isAdmin || game.is_receiver) && (
                 <div>
-                  <Button className="w-full bg-green-600 hover:bg-green-700" data-testid="open-remind" onClick={() => setShowRemind(true)}>
+                  <Button className="w-full bg-primary hover:bg-primary/90" data-testid="open-remind" onClick={() => setShowRemind(true)}>
                     <MessageCircle size={16} className="mr-2" /> Remind Unpaid via WhatsApp
                   </Button>
                   <Dialog open={showRemind} onOpenChange={setShowRemind}>
                     <DialogContent className="max-w-sm" data-testid="remind-dialog">
                       <DialogHeader><DialogTitle className="flex items-center gap-2"><Bell size={16} /> Payment Reminder</DialogTitle></DialogHeader>
-                      <div className="bg-white rounded-lg p-3 text-sm font-mono whitespace-pre-wrap mb-3 border max-h-[50vh] overflow-y-auto">
+                      <div className="bg-surface rounded-lg p-3 text-sm font-mono whitespace-pre-wrap mb-3 border max-h-[50vh] overflow-y-auto">
                         {generateRemindMsg()}
                       </div>
                       <div className="flex gap-2">
-                        <Button className="flex-1 bg-green-600 hover:bg-green-700"
+                        <Button className="flex-1 bg-primary hover:bg-primary/90"
                           onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(generateRemindMsg())}`, '_blank')}>
                           <MessageCircle size={16} className="mr-2" /> Share on WhatsApp
                         </Button>
                         <Button variant="outline" onClick={() => navigator.clipboard.writeText(generateRemindMsg())}>Copy</Button>
                       </div>
-                      <Button variant="outline" className="w-full mt-2 border-green-300 text-green-700"
+                      <Button variant="outline" className="w-full mt-2 border-primary/30 text-primary"
                         onClick={() => handleAction('remind', async () => { const r = await api.remindUnpaid(game.id); notify(r.message); })}
                         disabled={actionLoading === 'remind'}>
                         <Bell size={16} className="mr-2" />
@@ -2324,8 +2324,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                   <button key={t} type="button" role="tab" aria-selected={playersTab === t} data-testid={`players-tab-${t}`}
                     onClick={() => setPlayersTab(t)}
                     className={`-mb-px px-4 py-1 rounded-t-lg text-xs border ${playersTab === t
-                      ? 'relative z-10 bg-white text-green-700 font-semibold border-gray-200 border-t-2 border-t-green-600 border-b-white'
-                      : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-50'}`}>
+                      ? 'relative z-10 bg-surface text-primary font-semibold border-border border-t-2 border-t-primary border-b-surface'
+                      : 'bg-surface-2 text-muted border-border hover:bg-bg'}`}>
                     {t === 'current' ? 'Current' : 'Log'}
                   </button>
                 ))}
@@ -2337,7 +2337,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 {game.status === 'completed' && playersTab === 'current' && canPayDetails && (
                   <label className="flex items-center gap-2 cursor-pointer">
                     <Checkbox checked={showPaymentDetails} onCheckedChange={(v) => setShowPaymentDetails(!!v)} />
-                    <span className="text-xs text-gray-600">Payment Details</span>
+                    <span className="text-xs text-muted">Payment Details</span>
                   </label>
                 )}
               </div>
@@ -2347,20 +2347,20 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
             ) : (
             <CardContent className="p-4 pt-0 space-y-3">
               {game.note_before_players && (
-                <div className="text-sm text-gray-700 bg-yellow-50 p-2 rounded border border-yellow-100 whitespace-pre-wrap">
+                <div className="text-sm text-text bg-warning-soft p-2 rounded border border-warning/40 whitespace-pre-wrap">
                   {game.note_before_players}
                 </div>
               )}
               {(isAdmin || isModerator || isGroundManagement) && game.status === 'completed' && game.roster_locked && (
-                <p className="text-xs text-gray-500" data-testid="roster-locked">
+                <p className="text-xs text-muted" data-testid="roster-locked">
                   Players can't be added or removed {game.roster_edit_days ?? 3} days after the game.
                 </p>
               )}
               {(isAdmin || isModerator || isGroundManagement) && game.status !== 'cancelled' && !(game.status === 'completed' && game.roster_locked) && (
                 <div className="space-y-2">
-                  <Label className="text-xs text-gray-500 flex items-center gap-1"><Search size={12} /> {game.status === 'completed' ? 'Add a player who played (cost is re-split)' : 'Add player by name or phone'}</Label>
+                  <Label className="text-xs text-muted flex items-center gap-1"><Search size={12} /> {game.status === 'completed' ? 'Add a player who played (cost is re-split)' : 'Add player by name or phone'}</Label>
                   <div className="relative">
-                    <Search size={14} className="absolute left-2 top-2.5 text-gray-400" />
+                    <Search size={14} className="absolute left-2 top-2.5 text-muted" />
                     <Input
                       placeholder="Type first few characters..."
                       value={addPlayerSearch}
@@ -2394,22 +2394,22 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                                 setAddingPlayerId(null);
                               }
                             }}
-                            className="w-full text-left px-3 py-2 text-sm hover:bg-green-50 flex items-center justify-between"
+                            className="w-full text-left px-3 py-2 text-sm hover:bg-success-soft flex items-center justify-between"
                           >
                             <span className="min-w-0">{u.name}{u.display_name ? ` (${u.display_name})` : ''}
-                              <span className="ml-2 text-xs text-gray-400">{formatPhone(u.phone)}</span></span>
-                            <Plus size={14} className="text-green-600 shrink-0" />
+                              <span className="ml-2 text-xs text-muted">{formatPhone(u.phone)}</span></span>
+                            <Plus size={14} className="text-primary shrink-0" />
                           </button>
                         ))}
                       {availableForNomination.filter(matchesAddSearch).length === 0 && (
-                        <p className="px-3 py-2 text-xs text-gray-400">No matching players</p>
+                        <p className="px-3 py-2 text-xs text-muted">No matching players</p>
                       )}
                     </div>
                   )}
                 </div>
               )}
               {game.selected_players.length === 0 ? (
-                <p className="text-sm text-gray-400">No players yet</p>
+                <p className="text-sm text-muted">No players yet</p>
               ) : (
                 <div className="space-y-2">
                   {game.selected_players.map((player) => {
@@ -2424,18 +2424,18 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                           {formatPlayerDisplay(player.name, player.phone, undefined, player.display_name)}{player.position && player.position !== 'Anywhere' ? ` (${player.position})` : ''}
                           {player.tentative && game.status !== 'completed' && <TentativeBadge onRemove={player.user_id === user?.id && !gameIsOver && !isReadOnly ? () => setConfirmPlayOpen(true) : undefined} />}
                           {nudgeButton(player)}
-                          {player.user_id === user?.id && <Badge className="ml-1 bg-green-100 text-green-700 text-xs">You</Badge>}
+                          {player.user_id === user?.id && <Badge className="ml-1 bg-success-soft text-primary text-xs">You</Badge>}
                           {player.user_id === user?.id && game.status === 'completed' && player.payment_confirmed !== 1 && !(game.pay_first_enabled && player.must_prepay) && !myProofPending && (
-                            <Button size="sm" className="ml-1 h-5 px-2 text-[11px] bg-orange-600 hover:bg-orange-700" data-testid="row-pay"
+                            <Button size="sm" className="ml-1 h-5 px-2 text-[11px] bg-warning hover:bg-warning/90" data-testid="row-pay"
                               onClick={() => (payOnlineAvailable ? payOnline(game.id) : setProofGameOpen(true))}>
                               {payOnlineAvailable ? 'Pay' : 'Mark as paid'}
                             </Button>
                           )}
                           {player.user_id === user?.id && myProofPending && player.payment_confirmed !== 1 && (
-                            <Badge variant="outline" className="ml-1 text-[10px] px-1 py-0 text-brand-deep border-[#A9DDBD]" data-testid="proof-awaiting">Sent: awaiting confirmation</Badge>
+                            <Badge variant="outline" className="ml-1 text-[10px] px-1 py-0 text-primary border-primary/40" data-testid="proof-awaiting">Sent: awaiting confirmation</Badge>
                           )}
                           {game.pay_first_enabled && player.must_prepay && player.payment_confirmed !== 1 && (
-                            <Badge variant="outline" className="ml-1 text-[10px] px-1 py-0 text-orange-700 border-orange-300">Pay first</Badge>
+                            <Badge variant="outline" className="ml-1 text-[10px] px-1 py-0 text-warning border-warning/40">Pay first</Badge>
                           )}
                         </span>
                         {/* Profile info */}
@@ -2486,7 +2486,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                         {/* When Payment Details checkbox IS checked: show Mark as Paid + Pay columns */}
                         {payDetails && player.payment_confirmed !== 1 && (isModerator || isAdmin) && player.user_id !== user?.id && (
                           <>
-                            <Button size="sm" variant="outline" className="h-6 px-2 text-xs text-green-600 border-green-300"
+                            <Button size="sm" variant="outline" className="h-6 px-2 text-xs text-primary border-primary/30"
                               onClick={() => {
                                 const now = new Date();
                                 const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
@@ -2499,14 +2499,14 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                           </>
                         )}
                         {payDetails && player.payment_confirmed === 1 && (
-                          <Badge className="bg-green-100 text-green-700 text-xs">Paid</Badge>
+                          <Badge className="bg-success-soft text-primary text-xs">Paid</Badge>
                         )}
                         {removableStage && <RemovePlayerButton allowed={canRemove(player)} paid={hasPaid(player.user_id)} onRemove={() => removePlayer(player)} />}
 
 
                         {/* Fallback: non-completed games still show old mark paid button */}
                         {!payDetails && (isModerator || isAdmin) && player.payment_confirmed !== 1 && (game.status === 'in_progress') && (
-                          <Button size="sm" variant="outline" className="h-6 px-2 text-xs text-green-600 border-green-300"
+                          <Button size="sm" variant="outline" className="h-6 px-2 text-xs text-primary border-primary/30"
                             onClick={() => handleAction(`mark-paid-${player.user_id}`, () => api.markPaymentMade(game.id, player.user_id))}
                             disabled={actionLoading === `mark-paid-${player.user_id}`}>
                             {actionLoading === `mark-paid-${player.user_id}` ? '...' : 'Mark Paid'}
@@ -2516,8 +2516,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
                       {/* Mark as Paid comment dialog (inline) */}
                       {markPaidPlayerId === player.user_id && (
-                        <div data-context-menu className="ml-8 mt-2 p-3 bg-green-50 rounded-lg border border-green-200 space-y-2">
-                          <Label className="text-xs font-medium text-green-800">Reference / Comment</Label>
+                        <div data-context-menu className="ml-8 mt-2 p-3 bg-success-soft rounded-lg border border-primary/30 space-y-2">
+                          <Label className="text-xs font-medium text-primary">Reference / Comment</Label>
                           <Textarea
                             value={markPaidComment}
                             onChange={e => setMarkPaidComment(e.target.value)}
@@ -2525,7 +2525,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                             className="text-sm"
                           />
                           <div className="flex gap-2">
-                            <Button size="sm" className="bg-green-600 hover:bg-green-700 text-xs"
+                            <Button size="sm" className="bg-primary hover:bg-primary/90 text-xs"
                               disabled={actionLoading === `mark-paid-${player.user_id}`}
                               onClick={async () => {
                                 setActionLoading(`mark-paid-${player.user_id}`);
@@ -2553,7 +2553,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 </div>
               )}
               {game.note_after_players && (
-                <div className="text-sm text-gray-700 bg-yellow-50 p-2 rounded border border-yellow-100 whitespace-pre-wrap mt-3">
+                <div className="text-sm text-text bg-warning-soft p-2 rounded border border-warning/40 whitespace-pre-wrap mt-3">
                   {game.note_after_players}
                 </div>
               )}
@@ -2564,10 +2564,10 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         {game.pay_first_enabled && (isModerator || isAdmin) && (game.awaiting_payment?.length ?? 0) > 0 && (
           <Card data-testid="awaiting-payment-list">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base text-amber-600 flex items-center gap-2">
+              <CardTitle className="text-base text-warning flex items-center gap-2">
                 <Wallet size={16} /> Awaiting Payment ({game.awaiting_payment!.length})
               </CardTitle>
-              <p className="text-xs text-gray-500">Pay-first players. Their name is added to the list once they pay.</p>
+              <p className="text-xs text-muted">Pay-first players. Their name is added to the list once they pay.</p>
             </CardHeader>
             <CardContent className="space-y-2">
               {game.awaiting_payment!.map(p => (
@@ -2576,7 +2576,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     {p.display_name || p.name}
                   </button>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-gray-500">{formatMoney(p.due ?? 0, currency)} due</span>
+                    <span className="text-xs text-muted">{formatMoney(p.due ?? 0, currency)} due</span>
                     <Button size="sm" variant="outline" className="h-7 text-xs"
                       onClick={() => handleAction(`mark-paid-${p.user_id}`, () => api.markPaymentMade(game.id, p.user_id))}
                       disabled={actionLoading === `mark-paid-${p.user_id}`}>
@@ -2592,7 +2592,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         {game.waiting_list.length > 0 && (
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base text-orange-600">
+              <CardTitle className="text-base text-warning">
                 <button
                   type="button"
                   className="flex items-center gap-2 w-full text-left"
@@ -2602,7 +2602,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 >
                   <Clock size={16} /> Waiting List ({game.waiting_list.length})
                   {game.status === 'completed' && (
-                    <span className="ml-auto text-xs font-normal text-gray-500">{waitingOpen ? 'Hide' : 'Show'}</span>
+                    <span className="ml-auto text-xs font-normal text-muted">{waitingOpen ? 'Hide' : 'Show'}</span>
                   )}
                 </button>
               </CardTitle>
@@ -2619,7 +2619,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                       {formatPlayerDisplay(player.name, player.phone, undefined, player.display_name)}{player.position && player.position !== 'Anywhere' ? ` (${player.position})` : ''}
                       {player.tentative && game.status !== 'completed' && <TentativeBadge onRemove={player.user_id === user?.id && !gameIsOver && !isReadOnly ? () => setConfirmPlayOpen(true) : undefined} />}
                       {nudgeButton(player)}
-                      {player.user_id === user?.id && <Badge className="ml-1 bg-orange-100 text-orange-700 text-xs">You</Badge>}
+                      {player.user_id === user?.id && <Badge className="ml-1 bg-warning-soft text-warning text-xs">You</Badge>}
                     </span>
                     <PlayerInfoButton player={player} />
                     {game.status === 'completed' && (isAdmin || isModerator || isGroundManagement) && (
@@ -2639,22 +2639,22 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
 
         {game.status === 'completed' && isSelectedPlayer && !isReadOnly && potdVotingOpen && (
-          <Card className="border-yellow-200 bg-yellow-50">
+          <Card className="border-warning/40 bg-warning-soft">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2 text-yellow-700">
+              <CardTitle className="text-base flex items-center gap-2 text-warning">
                 <Star size={16} /> Nominate Player of the Day
               </CardTitle>
               {potdDeadline && (
-                <p className="text-xs text-yellow-600">Nominations close: {potdDeadline}</p>
+                <p className="text-xs text-warning">Nominations close: {potdDeadline}</p>
               )}
               {potdMyVotes.length > 0 && (
-                <p className="text-xs text-green-600 font-medium">You have already voted. You can update your votes below.</p>
+                <p className="text-xs text-primary font-medium">You have already voted. You can update your votes below.</p>
               )}
             </CardHeader>
             <CardContent className="p-4 pt-0 space-y-3">
               {/* 1st Preference (Required) */}
               <div>
-                <Label className="text-xs font-semibold text-yellow-800">1st Preference (3 pts) *</Label>
+                <Label className="text-xs font-semibold text-warning">1st Preference (3 pts) *</Label>
                 <PersonSearch value={potdFirstPref} testId="potd-first" placeholder="Type best player's name..."
                   onChange={(v) => {
                     setPotdFirstPref(v);
@@ -2665,7 +2665,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               </div>
               {/* 2nd Preference (Optional) */}
               <div>
-                <Label className="text-xs font-semibold text-yellow-700">2nd Preference (2 pts)</Label>
+                <Label className="text-xs font-semibold text-warning">2nd Preference (2 pts)</Label>
                 <PersonSearch value={potdSecondPref} testId="potd-second" placeholder="Optional - type 2nd best..."
                   onChange={(v) => {
                     setPotdSecondPref(v);
@@ -2677,14 +2677,14 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               </div>
               {/* 3rd Preference (Optional, requires 2nd) */}
               <div>
-                <Label className="text-xs font-semibold text-yellow-700">3rd Preference (1 pt)</Label>
+                <Label className="text-xs font-semibold text-warning">3rd Preference (1 pt)</Label>
                 <PersonSearch value={potdThirdPref} onChange={setPotdThirdPref} disabled={!potdSecondPref} testId="potd-third"
                   placeholder={potdSecondPref ? 'Optional - type 3rd best...' : 'Pick 2nd first'}
                   options={game.selected_players
                     .filter(p => !p.is_guest && p.user_id !== user?.id && String(p.user_id) !== potdFirstPref && String(p.user_id) !== potdSecondPref)
                     .map(p => ({ id: p.user_id, label: formatPlayerDisplay(p.name, p.phone, undefined, p.display_name), search: `${p.name} ${p.display_name ?? ''} ${p.phone}`, photo: p.photo || null, gender: p.gender }))} />
               </div>
-              <Button className="w-full bg-yellow-600 hover:bg-yellow-700"
+              <Button className="w-full bg-warning hover:bg-warning/90"
                 disabled={!potdFirstPref || actionLoading === 'potd'}
                 onClick={() => handleAction('potd', () =>
                   api.voteRankedPOTD(
@@ -2704,22 +2704,22 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           result={potdResults.find(r => r.player_id === potdWinnerId)} onOpen={() => setProfileUserId(potdWinnerId)} />}
 
         {game.status === 'completed' && potdResults.length > 0 && (
-          <Card className="border-yellow-200">
+          <Card className="border-warning/40">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2"><Trophy size={16} className="text-yellow-500" /> Player of the Day Rankings</CardTitle>
+              <CardTitle className="text-base flex items-center gap-2"><Trophy size={16} className="text-warning" /> Player of the Day Rankings</CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-0">
               {potdResults.map((r, idx) => {
                 const p = [...game.selected_players, ...game.waiting_list].find(x => x.user_id === r.player_id);
                 return (
                   <div key={r.player_id} className="flex items-center gap-2 mb-2 p-2 rounded" data-testid="potd-rank">
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${['bg-[#F5C518] text-ink', 'bg-[#C9D1CB] text-ink', 'bg-[#D9A066] text-ink'][idx] ?? 'text-gray-500'}`}>{idx + 1}</span>
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${['bg-accent text-text', 'bg-surface-2 text-text', 'bg-warning-soft text-text'][idx] ?? 'text-muted'}`}>{idx + 1}</span>
                     <button type="button" onClick={() => setProfileUserId(r.player_id)} aria-label={`Open ${r.name}'s profile`} data-testid="potd-avatar">
                       <PlayerAvatar photo={p?.photo} gender={p?.gender} size="md" alt={r.name} />
                     </button>
                     <div className="flex-1 min-w-0">
-                      <span className="font-medium text-gray-800">{r.name}</span>
-                      <div className="text-xs text-gray-400">
+                      <span className="font-medium text-text">{r.name}</span>
+                      <div className="text-xs text-muted">
                         {r.first_pref > 0 && <span className="mr-2">1st: {r.first_pref}</span>}
                         {r.second_pref > 0 && <span className="mr-2">2nd: {r.second_pref}</span>}
                         {r.third_pref > 0 && <span>3rd: {r.third_pref}</span>}
@@ -2741,7 +2741,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               </DialogHeader>
               <div className="flex gap-2 justify-end">
                 <Button variant="outline" onClick={() => setConfirmPlayOpen(false)}>Cancel</Button>
-                <Button className="bg-green-600 hover:bg-green-700 text-white" data-testid="confirm-play"
+                <Button className="bg-primary hover:bg-primary/90 text-on-primary" data-testid="confirm-play"
                   disabled={actionLoading === 'confirm-avail'}
                   onClick={() => { setConfirmPlayOpen(false); handleAction('confirm-avail', () => api.confirmAvailability(game.id)); }}>
                   Confirm
@@ -2769,11 +2769,11 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     <PlayerAvatar photo={p.photo} gender={p.gender} alt={p.name} />
                     <span className="flex-1 truncate">
                       {formatPlayerDisplay(p.name, p.phone, undefined, p.display_name)}
-                      {p.user_id === user?.id && <Badge className="ml-1 bg-green-100 text-green-700 text-xs">You</Badge>}
+                      {p.user_id === user?.id && <Badge className="ml-1 bg-success-soft text-primary text-xs">You</Badge>}
                     </span>
-                    <span className={`text-[10px] px-1.5 rounded ${wl ? 'bg-orange-100 text-orange-700' : 'bg-green-100 text-green-700'}`}>{wl ? 'WL' : 'Confirmed'}</span>
+                    <span className={`text-[10px] px-1.5 rounded ${wl ? 'bg-warning-soft text-warning' : 'bg-success-soft text-primary'}`}>{wl ? 'WL' : 'Confirmed'}</span>
                     {p.tentative ? <TentativeBadge /> : (
-                      <Button size="sm" variant="outline" className="h-6 px-2 text-xs border-amber-400 text-amber-700 hover:bg-amber-50"
+                      <Button size="sm" variant="outline" className="h-6 px-2 text-xs border-warning text-warning hover:bg-warning-soft"
                         disabled={actionLoading === `mod-tent-${p.user_id}`} data-testid="mod-tentative-mark"
                         onClick={() => handleAction(`mod-tent-${p.user_id}`, () => api.markPlayerTentative(game.id, p.user_id))}>
                         Mark
@@ -2793,13 +2793,13 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
             <DialogHeader>
               <DialogTitle>Not sure you can make it?</DialogTitle>
             </DialogHeader>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted">
               You'll show as tentative <TentativeBadge /> to everyone.
               {(game.late_quit_hours ?? 0) > 0 && ` You still pay for the game if you decide to quit just ${game.late_quit_hours} hours before start the game and no one is in queue to take your place`}
             </p>
             <div className="flex gap-2 justify-end">
               <Button variant="outline" onClick={() => setMarkTentOpen(false)}>Cancel</Button>
-              <Button className="bg-amber-500 hover:bg-amber-600 text-white" data-testid="mark-tentative-yes"
+              <Button className="bg-warning hover:bg-warning text-on-warning" data-testid="mark-tentative-yes"
                 onClick={() => { setMarkTentOpen(false); handleAction('mark-tent', () => api.markTentative(game.id)); }}>
                 Mark tentative
               </Button>
@@ -2808,7 +2808,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         </Dialog>
 
         {(shareKind !== 'payment' || isModerator || isAdmin || game.is_receiver) && (
-        <Button variant="outline" className="w-full border-green-300 text-green-700 bg-green-50" data-testid="open-share"
+        <Button variant="outline" className="w-full border-primary/30 text-primary bg-success-soft" data-testid="open-share"
           onClick={() => { setShowShare(true); if (!appLinks) api.getAppLinks().then(setAppLinks).catch(() => setAppLinks({ play_store_url: '', app_store_url: '' })); }}>
           <Share2 size={16} className="mr-2" /> {shareKind === 'invite' ? 'Share Game' : shareKind === 'payment' ? 'Share Payment Status' : 'Share Game Summary'}
         </Button>
@@ -2824,7 +2824,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 text: shareKind === 'invite' ? generateStatusMsg() : shareKind === 'payment' ? generateRemindMsg() : generateSummaryMsg(),
                 qrUrl: shareKind === 'invite' ? inviteUrl(user?.id, game.id) : undefined,
                 extra: (isModerator || isAdmin) && !isReadOnly && shareKind !== 'summary' ? (
-                  <Button variant="outline" className="w-full border-green-300 text-green-700" data-testid="share-inapp"
+                  <Button variant="outline" className="w-full border-primary/30 text-primary" data-testid="share-inapp"
                     disabled={actionLoading === 'broadcast' || actionLoading === 'remind'}
                     onClick={() => shareKind === 'invite'
                       ? handleAction('broadcast', () => api.broadcastStatus(game.id))
@@ -2840,38 +2840,38 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         )}
 
         {game.status === 'completed' && (insights.auto.length > 0 || insights.notes.length > 0 || isAdmin || isModerator) && (
-          <Card className="border-amber-200 bg-amber-50/50" data-testid="goal-insights">
+          <Card className="border-warning/40 bg-warning-soft/50" data-testid="goal-insights">
             <CardContent className="p-4">
               <button type="button" onClick={() => setInsightsOpen(o => !o)} data-testid="insights-toggle"
-                className="w-full font-semibold text-amber-800 flex items-center gap-2">
+                className="w-full font-semibold text-warning flex items-center gap-2">
                 <Lightbulb size={16} /> Insights
                 {insights.auto.length + insights.notes.length > 0 && (
-                  <span className="text-xs font-normal text-amber-600">({insights.auto.length + insights.notes.length})</span>
+                  <span className="text-xs font-normal text-warning">({insights.auto.length + insights.notes.length})</span>
                 )}
                 <ChevronDown size={16} className={`ml-auto transition-transform ${insightsOpen ? 'rotate-180' : ''}`} />
               </button>
               {insightsOpen && (
                 <div className="mt-3 space-y-2">
                   <ul className="space-y-1">
-                    {insights.auto.map((t, i) => <li key={i} className="text-sm text-amber-900">• {t}</li>)}
+                    {insights.auto.map((t, i) => <li key={i} className="text-sm text-warning">• {t}</li>)}
                     {insights.notes.map(n => (
-                      <li key={n.id} className="text-sm text-amber-900 flex items-start gap-1">
-                        <span className="flex-1">• {n.note} <span className="text-[11px] text-amber-600">({n.by_name})</span></span>
+                      <li key={n.id} className="text-sm text-warning flex items-start gap-1">
+                        <span className="flex-1">• {n.note} <span className="text-[11px] text-warning">({n.by_name})</span></span>
                         {(isAdmin || isModerator) && (
-                          <button type="button" aria-label="Delete note" className="text-amber-500 hover:text-red-600 p-0.5"
+                          <button type="button" aria-label="Delete note" className="text-warning hover:text-danger p-0.5"
                             onClick={() => api.deleteGameNote(game.id, n.id).then(setInsights).catch(e => notify(e.message))}><X size={14} /></button>
                         )}
                       </li>
                     ))}
                   </ul>
                   {insights.auto.length + insights.notes.length === 0 && (
-                    <p className="text-xs text-amber-700">No insights yet.</p>
+                    <p className="text-xs text-warning">No insights yet.</p>
                   )}
                   {(isAdmin || isModerator) && !isReadOnly && (
                     <div className="flex gap-2 pt-1">
                       <Input value={noteText} onChange={e => setNoteText(e.target.value)} maxLength={500} data-testid="note-input"
-                        placeholder="Add an insight, e.g. Anish had a scuffle with Peter today" className="text-sm bg-white" />
-                      <Button size="sm" className="bg-amber-600 hover:bg-amber-700" disabled={!noteText.trim()} data-testid="note-add"
+                        placeholder="Add an insight, e.g. Anish had a scuffle with Peter today" className="text-sm bg-surface" />
+                      <Button size="sm" className="bg-warning hover:bg-warning/90" disabled={!noteText.trim()} data-testid="note-add"
                         onClick={() => api.addGameNote(game.id, noteText).then(r => { setInsights(r); setNoteText(''); }).catch(e => notify(e.message))}>
                         <Plus size={14} />
                       </Button>
@@ -2884,7 +2884,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         )}
 
         <Separator />
-        <p className="text-xs text-gray-400 text-center pb-4">Game ID: {game.id}</p>
+        <p className="text-xs text-muted text-center pb-4">Game ID: {game.id}</p>
 
         {/* Player Profile Modal */}
         {profileUserId && (

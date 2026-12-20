@@ -13,10 +13,10 @@ export function ArchivedIcon({ className = '' }: { className?: string }) {
     <span className={`relative group inline-flex shrink-0 ${className}`}>
       <button type="button" aria-label="Archived" title="Archived" data-testid="archived-icon"
         onClick={e => { e.stopPropagation(); e.preventDefault(); setOpen(o => !o); }}
-        className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-gray-200 text-gray-700">
+        className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-surface-2 text-text">
         <Archive size={14} />
       </button>
-      <span role="tooltip" className={`absolute left-1/2 -translate-x-1/2 top-full mt-1 z-20 whitespace-nowrap rounded bg-gray-800 px-2 py-0.5 text-[11px] text-white pointer-events-none ${open ? 'block' : 'hidden group-hover:block'}`}>
+      <span role="tooltip" className={`absolute left-1/2 -translate-x-1/2 top-full mt-1 z-20 whitespace-nowrap rounded bg-text px-2 py-0.5 text-[11px] text-on-hero pointer-events-none ${open ? 'block' : 'hidden group-hover:block'}`}>
         Archived
       </span>
     </span>

@@ -22,9 +22,9 @@ interface Registration {
 }
 
 const STATUS_STYLE: Record<Registration['status'], string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  approved: 'bg-green-100 text-green-800',
-  rejected: 'bg-red-100 text-red-700',
+  pending: 'bg-warning-soft text-warning',
+  approved: 'bg-success-soft text-primary',
+  rejected: 'bg-danger-soft text-danger',
 };
 
 export default function RegisterGround({ onBack }: Props) {
@@ -74,8 +74,8 @@ export default function RegisterGround({ onBack }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="text-white" style={{ backgroundColor: activeTheme.header_bg }}>
+    <div className="min-h-screen bg-bg">
+      <header className="text-on-hero" style={{ backgroundColor: activeTheme.header_bg }}>
         <div className="max-w-2xl mx-auto px-4 py-3">
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline"><ArrowLeft size={16} /> Back</button>
           <h1 className="text-xl font-bold flex items-center gap-2"><Building size={20} /> Register your ground</h1>
@@ -83,11 +83,11 @@ export default function RegisterGround({ onBack }: Props) {
         </div>
       </header>
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-4">
-        {success && <div className="bg-green-50 text-green-700 p-3 rounded-md text-sm">{success}</div>}
-        {error && <div className="bg-red-50 text-red-700 p-3 rounded-md text-sm">{error}</div>}
+        {success && <div className="bg-success-soft text-primary p-3 rounded-md text-sm">{success}</div>}
+        {error && <div className="bg-danger-soft text-danger p-3 rounded-md text-sm">{error}</div>}
         {registrations.length > 0 && (
           <Card><CardContent className="p-3 space-y-2">
-            <h3 className="text-sm font-semibold text-gray-700">Your grounds</h3>
+            <h3 className="text-sm font-semibold text-text">Your grounds</h3>
             {registrations.map(r => (
               <div key={r.id} className="flex items-center justify-between text-sm">
                 <span className="truncate">{r.display_name}</span>
@@ -95,7 +95,7 @@ export default function RegisterGround({ onBack }: Props) {
               </div>
             ))}
             {registrations.filter(r => r.rejection_reason).map(r => (
-              <p key={r.id} className="text-xs text-red-600">{r.display_name}: {r.rejection_reason}</p>
+              <p key={r.id} className="text-xs text-danger">{r.display_name}: {r.rejection_reason}</p>
             ))}
           </CardContent></Card>
         )}

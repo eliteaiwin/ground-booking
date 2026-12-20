@@ -239,7 +239,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
   }, [title, titleType, groundName, customGround, gameDate, gameTime, maxPlayers, groundCost]);
 
   const fieldError = (key: string) => fieldErrors[key]
-    ? <p className="text-xs text-red-600" data-testid={`err-${key}`}>{fieldErrors[key]}</p> : null;
+    ? <p className="text-xs text-danger" data-testid={`err-${key}`}>{fieldErrors[key]}</p> : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -307,8 +307,8 @@ export default function CreateGame({ onBack, onCreated }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-green-600 text-white">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-hero text-on-hero">
         <div className="max-w-lg mx-auto px-4 py-3">
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
@@ -321,7 +321,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
           <CardHeader><CardTitle className="text-lg">Game Details</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              {error && <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm">{error}</div>}
+              {error && <div className="bg-danger-soft text-danger p-3 rounded-md text-sm">{error}</div>}
               {allotments.length > 0 && (
                 <div className="space-y-1">
                   <Label>Your allotted slots</Label>
@@ -331,11 +331,11 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                         key={a.id}
                         type="button"
                         onClick={() => applyAllotment(a)}
-                        className={`shrink-0 text-left rounded-lg border px-3 py-2 text-xs ${matchingAllotment?.id === a.id ? 'border-green-600 bg-green-50' : 'border-gray-200 bg-white hover:bg-gray-50'}`}
+                        className={`shrink-0 text-left rounded-lg border px-3 py-2 text-xs ${matchingAllotment?.id === a.id ? 'border-primary bg-success-soft' : 'border-border bg-surface hover:bg-bg'}`}
                       >
                         <div className="font-semibold">{a.allot_date} · {a.start_time}–{a.end_time}</div>
                         <div>{a.pitch_label || 'Whole ground'} · {a.ground_name}</div>
-                        {a.group_name && <div className="text-gray-500">{a.group_name}</div>}
+                        {a.group_name && <div className="text-muted">{a.group_name}</div>}
                       </button>
                     ))}
                   </div>
@@ -386,7 +386,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
               </div>
               <PitchSelect layouts={pitchLayouts} value={pitch} onChange={setPitch} />
               {matchingAllotment && (
-                <div className="flex gap-2 items-start bg-green-50 text-green-800 p-3 rounded-md text-sm">
+                <div className="flex gap-2 items-start bg-success-soft text-primary p-3 rounded-md text-sm">
                   <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
                   <span>
                     Ground Manager confirmed {matchingAllotment.pitch_label || 'the ground'} for you ({matchingAllotment.start_time}–{matchingAllotment.end_time}{matchingAllotment.group_name ? `, ${matchingAllotment.group_name}` : ''}).
@@ -394,7 +394,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                 </div>
               )}
               {notAllotted && (
-                <div className="flex gap-2 items-start bg-amber-50 text-amber-800 p-3 rounded-md text-sm">
+                <div className="flex gap-2 items-start bg-warning-soft text-warning p-3 rounded-md text-sm">
                   <AlertTriangle size={16} className="shrink-0 mt-0.5" />
                   <span>
                     No confirmation from the Ground Manager: this ground isn't allotted to you{chosenPitch.pitch_format ? ` (${chosenPitch.pitch_format})` : ''} at this time. Check with the Ground Manager before inviting players.
@@ -423,7 +423,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                   }} required aria-invalid={!!fieldErrors.maxPlayers} />
                   {fieldError('maxPlayers')}
                   {sportDefaults[sportType] && (
-                    <p className="text-xs text-gray-400">Maximum for {sportType}: {sportDefaults[sportType]}</p>
+                    <p className="text-xs text-muted">Maximum for {sportType}: {sportDefaults[sportType]}</p>
                   )}
                   <SidePlayersHint format={pitchFormat} maxPlayers={parseInt(maxPlayers) || 0} />
                 </div>
@@ -438,7 +438,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                 <div className="space-y-2">
                   <Label htmlFor="duration">Duration (minutes)</Label>
                   <Input id="duration" type="number" min="15" max="600" value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} />
-                  <p className="text-xs text-gray-400">Default: {SPORT_DURATIONS[sportType] || 90} mins</p>
+                  <p className="text-xs text-muted">Default: {SPORT_DURATIONS[sportType] || 90} mins</p>
                 </div>
                 <div className="space-y-2">
                   <Label>Payment Timing</Label>
@@ -452,7 +452,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                 </div>
               </div>
               <div className="border rounded-md overflow-hidden">
-                <button type="button" onClick={() => setShowPreAdd(v => !v)} className="w-full flex items-center justify-between px-3 py-2 bg-gray-50 text-sm font-medium text-gray-700">
+                <button type="button" onClick={() => setShowPreAdd(v => !v)} className="w-full flex items-center justify-between px-3 py-2 bg-bg text-sm font-medium text-text">
                   <span className="flex items-center gap-2"><UserPlus size={16} /> Pre-Add Players</span>
                   <ChevronDown size={16} className={`transition-transform ${showPreAdd ? 'rotate-180' : ''}`} />
                 </button>
@@ -460,7 +460,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                   <div className="p-3 space-y-2">
                     <Label>Search players by name or phone</Label>
                     <div className="relative">
-                      <Search size={16} className="absolute left-3 top-3 text-gray-400" />
+                      <Search size={16} className="absolute left-3 top-3 text-muted" />
                       <Input
                         placeholder="Type first few characters..."
                         value={playerSearch}
@@ -468,7 +468,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                         className="pl-10"
                       />
                     </div>
-                    {searching && <p className="text-xs text-gray-500">Searching...</p>}
+                    {searching && <p className="text-xs text-muted">Searching...</p>}
                     {searchResults.length > 0 && (
                       <div className="border rounded-md divide-y max-h-40 overflow-y-auto">
                         {searchResults.map(u => (
@@ -480,10 +480,10 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                               setPlayerSearch('');
                               setSearchResults([]);
                             }}
-                            className="w-full text-left px-3 py-2 text-sm hover:bg-green-50 flex justify-between items-center"
+                            className="w-full text-left px-3 py-2 text-sm hover:bg-success-soft flex justify-between items-center"
                           >
                             <span>{u.name || u.phone}</span>
-                            <span className="text-xs text-gray-400">{formatPhone(u.phone)}</span>
+                            <span className="text-xs text-muted">{formatPhone(u.phone)}</span>
                           </button>
                         ))}
                       </div>
@@ -491,7 +491,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                     {selectedPlayers.length > 0 && (
                       <div className="flex flex-wrap gap-2 mt-2">
                         {selectedPlayers.map(p => (
-                          <span key={p.id} className="inline-flex items-center gap-1 bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">
+                          <span key={p.id} className="inline-flex items-center gap-1 bg-success-soft text-primary text-xs px-2 py-1 rounded-full">
                             {p.name || p.phone}
                             <button type="button" onClick={() => setSelectedPlayers(prev => prev.filter(x => x.id !== p.id))}>
                               <X size={12} />
@@ -507,24 +507,24 @@ export default function CreateGame({ onBack, onCreated }: Props) {
               <div className="space-y-2">
                 <Label>How to pay</Label>
                 <PaymentCollectionChoice value={paymentCollection} onChange={setPaymentCollection} />
-                {payFirstEnabled && <p className="text-xs text-gray-500">Players set to "Pay first" must pay before their name is added.</p>}
+                {payFirstEnabled && <p className="text-xs text-muted">Players set to "Pay first" must pay before their name is added.</p>}
               </div>
               {showQuitPenalty && (
                 <div className="space-y-2" data-testid="quit-penalty-field">
                   <Label>Quit penalty (hours before game)</Label>
                   <Input type="number" min="0" max="72" value={quitPenaltyHours} onChange={e => setQuitPenaltyHours(e.target.value)} />
-                  <p className="text-xs text-gray-500">Players who quit within this time before the game still pay their share.</p>
+                  <p className="text-xs text-muted">Players who quit within this time before the game still pay their share.</p>
                 </div>
               )}
               <ReceiverSelect groundName={groundName === '__other__' ? customGround : groundName} value={receiverId} onChange={setReceiverId} autoPick />
               {receiverId === '0' && (
-                <p className="text-xs text-gray-500" data-testid="default-payee-hint">
+                <p className="text-xs text-muted" data-testid="default-payee-hint">
                   {defaultPayee ? `Players pay ${defaultPayee.name}, the default in Moderator Preferences.` : 'No payment receiver: players are not told whom to pay.'}
                 </p>
               )}
               <div className="border rounded-md overflow-hidden">
                 <button type="button" onClick={() => setShowOptions(v => !v)} data-testid="additional-options"
-                  className="w-full flex items-center justify-between px-3 py-2 bg-gray-50 text-sm font-medium text-gray-700">
+                  className="w-full flex items-center justify-between px-3 py-2 bg-bg text-sm font-medium text-text">
                   <span>Additional options</span>
                   <ChevronDown size={16} className={`transition-transform ${showOptions ? 'rotate-180' : ''}`} />
                 </button>
@@ -543,7 +543,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                   </div>
                 )}
               </div>
-              <Button type="submit" className="w-full bg-green-600 hover:bg-green-700" disabled={loading}>
+              <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={loading}>
                 {loading ? 'Creating...' : 'Create Game'}
               </Button>
             </form>

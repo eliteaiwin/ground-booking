@@ -1,3 +1,4 @@
+import { AppearanceControl } from '@/components/AppearanceControl';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronRight, Settings, RefreshCw, ArrowRightLeft, UserPlus, Share2, Info, LogOut, Trophy, Bell, MapPin, Search, Check } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -19,13 +20,13 @@ function Row({ icon: Icon, label, hint, onClick, danger, testid, right }: {
 }) {
   return (
     <button type="button" onClick={onClick} data-testid={testid}
-      className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-canvas active:bg-[#E8EDE8]">
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${danger ? 'bg-[#FEECEB] text-danger' : 'bg-[#EAF4EC] text-brand-deep'}`}><Icon size={18} /></span>
+      className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-bg active:bg-surface-2">
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${danger ? 'bg-danger-soft text-danger' : 'bg-success-soft text-primary'}`}><Icon size={18} /></span>
       <span className="min-w-0 flex-1">
         <span className={`block text-[15px] font-semibold ${danger ? 'text-danger' : ''}`}>{label}</span>
         {hint && <span className="block truncate text-xs text-muted">{hint}</span>}
       </span>
-      {right ?? (!danger && <ChevronRight size={18} className="text-[#8A958E]" />)}
+      {right ?? (!danger && <ChevronRight size={18} className="text-muted" />)}
     </button>
   );
 }
@@ -33,7 +34,7 @@ function Row({ icon: Icon, label, hint, onClick, danger, testid, right }: {
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="flex flex-col gap-2">
     <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-muted">{title}</h2>
-    <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-white shadow-soft">{children}</div>
+    <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-border bg-surface shadow-soft">{children}</div>
   </section>
 );
 
@@ -68,7 +69,7 @@ export default function MePage({ onNavigate }: Props) {
   const name = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.name || 'User';
   const contact = (localStorage.getItem('login_via') === 'email' || !user?.phone) ? (user?.email || formatPhone(user?.phone)) : formatPhone(user?.phone);
   const toggle = (k: 'role' | 'user' | 'imp') => setOpen(o => (o === k ? null : k));
-  const sub = 'flex min-h-[48px] w-full items-center gap-3 bg-canvas px-6 py-2 text-left text-sm hover:bg-[#E8EDE8] disabled:opacity-70';
+  const sub = 'flex min-h-[48px] w-full items-center gap-3 bg-bg px-6 py-2 text-left text-sm hover:bg-surface-2 disabled:opacity-70';
 
   return (
     <PageBody className="flex max-w-[760px] flex-col gap-5">
@@ -78,15 +79,15 @@ export default function MePage({ onNavigate }: Props) {
         tabs={[{ key: 'install', label: 'Install app', text: installMessage(appLinks, inviteUrl(user?.id)), qrUrl: inviteUrl(user?.id) }]} />}
 
       <h1 className="font-display text-2xl font-bold">Profile</h1>
-      <div className="flex items-center gap-4 rounded-3xl bg-brand-deep p-5 text-white" data-testid="me-card">
-        <Avatar name={name} pic={user?.profile_pic} size={64} className="border-2 border-white/80 bg-white !text-brand-deep" />
+      <div className="flex items-center gap-4 rounded-3xl bg-hero p-5 text-on-hero" data-testid="me-card">
+        <Avatar name={name} pic={user?.profile_pic} size={64} className="border-2 border-on-hero/80 bg-surface !text-primary" />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-xl font-bold" data-testid="menu-user">{name}</p>
-          <p className="truncate text-sm text-[#CFE3D6]">{contact}</p>
-          <span className="mt-2 inline-block rounded-full bg-brand-lime px-2.5 py-0.5 text-xs font-bold text-ink" data-testid="menu-role">
+          <p className="truncate text-sm text-on-hero/80">{contact}</p>
+          <span className="mt-2 inline-block rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-text" data-testid="menu-role">
             {roleDisplayNames[activeRole] || activeRole}
           </span>
-          {who?.impersonator && <span className="ml-2 text-xs text-[#CFE3D6]">by {who.impersonator.name.split(' ')[0]}</span>}
+          {who?.impersonator && <span className="ml-2 text-xs text-on-hero/80">by {who.impersonator.name.split(' ')[0]}</span>}
         </div>
       </div>
 
@@ -96,9 +97,9 @@ export default function MePage({ onNavigate }: Props) {
           <>
             <Row icon={RefreshCw} label="Switch role" hint={`Now: ${roleDisplayNames[activeRole] || activeRole}`} onClick={() => toggle('role')} testid="me-switch-role" />
             {open === 'role' && user.roles.map(role => (
-              <button key={role} type="button" className={`${sub} ${role === activeRole ? 'font-bold text-brand-dark' : ''}`}
+              <button key={role} type="button" className={`${sub} ${role === activeRole ? 'font-bold text-primary' : ''}`}
                 onClick={() => { switchRole(role); setOpen(null); }}>
-                <span className={`h-2.5 w-2.5 rounded-full ${role === activeRole ? 'bg-brand' : 'bg-[#CBD3CB]'}`} />
+                <span className={`h-2.5 w-2.5 rounded-full ${role === activeRole ? 'bg-primary' : 'bg-border'}`} />
                 {roleDisplayNames[role] || role}
                 {role === activeRole && <Check size={16} className="ml-auto" />}
               </button>
@@ -127,12 +128,12 @@ export default function MePage({ onNavigate }: Props) {
                 <button type="button" className={sub} onClick={() => setShowImpersonate(true)}><UserPlus size={16} /> Impersonate new user</button>
                 {impOwner && (
                   <button type="button" className={sub} onClick={backToOwner} disabled={!who?.impersonator}>
-                    {impOwner.name} ({impOwner.role}){!who?.impersonator && <span className="ml-auto text-xs text-brand-dark">(You, active)</span>}
+                    {impOwner.name} ({impOwner.role}){!who?.impersonator && <span className="ml-auto text-xs text-primary">(You, active)</span>}
                   </button>
                 )}
                 {impAccounts.map(a => (
                   <button key={a.id} type="button" className={sub} onClick={() => switchToImpersonated(a.id)} disabled={who?.user?.id === a.id}>
-                    {a.name} ({a.role}){who?.user?.id === a.id && <span className="ml-auto text-xs text-brand-dark">(Active)</span>}
+                    {a.name} ({a.role}){who?.user?.id === a.id && <span className="ml-auto text-xs text-primary">(Active)</span>}
                   </button>
                 ))}
               </>
@@ -148,9 +149,13 @@ export default function MePage({ onNavigate }: Props) {
         <Row icon={Bell} label="Alert settings" hint="Notifications, my grounds and slots" onClick={() => onNavigate('notification-settings')} />
       </Group>
 
+      <Group title="Appearance">
+        <div className="p-3"><AppearanceControl /></div>
+      </Group>
+
       <Group title="App">
         <Row icon={Share2} label="Refer a friend" onClick={() => setShowRefer(true)} testid="refer-friend" />
-        <Row icon={Info} label="About" onClick={() => setShowAbout(true)} right={<span className="flex items-center gap-2"><WhatsNew /><ChevronRight size={18} className="text-[#8A958E]" /></span>} />
+        <Row icon={Info} label="About" onClick={() => setShowAbout(true)} right={<span className="flex items-center gap-2"><WhatsNew /><ChevronRight size={18} className="text-muted" /></span>} />
         <Row icon={LogOut} label="Log out" onClick={logout} danger testid="logout" />
       </Group>
     </PageBody>

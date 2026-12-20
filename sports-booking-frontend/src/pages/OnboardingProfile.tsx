@@ -128,32 +128,32 @@ export default function OnboardingProfile({ onComplete }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 p-4">
+    <div className="min-h-screen bg-gradient-to-br from-success-soft to-success-soft p-4">
       <div className="max-w-lg mx-auto py-8">
         <div className="text-center mb-6">
-          <div className="w-20 h-20 bg-white rounded-2xl shadow-lg mx-auto mb-4 flex items-center justify-center overflow-hidden">
+          <div className="w-20 h-20 bg-surface rounded-2xl shadow-lg mx-auto mb-4 flex items-center justify-center overflow-hidden">
             <img src="/turf-icon.png" alt="Elite Turf Booking" className="w-full h-full object-cover" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Complete Your Profile</h1>
-          <p className="text-sm text-gray-500">Tell us a little about yourself to get started.</p>
+          <h1 className="text-2xl font-bold text-text">Complete Your Profile</h1>
+          <p className="text-sm text-muted">Tell us a little about yourself to get started.</p>
         </div>
 
         <Card>
           <form onSubmit={handleSave}>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
-                <User size={18} className="text-green-600" /> Personal Details
+                <User size={18} className="text-primary" /> Personal Details
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {error && <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm">{error}</div>}
+              {error && <div className="bg-danger-soft text-danger p-3 rounded-md text-sm">{error}</div>}
 
               <div className="flex flex-col items-center gap-2">
-                <div className="w-24 h-24 rounded-full bg-gray-100 overflow-hidden flex items-center justify-center border-2 border-green-200">
+                <div className="w-24 h-24 rounded-full bg-surface-2 overflow-hidden flex items-center justify-center border-2 border-primary/30">
                   {profilePic ? (
                     <img src={api.getProfilePicUrl(profilePic)} alt="Profile" className="w-full h-full object-cover" />
                   ) : (
-                    <User size={40} className="text-gray-400" />
+                    <User size={40} className="text-muted" />
                   )}
                 </div>
                 <input
@@ -196,7 +196,7 @@ export default function OnboardingProfile({ onComplete }: Props) {
               <div className="space-y-1">
                 <Label htmlFor="phone" className="flex items-center gap-1"><Phone size={14} /> Mobile Number</Label>
                 <Input id="phone" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(cleanPhoneInput(e.target.value))} required />
-                {phoneError(phone) && <p className="text-xs text-red-600">{phoneError(phone)}</p>}
+                {phoneError(phone) && <p className="text-xs text-danger">{phoneError(phone)}</p>}
               </div>
 
               <div className="space-y-1">
@@ -209,8 +209,8 @@ export default function OnboardingProfile({ onComplete }: Props) {
                       onClick={() => toggleSport(sport.key)}
                       className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
                         isSportSelected(sport.key)
-                          ? 'bg-green-600 text-white border-green-600'
-                          : 'bg-white text-gray-600 border-gray-300 hover:border-green-400'
+                          ? 'bg-primary text-on-primary border-primary'
+                          : 'bg-surface text-muted border-border hover:border-primary'
                       }`}
                     >{sport.icon} {sport.label}</button>
                   ))}
@@ -227,8 +227,8 @@ export default function OnboardingProfile({ onComplete }: Props) {
                       onClick={() => toggleLocation(loc)}
                       className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
                         locations.includes(loc)
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-gray-600 border-gray-300 hover:border-blue-400'
+                          ? 'bg-primary text-on-primary border-primary'
+                          : 'bg-surface text-muted border-border hover:border-primary'
                       }`}
                     >{loc}</button>
                   ))}
@@ -246,10 +246,10 @@ export default function OnboardingProfile({ onComplete }: Props) {
                 </div>
               </div>
               {newPassword && newPassword.length < 6 && (
-                <p className="text-xs text-orange-600">Password must be at least 6 characters</p>
+                <p className="text-xs text-warning">Password must be at least 6 characters</p>
               )}
 
-              <Button type="submit" className="w-full bg-green-600 hover:bg-green-700" disabled={saving}>
+              <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={saving}>
                 {saving ? 'Saving...' : 'Save & Continue'}
               </Button>
             </CardContent>

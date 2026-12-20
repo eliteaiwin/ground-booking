@@ -35,27 +35,27 @@ export function ShareDialog({ title, tabs, onClose }: { title: string; tabs: Sha
       <DialogContent className="max-w-sm" data-testid="share-dialog">
         <DialogHeader><DialogTitle className="flex items-center gap-2"><Share2 size={16} /> {title}</DialogTitle></DialogHeader>
         {tabs.length > 1 && (
-          <div className="grid grid-flow-col auto-cols-fr gap-1 bg-gray-100 rounded-lg p-1" role="tablist">
+          <div className="grid grid-flow-col auto-cols-fr gap-1 bg-surface-2 rounded-lg p-1" role="tablist">
             {tabs.map(t => (
               <button key={t.key} type="button" role="tab" aria-selected={t.key === tab.key} data-testid={`share-tab-${t.key}`}
                 onClick={() => { setActive(t.key); setShowQr(false); }}
-                className={`text-sm rounded-md py-1.5 ${t.key === tab.key ? 'bg-white shadow font-semibold text-green-700' : 'text-gray-600'}`}>
+                className={`text-sm rounded-md py-1.5 ${t.key === tab.key ? 'bg-surface shadow font-semibold text-primary' : 'text-muted'}`}>
                 {t.label}
               </button>
             ))}
           </div>
         )}
-        <div className="bg-white rounded-lg p-3 text-sm font-mono whitespace-pre-wrap [overflow-wrap:anywhere] border max-h-[40vh] overflow-y-auto" data-testid="share-text">
+        <div className="bg-surface rounded-lg p-3 text-sm font-mono whitespace-pre-wrap [overflow-wrap:anywhere] border max-h-[40vh] overflow-y-auto" data-testid="share-text">
           {tab.text}
         </div>
         {showQr && qr && (
           <div className="flex flex-col items-center gap-1">
             <img src={qr} alt="QR code" className="w-48 h-48" data-testid="invite-qr" />
-            <p className="text-xs text-gray-500">Scan with the phone camera</p>
+            <p className="text-xs text-muted">Scan with the phone camera</p>
           </div>
         )}
         <div className={`grid gap-2 ${tab.qrUrl ? 'grid-cols-2' : 'grid-cols-3'}`}>
-          <Button className="bg-green-600 hover:bg-green-700 px-1" data-testid="share-whatsapp"
+          <Button className="bg-primary hover:bg-primary/90 px-1" data-testid="share-whatsapp"
             onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(tab.text)}`, '_blank')}>
             <MessageCircle size={14} className="mr-1" /> WhatsApp
           </Button>

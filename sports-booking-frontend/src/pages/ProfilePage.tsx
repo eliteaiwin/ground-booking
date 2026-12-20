@@ -17,9 +17,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, User, MapPin, MessageCircle, MessageSquare, ShieldCheck, Camera, Trophy, Target, Award, Plus, X, Trash2, ImageIcon, Wallet, ChevronDown, Sun, Moon, Smartphone } from 'lucide-react';
+import { ArrowLeft, User, MapPin, MessageCircle, MessageSquare, ShieldCheck, Camera, Trophy, Target, Award, Plus, X, Trash2, ImageIcon, Wallet, ChevronDown } from 'lucide-react';
 import { currencySymbol } from '@/lib/currency';
-import { getColorMode, setColorMode, type ColorMode } from '@/lib/colorMode';
+import { AppearanceControl } from '@/components/AppearanceControl';
 import { notify, appConfirm } from '@/lib/dialogs';
 
 const ALL_SPORTS = ['Soccer', 'Cricket', 'Badminton', 'Basketball', 'Hockey'];
@@ -74,7 +74,6 @@ interface PersonaData {
 
 export default function ProfilePage({ onBack }: Props) {
   const { user, refreshUser, logout } = useAuth();
-  const [colorMode, setColorModeState] = useState<ColorMode>(getColorMode());
   const [firstName, setFirstName] = useState(user?.first_name || '');
   const [lastName, setLastName] = useState(user?.last_name || '');
   const [displayName, setDisplayName] = useState(user?.display_name || '');
@@ -358,8 +357,8 @@ export default function ProfilePage({ onBack }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-green-600 text-white">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-hero text-on-hero">
         <div className="max-w-lg mx-auto px-4 py-3">
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
@@ -372,16 +371,16 @@ export default function ProfilePage({ onBack }: Props) {
           <CardHeader>
             <div className="flex items-center gap-3">
               <div className="relative shrink-0">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center overflow-hidden">
+                <div className="w-16 h-16 bg-success-soft rounded-full flex items-center justify-center overflow-hidden">
                   {profilePic ? (
                     <img src={api.getProfilePicUrl(profilePic)} alt="Profile" className="w-full h-full object-cover" />
                   ) : (
-                    <User size={32} className="text-green-600" />
+                    <User size={32} className="text-primary" />
                   )}
                 </div>
                 <button
                   onClick={() => setPickPhoto(true)} aria-label="Change profile photo" data-testid="change-photo"
-                  className="absolute -bottom-1 -right-1 w-7 h-7 bg-green-600 rounded-full flex items-center justify-center text-white shadow-md hover:bg-green-700"
+                  className="absolute -bottom-1 -right-1 w-7 h-7 bg-primary rounded-full flex items-center justify-center text-on-primary shadow-md hover:bg-primary/90"
                   disabled={uploadingPic}
                 >
                   <Camera size={14} />
@@ -393,10 +392,10 @@ export default function ProfilePage({ onBack }: Props) {
               <div className="min-w-0 flex-1">
                 <CardTitle className="text-lg flex items-center gap-1 break-words">
                   {user?.first_name} {user?.last_name}
-                  {user?.phone_verified ? <ShieldCheck size={16} className="text-green-600" aria-label="Mobile verified" data-testid="name-verified" /> : null}
+                  {user?.phone_verified ? <ShieldCheck size={16} className="text-primary" aria-label="Mobile verified" data-testid="name-verified" /> : null}
                 </CardTitle>
                 {user?.user_code && (
-                  <p className="text-xs text-gray-500 font-mono">{user.user_code}</p>
+                  <p className="text-xs text-muted font-mono">{user.user_code}</p>
                 )}
                 <div className="flex flex-wrap gap-1 mt-1" data-testid="profile-roles">
                   {user?.roles.map(role => (
@@ -408,13 +407,13 @@ export default function ProfilePage({ onBack }: Props) {
           </CardHeader>
           <CardContent className="space-y-3">
             {user?.sports && user.sports.some(isVisible) && (
-              <div className="flex items-center gap-2 text-gray-500 text-sm flex-wrap">
+              <div className="flex items-center gap-2 text-muted text-sm flex-wrap">
                 <span className="font-medium">Sports:</span>
                 {user.sports.filter(isVisible).map(s => <Badge key={s} variant="outline" className="text-xs">{s}</Badge>)}
               </div>
             )}
             {user?.sport_positions && Object.keys(user.sport_positions).length > 0 && (
-              <div className="text-gray-500 text-sm">
+              <div className="text-muted text-sm">
                 <span className="font-medium">Positions:</span>
                 {Object.entries(user.sport_positions).map(([sport, positions]) => (
                   positions.length > 0 && (
@@ -427,7 +426,7 @@ export default function ProfilePage({ onBack }: Props) {
               </div>
             )}
             {user?.locations && user.locations.length > 0 && (
-              <div className="flex items-center gap-2 text-gray-500 text-sm flex-wrap">
+              <div className="flex items-center gap-2 text-muted text-sm flex-wrap">
                 <MapPin size={14} />
                 <span className="font-medium">Your Location:</span>
                 {user.locations.map(l => <Badge key={l} variant="outline" className="text-xs">{l}</Badge>)}
@@ -438,22 +437,14 @@ export default function ProfilePage({ onBack }: Props) {
         <Card data-testid="appearance-section">
           <CardHeader><CardTitle className="text-lg">Appearance</CardTitle></CardHeader>
           <CardContent>
-            <div className="grid grid-cols-3 gap-2">
-              {([['light', 'Light', Sun], ['dark', 'Dark', Moon], ['system', 'Same as device', Smartphone]] as const).map(([mode, label, Icon]) => (
-                <button key={mode} type="button" data-testid={`color-mode-${mode}`}
-                  onClick={() => { setColorMode(mode); setColorModeState(mode); }}
-                  className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 text-xs ${colorMode === mode ? 'border-green-600 bg-green-50 text-green-700 font-semibold' : 'border-gray-200 text-gray-600'}`}>
-                  <Icon size={18} />{label}
-                </button>
-              ))}
-            </div>
+            <AppearanceControl />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader><CardTitle className="text-lg">Profile</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            {success && <div className="bg-green-50 text-green-600 p-3 rounded-md text-sm">Profile updated!</div>}
+            {success && <div className="bg-success-soft text-primary p-3 rounded-md text-sm">Profile updated!</div>}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="prof-fn">First Name</Label>
@@ -467,12 +458,12 @@ export default function ProfilePage({ onBack }: Props) {
             <div className="space-y-2">
               <Label htmlFor="prof-dn">Display Name</Label>
               <Input id="prof-dn" value={displayName} maxLength={30} placeholder="e.g. Rocky" onChange={(e) => setDisplayName(e.target.value)} />
-              <p className="text-xs text-gray-400">Shown to other players in game lists. Leave empty to use your first name.</p>
+              <p className="text-xs text-muted">Shown to other players in game lists. Leave empty to use your first name.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="prof-phone" className="flex items-center gap-2">Mobile Number
                 {user?.phone_verified && phone === user?.phone ? (
-                  <span className="inline-flex items-center text-xs text-green-700 font-medium" data-testid="phone-verified">
+                  <span className="inline-flex items-center text-xs text-primary font-medium" data-testid="phone-verified">
                     <ShieldCheck size={12} className="mr-0.5" />Verified
                   </span>
                 ) : null}
@@ -494,26 +485,26 @@ export default function ProfilePage({ onBack }: Props) {
                   <Input data-testid="verify-otp" inputMode="numeric" maxLength={6} placeholder="Enter the code from SMS"
                     value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))} className="flex-1 min-w-0" />
                   <Button type="button" size="sm" onClick={handleConfirmOtp} disabled={verifyBusy || otpCode.length < 4} data-testid="verify-confirm"
-                    className="bg-green-600 hover:bg-green-700 shrink-0">Confirm</Button>
+                    className="bg-primary hover:bg-primary/90 shrink-0">Confirm</Button>
                 </div>
               )}
-              {verifyMsg && <p className="text-xs text-green-600">{verifyMsg}</p>}
-              {verifyErr && <p className="text-xs text-red-600">{verifyErr}</p>}
+              {verifyMsg && <p className="text-xs text-primary">{verifyMsg}</p>}
+              {verifyErr && <p className="text-xs text-danger">{verifyErr}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="prof-gender">Gender</Label>
-              <select id="prof-gender" data-testid="prof-gender" className="w-full border rounded-md h-9 px-2 text-sm bg-white"
+              <select id="prof-gender" data-testid="prof-gender" className="w-full border rounded-md h-9 px-2 text-sm bg-surface"
                 value={gender} onChange={(e) => setGender(e.target.value)}>
                 <option value="">Prefer not to say</option>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
               </select>
-              <p className="text-xs text-gray-400">Used for the placeholder icon when you have no profile photo.</p>
+              <p className="text-xs text-muted">Used for the placeholder icon when you have no profile photo.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="prof-dob">Date of Birth</Label>
               <Input id="prof-dob" type="date" value={dateOfBirth} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDateOfBirth(e.target.value)} />
-              <p className="text-xs text-gray-400">Only your age is shown to other players.</p>
+              <p className="text-xs text-muted">Only your age is shown to other players.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="prof-email">Email</Label>
@@ -521,16 +512,16 @@ export default function ProfilePage({ onBack }: Props) {
             </div>
             <div className="space-y-2">
               <Label>Communication Preference</Label>
-              <p className="text-xs text-gray-400">Select one or both</p>
+              <p className="text-xs text-muted">Select one or both</p>
               <div className="flex gap-4">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <Checkbox checked={notifPrefs.includes('whatsapp')} onCheckedChange={() => toggleNotifPref('whatsapp')} />
-                  <MessageCircle size={14} className="text-green-500" />
+                  <MessageCircle size={14} className="text-primary" />
                   <span className="text-sm">WhatsApp</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <Checkbox checked={notifPrefs.includes('sms')} onCheckedChange={() => toggleNotifPref('sms')} />
-                  <MessageSquare size={14} className="text-blue-500" />
+                  <MessageSquare size={14} className="text-primary" />
                   <span className="text-sm">SMS</span>
                 </label>
               </div>
@@ -543,7 +534,7 @@ export default function ProfilePage({ onBack }: Props) {
                   if (e.target.value === '__other') { setLocIsOther(true); setLocations([]); }
                   else { setLocIsOther(false); setLocations(e.target.value ? [e.target.value] : []); }
                 }}
-                className="w-full border rounded-md px-3 py-2 text-sm bg-white">
+                className="w-full border rounded-md px-3 py-2 text-sm bg-surface">
                 <option value="">Select your location</option>
                 {locationOptions.map(l => <option key={l} value={l}>{l}</option>)}
                 <option value="__other">Other</option>
@@ -556,41 +547,41 @@ export default function ProfilePage({ onBack }: Props) {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label>Sports &amp; Positions</Label>
-                <span className="text-xs text-gray-400">Min. 1 sport required</span>
+                <span className="text-xs text-muted">Min. 1 sport required</span>
               </div>
 
               {/* Selected sports with positions */}
               {shownSports.map(sport => (
-                <div key={sport} className="border border-green-200 bg-green-50/50 rounded-lg p-3">
+                <div key={sport} className="border border-primary/30 bg-success-soft/50 rounded-lg p-3">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-semibold text-green-800">{sport}</span>
+                    <span className="text-sm font-semibold text-primary">{sport}</span>
                     <button
                       type="button"
                       onClick={() => removeSport(sport)}
                       disabled={sports.length <= 1}
                       className={`p-1 rounded-full transition-colors ${
                         sports.length <= 1
-                          ? 'text-gray-300 cursor-not-allowed'
-                          : 'text-red-400 hover:bg-red-50 hover:text-red-600'
+                          ? 'text-muted cursor-not-allowed'
+                          : 'text-danger hover:bg-danger-soft hover:text-danger'
                       }`}
                       title={sports.length <= 1 ? 'At least 1 sport required' : `Remove ${sport}`}
                     >
                       <X size={14} />
                     </button>
                   </div>
-                  <p className="text-xs text-gray-500 mb-2">Select your positions:</p>
+                  <p className="text-xs text-muted mb-2">Select your positions:</p>
                   <div className="flex flex-wrap gap-1.5">
                     {(SPORT_POSITIONS[canonSport(sport)] || []).map(pos => (
                       <button key={pos} type="button" onClick={() => togglePosition(sport, pos)}
                         className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
                           (sportPositions[sport] || []).includes(pos)
-                            ? 'bg-green-600 text-white border-green-600'
-                            : 'bg-white text-gray-600 border-gray-300 hover:border-green-400'
+                            ? 'bg-primary text-on-primary border-primary'
+                            : 'bg-surface text-muted border-border hover:border-primary'
                         }`}>{pos}</button>
                     ))}
                   </div>
                   {(sportPositions[sport] || []).length > 0 && (
-                    <p className="text-xs text-green-700 mt-2">
+                    <p className="text-xs text-primary mt-2">
                       Selected: {(sportPositions[sport] || []).join(', ')}
                     </p>
                   )}
@@ -599,12 +590,12 @@ export default function ProfilePage({ onBack }: Props) {
 
               {/* Add sport dropdown */}
               {visibleLabels.filter(s => !sports.some(x => x.toLowerCase() === s.toLowerCase())).length > 0 && (
-                <div className="border border-dashed border-gray-300 rounded-lg p-3">
-                  <p className="text-xs text-gray-500 mb-2">Add a sport:</p>
+                <div className="border border-dashed border-border rounded-lg p-3">
+                  <p className="text-xs text-muted mb-2">Add a sport:</p>
                   <div className="flex flex-wrap gap-2">
                     {visibleLabels.filter(s => !sports.some(x => x.toLowerCase() === s.toLowerCase())).map(sport => (
                       <button key={sport} type="button" onClick={() => addSport(sport)}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium border border-gray-300 bg-white text-gray-600 hover:border-green-400 hover:bg-green-50 transition-all">
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium border border-border bg-surface text-muted hover:border-primary hover:bg-success-soft transition-all">
                         <Plus size={12} /> {sport}
                       </button>
                     ))}
@@ -612,7 +603,7 @@ export default function ProfilePage({ onBack }: Props) {
                 </div>
               )}
             </div>
-            <Button onClick={handleSave} className="w-full bg-green-600 hover:bg-green-700" disabled={saving}>
+            <Button onClick={handleSave} className="w-full bg-primary hover:bg-primary/90" disabled={saving}>
               {saving ? 'Saving...' : 'Save Changes'}
             </Button>
           </CardContent>
@@ -621,13 +612,13 @@ export default function ProfilePage({ onBack }: Props) {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <ImageIcon size={18} className="text-blue-500" /> My Photos
+              <ImageIcon size={18} className="text-primary" /> My Photos
             </CardTitle>
-            <p className="text-xs text-gray-500">Upload photos for your profile and different sports. Your Profile photo shows in player lists; a sport photo shows in your info popup from that sport's games.</p>
+            <p className="text-xs text-muted">Upload photos for your profile and different sports. Your Profile photo shows in player lists; a sport photo shows in your info popup from that sport's games.</p>
           </CardHeader>
           <CardContent className="space-y-4">
             {/* Upload new photo */}
-            <div className="border border-dashed border-gray-300 rounded-lg p-4 space-y-3">
+            <div className="border border-dashed border-border rounded-lg p-4 space-y-3">
               <div className="flex items-center gap-3">
                 <div className="flex-1">
                   <Label className="text-sm mb-1 block">Upload for:</Label>
@@ -650,7 +641,7 @@ export default function ProfilePage({ onBack }: Props) {
                     size="sm"
                     onClick={() => multiFileRef.current?.click()}
                     disabled={uploadingMulti}
-                    className="bg-blue-600 hover:bg-blue-700"
+                    className="bg-primary hover:bg-primary/90"
                   >
                     <Camera size={14} className="mr-1" />
                     {uploadingMulti ? 'Uploading...' : 'Upload'}
@@ -658,7 +649,7 @@ export default function ProfilePage({ onBack }: Props) {
                   <input ref={multiFileRef} type="file" accept="image/*" className="hidden" onChange={handleUploadMultiPhoto} />
                 </div>
               </div>
-              <p className="text-xs text-gray-400">Max 5MB per photo. One photo per category; uploading again replaces that category's photo.</p>
+              <p className="text-xs text-muted">Max 5MB per photo. One photo per category; uploading again replaces that category's photo.</p>
             </div>
 
             {/* Photo grid */}
@@ -673,12 +664,12 @@ export default function ProfilePage({ onBack }: Props) {
                     />
                     <div className="absolute top-1 left-1">
                       <Badge className={`text-xs capitalize ${
-                        photo.purpose === 'profile' ? 'bg-green-600' :
-                        photo.purpose === 'soccer' ? 'bg-blue-600' :
-                        photo.purpose === 'cricket' ? 'bg-orange-600' :
-                        photo.purpose === 'badminton' ? 'bg-purple-600' :
-                        photo.purpose === 'basketball' ? 'bg-red-600' :
-                        'bg-teal-600'
+                        photo.purpose === 'profile' ? 'bg-primary' :
+                        photo.purpose === 'soccer' ? 'bg-primary' :
+                        photo.purpose === 'cricket' ? 'bg-warning' :
+                        photo.purpose === 'badminton' ? 'bg-primary' :
+                        photo.purpose === 'basketball' ? 'bg-danger' :
+                        'bg-primary'
                       }`}>
                         {photo.purpose}
                       </Badge>
@@ -705,7 +696,7 @@ export default function ProfilePage({ onBack }: Props) {
                       {photo.id > 0 && (
                         <button
                           onClick={() => handleDeletePhoto(photo.id)}
-                          className="flex items-center gap-1 text-xs text-red-500 hover:text-red-700 mt-1"
+                          className="flex items-center gap-1 text-xs text-danger hover:text-danger mt-1"
                         >
                           <Trash2 size={12} /> Delete
                         </button>
@@ -715,7 +706,7 @@ export default function ProfilePage({ onBack }: Props) {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-6 text-gray-400">
+              <div className="text-center py-6 text-muted">
                 <ImageIcon size={32} className="mx-auto mb-2 opacity-50" />
                 <p className="text-sm">No photos uploaded yet</p>
                 <p className="text-xs">Upload a photo to get started</p>
@@ -727,8 +718,8 @@ export default function ProfilePage({ onBack }: Props) {
         <Card data-testid="payment-section">
           <CardHeader className="cursor-pointer select-none" onClick={() => setPaymentOpen(o => !o)}>
             <CardTitle className="text-lg flex items-center gap-2">
-              <Wallet size={18} className="text-green-600" /> Payment
-              <ChevronDown size={18} className={`ml-auto text-gray-400 transition-transform ${paymentOpen ? 'rotate-180' : ''}`} />
+              <Wallet size={18} className="text-primary" /> Payment
+              <ChevronDown size={18} className={`ml-auto text-muted transition-transform ${paymentOpen ? 'rotate-180' : ''}`} />
             </CardTitle>
           </CardHeader>
           {paymentOpen && (
@@ -748,9 +739,9 @@ export default function ProfilePage({ onBack }: Props) {
                 <Label htmlFor="prof-upi">UPI ID</Label>
                 <Input id="prof-upi" data-testid="profile-upi" value={upiId} placeholder="e.g. 98xxxxxx45@okhdfcbank" onChange={(e) => setUpiId(e.target.value)} />
               </div>
-              {payMsg && <p className="text-xs text-green-600">{payMsg}</p>}
-              {payErr && <p className="text-xs text-red-600">{payErr}</p>}
-              <Button onClick={savePayment} className="w-full bg-green-600 hover:bg-green-700" disabled={paySaving} data-testid="payment-save">
+              {payMsg && <p className="text-xs text-primary">{payMsg}</p>}
+              {payErr && <p className="text-xs text-danger">{payErr}</p>}
+              <Button onClick={savePayment} className="w-full bg-primary hover:bg-primary/90" disabled={paySaving} data-testid="payment-save">
                 {paySaving ? 'Saving...' : 'Save payment details'}
               </Button>
             </CardContent>
@@ -761,8 +752,8 @@ export default function ProfilePage({ onBack }: Props) {
           <Card data-testid="payment-history-section">
             <CardHeader className="cursor-pointer select-none" onClick={() => setHistoryOpen(o => !o)}>
               <CardTitle className="text-lg flex items-center gap-2">
-                <Wallet size={18} className="text-blue-600" /> My Payments
-                <ChevronDown size={18} className={`ml-auto text-gray-400 transition-transform ${historyOpen ? 'rotate-180' : ''}`} />
+                <Wallet size={18} className="text-primary" /> My Payments
+                <ChevronDown size={18} className={`ml-auto text-muted transition-transform ${historyOpen ? 'rotate-180' : ''}`} />
               </CardTitle>
             </CardHeader>
             {historyOpen && (
@@ -777,7 +768,7 @@ export default function ProfilePage({ onBack }: Props) {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <Award size={18} className="text-yellow-500" /> Player Persona
+              <Award size={18} className="text-warning" /> Player Persona
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -787,17 +778,17 @@ export default function ProfilePage({ onBack }: Props) {
               </Button>
             ) : persona ? (
               <div className="space-y-3">
-                <div className="text-sm text-gray-600">Total Games: <span className="font-bold text-gray-800">{persona.total_games_played}</span></div>
+                <div className="text-sm text-muted">Total Games: <span className="font-bold text-text">{persona.total_games_played}</span></div>
 
                 {persona.sport_rankings.length > 0 && (
                   <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2 flex items-center gap-1"><Trophy size={14} className="text-yellow-500" /> POTD Rankings</p>
+                    <p className="text-sm font-medium text-text mb-2 flex items-center gap-1"><Trophy size={14} className="text-warning" /> POTD Rankings</p>
                     <div className="space-y-1">
                       {persona.sport_rankings.map(r => (
-                        <div key={r.sport} className="flex items-center gap-2 p-2 bg-yellow-50 rounded-lg">
-                          <Badge className="bg-yellow-200 text-yellow-800 text-xs">Rank #{r.rank}</Badge>
+                        <div key={r.sport} className="flex items-center gap-2 p-2 bg-warning-soft rounded-lg">
+                          <Badge className="bg-warning-soft text-warning text-xs">Rank #{r.rank}</Badge>
                           <span className="text-sm font-medium capitalize">{r.sport}</span>
-                          <span className="text-xs text-gray-500 ml-auto">{r.points} pts ({r.games_played} games)</span>
+                          <span className="text-xs text-muted ml-auto">{r.points} pts ({r.games_played} games)</span>
                         </div>
                       ))}
                     </div>
@@ -806,7 +797,7 @@ export default function ProfilePage({ onBack }: Props) {
 
                 {persona.goal_stats.length > 0 && (
                   <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2 flex items-center gap-1"><Target size={14} className="text-green-600" /> Goal Stats</p>
+                    <p className="text-sm font-medium text-text mb-2 flex items-center gap-1"><Target size={14} className="text-primary" /> Goal Stats</p>
                     <div className="flex gap-2 flex-wrap">
                       {persona.goal_stats.map(g => (
                         <Badge key={g.sport} variant="outline" className="text-xs capitalize">
@@ -819,7 +810,7 @@ export default function ProfilePage({ onBack }: Props) {
 
                 {persona.grounds_played.length > 0 && (
                   <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2 flex items-center gap-1"><MapPin size={14} className="text-blue-600" /> Grounds Played</p>
+                    <p className="text-sm font-medium text-text mb-2 flex items-center gap-1"><MapPin size={14} className="text-primary" /> Grounds Played</p>
                     <div className="flex gap-2 flex-wrap">
                       {persona.grounds_played.map(g => (
                         <Badge key={g.ground_id} variant="outline" className="text-xs">
@@ -831,7 +822,7 @@ export default function ProfilePage({ onBack }: Props) {
                 )}
               </div>
             ) : (
-              <p className="text-sm text-gray-400">Loading...</p>
+              <p className="text-sm text-muted">Loading...</p>
             )}
           </CardContent>
         </Card>
@@ -839,28 +830,28 @@ export default function ProfilePage({ onBack }: Props) {
         <ImpersonatedBy />
 
         {/* Delete Account */}
-        <Card className="border-red-200">
+        <Card className="border-danger/40">
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2 text-red-600">
+            <CardTitle className="text-lg flex items-center gap-2 text-danger">
               <Trash2 size={18} /> Delete Account
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted">
               Permanently delete your account and all associated data. Your data will be retained for 90 days — if you log back in within that period, your account will be restored. After 90 days, your phone number and email will be removed permanently.
             </p>
-            {deleteError && <p className="text-red-500 text-sm">{deleteError}</p>}
+            {deleteError && <p className="text-danger text-sm">{deleteError}</p>}
             {!deleteConfirm ? (
               <Button
                 variant="outline"
-                className="w-full border-red-300 text-red-600 hover:bg-red-50"
+                className="w-full border-danger/40 text-danger hover:bg-danger-soft"
                 onClick={() => setDeleteConfirm(true)}
               >
                 <Trash2 size={14} className="mr-2" /> Delete My Account
               </Button>
             ) : (
-              <div className="space-y-3 bg-red-50 p-4 rounded-lg border border-red-200">
-                <p className="text-sm text-red-700 font-medium">
+              <div className="space-y-3 bg-danger-soft p-4 rounded-lg border border-danger/40">
+                <p className="text-sm text-danger font-medium">
                   Are you sure? This action cannot be undone. All your data (games, payments, votes, photos) will be scheduled for permanent deletion.
                 </p>
                 <div className="flex gap-2">
@@ -872,7 +863,7 @@ export default function ProfilePage({ onBack }: Props) {
                     Cancel
                   </Button>
                   <Button
-                    className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+                    className="flex-1 bg-danger hover:bg-danger/90 text-on-danger"
                     disabled={deleting}
                     onClick={handleDeleteAccount}
                   >
@@ -884,7 +875,7 @@ export default function ProfilePage({ onBack }: Props) {
           </CardContent>
         </Card>
 
-        <Button variant="outline" className="w-full border-red-300 text-red-600 hover:bg-red-50" onClick={logout}>Logout</Button>
+        <Button variant="outline" className="w-full border-danger/40 text-danger hover:bg-danger-soft" onClick={logout}>Logout</Button>
       </div>
     </div>
   );

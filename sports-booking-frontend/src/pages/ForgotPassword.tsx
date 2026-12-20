@@ -69,33 +69,33 @@ export default function ForgotPassword({ onBack }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-success-soft to-success-soft flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardContent className="p-6">
-          <button onClick={onBack} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4">
+          <button onClick={onBack} className="flex items-center gap-1 text-sm text-muted hover:text-text mb-4">
             <ArrowLeft size={16} /> Back to Login
           </button>
 
           <div className="text-center mb-6">
-            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
-              <Mail className="text-blue-600" size={32} />
+            <div className="w-16 h-16 bg-success-soft rounded-full flex items-center justify-center mx-auto mb-3">
+              <Mail className="text-primary" size={32} />
             </div>
-            <h2 className="text-xl font-bold text-gray-800">Forgot Password</h2>
-            <p className="text-sm text-gray-500 mt-1">
+            <h2 className="text-xl font-bold text-text">Forgot Password</h2>
+            <p className="text-sm text-muted mt-1">
               Enter your registered email to receive a password reset link
             </p>
           </div>
 
           {resetSuccess ? (
             <div className="text-center py-4">
-              <div className="text-green-600 font-semibold mb-2">Password reset successfully!</div>
-              <p className="text-sm text-gray-500 mb-4">Please login with your new password.</p>
+              <div className="text-primary font-semibold mb-2">Password reset successfully!</div>
+              <p className="text-sm text-muted mb-4">Please login with your new password.</p>
               <Button onClick={onBack} className="w-full">Go to Login</Button>
             </div>
           ) : !sent ? (
             <form onSubmit={handleSendReset} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                <label className="block text-sm font-medium text-text mb-1">Email Address</label>
                 <input
                   type="email"
                   value={email}
@@ -105,28 +105,28 @@ export default function ForgotPassword({ onBack }: Props) {
                   required
                 />
               </div>
-              {error && <p className="text-red-500 text-sm">{error}</p>}
+              {error && <p className="text-danger text-sm">{error}</p>}
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? 'Sending...' : 'Send Reset Link'}
               </Button>
             </form>
           ) : (
             <div className="space-y-4">
-              <div className="bg-green-50 text-green-700 p-3 rounded-md text-sm">
+              <div className="bg-success-soft text-primary p-3 rounded-md text-sm">
                 If the email is registered, a reset link has been sent.
               </div>
 
               {resetToken && (
-                <div className="bg-blue-50 text-blue-700 p-3 rounded-md text-sm">
+                <div className="bg-success-soft text-primary p-3 rounded-md text-sm">
                   <Key size={14} className="inline mr-1" />
-                  <strong>Demo Mode:</strong> Reset token: <code className="bg-blue-100 px-1 rounded text-xs break-all">{resetToken}</code>
-                  <p className="text-xs text-blue-500 mt-1">(In production, this would be sent via email as a link)</p>
+                  <strong>Demo Mode:</strong> Reset token: <code className="bg-success-soft px-1 rounded text-xs break-all">{resetToken}</code>
+                  <p className="text-xs text-primary mt-1">(In production, this would be sent via email as a link)</p>
                 </div>
               )}
 
               <form onSubmit={handleResetPassword} className="space-y-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Reset Token</label>
+                  <label className="block text-sm font-medium text-text mb-1">Reset Token</label>
                   <input
                     type="text"
                     value={tokenInput}
@@ -137,7 +137,7 @@ export default function ForgotPassword({ onBack }: Props) {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
+                  <label className="block text-sm font-medium text-text mb-1">New Password</label>
                   <input
                     type="password"
                     value={newPassword}
@@ -149,7 +149,7 @@ export default function ForgotPassword({ onBack }: Props) {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+                  <label className="block text-sm font-medium text-text mb-1">Confirm New Password</label>
                   <input
                     type="password"
                     value={confirmPassword}
@@ -159,7 +159,7 @@ export default function ForgotPassword({ onBack }: Props) {
                     minLength={6}
                   />
                 </div>
-                {resetError && <p className="text-red-500 text-sm">{resetError}</p>}
+                {resetError && <p className="text-danger text-sm">{resetError}</p>}
                 <Button type="submit" className="w-full" disabled={resetLoading}>
                   {resetLoading ? 'Resetting...' : 'Reset Password'}
                 </Button>
@@ -168,7 +168,7 @@ export default function ForgotPassword({ onBack }: Props) {
               <button
                 type="button"
                 onClick={() => { setSent(false); setResetToken(''); setTokenInput(''); }}
-                className="text-sm text-green-600 hover:underline w-full text-center"
+                className="text-sm text-primary hover:underline w-full text-center"
               >
                 Try a different email
               </button>

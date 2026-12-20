@@ -58,12 +58,8 @@ interface GameDropdown {
 }
 
 const sportIcon = (type: string) => {
-  if (type === 'soccer' || type === 'football') return <span>&#9917;</span>;
-  if (type === 'cricket') return <span>&#127951;</span>;
-  if (type === 'badminton') return <span>&#127992;</span>;
-  if (type === 'basketball') return <span>&#127936;</span>;
-  if (type === 'hockey') return <span>&#127954;</span>;
-  return <span>&#127941;</span>;
+  void type;
+  return <span className="inline-block h-2.5 w-2.5 rounded-full bg-primary-fill" aria-hidden />;
 };
 
 interface Props {
@@ -187,8 +183,8 @@ export default function AdminSummary({ onBack }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-green-600 text-white">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-hero text-on-hero">
         <div className="max-w-lg mx-auto px-4 py-3">
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
@@ -201,17 +197,17 @@ export default function AdminSummary({ onBack }: Props) {
         {/* Filters */}
         <Card>
           <CardContent className="p-4 space-y-3">
-            <p className="text-sm font-semibold text-gray-700">Filters</p>
+            <p className="text-sm font-semibold text-text">Filters</p>
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={showPaid} onChange={e => setShowPaid(e.target.checked)} className="rounded border-gray-300" /> Paid
+                <input type="checkbox" checked={showPaid} onChange={e => setShowPaid(e.target.checked)} className="rounded border-border" /> Paid
               </label>
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={showUnpaid} onChange={e => setShowUnpaid(e.target.checked)} className="rounded border-gray-300" /> Unpaid
+                <input type="checkbox" checked={showUnpaid} onChange={e => setShowUnpaid(e.target.checked)} className="rounded border-border" /> Unpaid
               </label>
             </div>
             <div>
-              <label className="text-xs text-gray-500 block mb-1">Game Status</label>
+              <label className="text-xs text-muted block mb-1">Game Status</label>
               <select value={gameStatus} onChange={e => { setGameStatus(e.target.value); setSelectedGameId(null); }} className="w-full border rounded-md p-2 text-sm">
                 <option value="all">All</option>
                 <option value="voting_open">Open for Nomination</option>
@@ -220,7 +216,7 @@ export default function AdminSummary({ onBack }: Props) {
               </select>
             </div>
             <div>
-              <label className="text-xs text-gray-500 block mb-1">Date Range</label>
+              <label className="text-xs text-muted block mb-1">Date Range</label>
               <select value={dateRange} onChange={e => { setDateRange(e.target.value); setSelectedGameId(null); }} className="w-full border rounded-md p-2 text-sm">
                 <option value="today5">Today +/- 5 days</option>
                 <option value="month">Last One Month</option>
@@ -229,7 +225,7 @@ export default function AdminSummary({ onBack }: Props) {
               </select>
             </div>
             <div>
-              <label className="text-xs text-gray-500 block mb-1">Select Game</label>
+              <label className="text-xs text-muted block mb-1">Select Game</label>
               <select value={selectedGameId || ''} onChange={e => setSelectedGameId(e.target.value ? Number(e.target.value) : null)} className="w-full border rounded-md p-2 text-sm">
                 <option value="">All Games</option>
                 {gamesDropdown.map(g => (<option key={g.id} value={g.id}>{g.game_date} {g.title}</option>))}
@@ -242,20 +238,20 @@ export default function AdminSummary({ onBack }: Props) {
         {appSettings && (
           <Card>
             <CardContent className="p-4 space-y-3">
-              <p className="text-sm font-semibold text-gray-700">App Settings</p>
+              <p className="text-sm font-semibold text-text">App Settings</p>
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={appSettings.payments_enabled}
                   onChange={e => handleTogglePayments(e.target.checked)}
                   disabled={settingsLoading}
-                  className="rounded border-gray-300"
+                  className="rounded border-border"
                 />
                 In-App Payments Enabled
               </label>
               {FEE_FIELDS.map(f => (
                 <div key={f.key}>
-                  <label className="text-xs text-gray-500 block mb-1">{f.label}</label>
+                  <label className="text-xs text-muted block mb-1">{f.label}</label>
                   <input
                     type="number"
                     step="0.1"
@@ -267,7 +263,7 @@ export default function AdminSummary({ onBack }: Props) {
                   />
                 </div>
               ))}
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted">
                 When disabled, players cannot pay through the app and moderators mark payments offline. For games set to "Pay through the app", each player pays their ground fee share plus the app management fee (and its GST, if set) plus the gateway fee and its GST. The payment receiver gets the full ground fee; Elizoph keeps the app management fee.
               </p>
             </CardContent>
@@ -275,23 +271,23 @@ export default function AdminSummary({ onBack }: Props) {
         )}
 
         {loading ? (
-          <p className="text-center text-gray-500 py-8">Loading...</p>
+          <p className="text-center text-muted py-8">Loading...</p>
         ) : (
           <>
             {/* Overall Summary */}
             <div className="grid grid-cols-2 gap-3">
-              <Card className="border-green-200 bg-green-50">
+              <Card className="border-primary/30 bg-success-soft">
                 <CardContent className="p-4 text-center">
-                  <CurrencyIcon currency={perGame[0]?.currency} size={20} className="mx-auto text-green-600 mb-1" />
-                  <p className="text-2xl font-bold text-green-700">{totalCollected}</p>
-                  <p className="text-xs text-green-600">Total Collected</p>
+                  <CurrencyIcon currency={perGame[0]?.currency} size={20} className="mx-auto text-primary mb-1" />
+                  <p className="text-2xl font-bold text-primary">{totalCollected}</p>
+                  <p className="text-xs text-primary">Total Collected</p>
                 </CardContent>
               </Card>
-              <Card className="border-red-200 bg-red-50">
+              <Card className="border-danger/40 bg-danger-soft">
                 <CardContent className="p-4 text-center">
-                  <AlertTriangle size={20} className="mx-auto text-red-600 mb-1" />
-                  <p className={`text-2xl font-bold ${/[1-9]/.test(String(totalPendingAmount)) ? 'text-red-700' : 'text-gray-400'}`}>{totalPendingAmount}</p>
-                  <p className={`text-xs ${/[1-9]/.test(String(totalPendingAmount)) ? 'text-red-600' : 'text-gray-400'}`}>Total Pending</p>
+                  <AlertTriangle size={20} className="mx-auto text-danger mb-1" />
+                  <p className={`text-2xl font-bold ${/[1-9]/.test(String(totalPendingAmount)) ? 'text-danger' : 'text-muted'}`}>{totalPendingAmount}</p>
+                  <p className={`text-xs ${/[1-9]/.test(String(totalPendingAmount)) ? 'text-danger' : 'text-muted'}`}>Total Pending</p>
                 </CardContent>
               </Card>
             </div>
@@ -301,7 +297,7 @@ export default function AdminSummary({ onBack }: Props) {
               <CardHeader><CardTitle className="text-base">Per-Game Breakdown</CardTitle></CardHeader>
               <CardContent className="p-4 pt-0 space-y-3">
                 {perGame.length === 0 ? (
-                  <p className="text-sm text-gray-400">No games match the current filters</p>
+                  <p className="text-sm text-muted">No games match the current filters</p>
                 ) : (
                   perGame.map(g => (
                     <div key={g.game_id} className="border-b pb-3 last:border-b-0">
@@ -310,17 +306,17 @@ export default function AdminSummary({ onBack }: Props) {
                         <span className="font-medium text-sm">{g.title}</span>
                         <Badge className="text-xs" variant="outline">{gameStatusLabel(g.game_status)}</Badge>
                       </div>
-                      <p className="text-xs text-gray-500 mb-2">{g.ground_name} - {g.game_date}</p>
+                      <p className="text-xs text-muted mb-2">{g.ground_name} - {g.game_date}</p>
                       <div className="flex items-center gap-3 text-xs">
-                        <span className="text-green-600">{g.paid_count} paid</span>
-                        <span className="text-red-600">{g.pending_count} pending</span>
-                        <span className="text-gray-500">
+                        <span className="text-primary">{g.paid_count} paid</span>
+                        <span className="text-danger">{g.pending_count} pending</span>
+                        <span className="text-muted">
                           {formatMoney(g.total_collected.toFixed(2), g.currency)} / {formatMoney((g.total_collected + g.total_pending).toFixed(2), g.currency)}
                         </span>
                       </div>
                       {g.total_players > 0 && (
-                        <div className="mt-1 w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-green-500 rounded-full h-2 transition-all" style={{ width: `${(g.paid_count / g.total_players) * 100}%` }} />
+                        <div className="mt-1 w-full bg-surface-2 rounded-full h-2">
+                          <div className="bg-primary rounded-full h-2 transition-all" style={{ width: `${(g.paid_count / g.total_players) * 100}%` }} />
                         </div>
                       )}
                     </div>
@@ -330,46 +326,46 @@ export default function AdminSummary({ onBack }: Props) {
             </Card>
 
             {/* Users Section */}
-            <Card className="border-blue-200">
+            <Card className="border-primary/30">
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2"><Users size={16} /> Users</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-3">
                 <div className="relative">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                   <input type="text" placeholder="Search user by name or phone..." value={userSearch} onChange={e => setUserSearch(e.target.value)} className="w-full pl-9 pr-3 py-2 border rounded-md text-sm" />
                 </div>
                 {filteredUsers.length === 0 ? (
-                  <p className="text-sm text-gray-400 text-center py-2">No users match</p>
+                  <p className="text-sm text-muted text-center py-2">No users match</p>
                 ) : (
                   filteredUsers.map(u => (
                     <div key={u.user_id} className="border rounded-lg overflow-hidden">
-                      <button onClick={() => setExpandedUserId(expandedUserId === u.user_id ? null : u.user_id)} className="w-full flex items-center justify-between p-3 text-left hover:bg-gray-50">
+                      <button onClick={() => setExpandedUserId(expandedUserId === u.user_id ? null : u.user_id)} className="w-full flex items-center justify-between p-3 text-left hover:bg-bg">
                         <div>
                           <p className="font-medium text-sm">{u.name}</p>
-                          <p className="text-xs text-gray-500">{formatPhone(u.phone)} - {u.games.length} game(s)</p>
+                          <p className="text-xs text-muted">{formatPhone(u.phone)} - {u.games.length} game(s)</p>
                         </div>
                         <div className="flex items-center gap-2">
-                          {u.total_pending > 0 && <Badge className="bg-red-100 text-red-700">{byCurrency(sumByCurrency(u.games.filter(g => g.status !== 'paid'), g => g.currency, g => g.pending ?? g.amount).filter(([, n]) => n > 0))}</Badge>}
-                          {u.total_paid > 0 && <Badge className="bg-green-100 text-green-700">{byCurrency(sumByCurrency(u.games.filter(g => g.status === 'paid'), g => g.currency, g => g.paid_amount ?? g.amount).filter(([, n]) => n > 0))}</Badge>}
+                          {u.total_pending > 0 && <Badge className="bg-danger-soft text-danger">{byCurrency(sumByCurrency(u.games.filter(g => g.status !== 'paid'), g => g.currency, g => g.pending ?? g.amount).filter(([, n]) => n > 0))}</Badge>}
+                          {u.total_paid > 0 && <Badge className="bg-success-soft text-primary">{byCurrency(sumByCurrency(u.games.filter(g => g.status === 'paid'), g => g.currency, g => g.paid_amount ?? g.amount).filter(([, n]) => n > 0))}</Badge>}
                         </div>
                       </button>
                       {expandedUserId === u.user_id && (
-                        <div className="border-t bg-gray-50 p-3 space-y-2">
+                        <div className="border-t bg-bg p-3 space-y-2">
                           {u.games.map((g, idx) => (
                             <div key={idx} className="flex items-center justify-between text-xs border-b pb-2 last:border-b-0">
                               <div className="flex-1">
                                 <div className="flex items-center gap-1">{sportIcon(g.sport_type)}<span className="font-medium">{g.game_title}</span></div>
-                                <p className="text-gray-500">{g.ground_name} - {g.game_date}</p>
+                                <p className="text-muted">{g.ground_name} - {g.game_date}</p>
                                 <Badge variant="outline" className="text-xs mt-1">{gameStatusLabel(g.game_status)}</Badge>
                               </div>
                               <div className="text-right flex items-center gap-2">
                                 <div>
                                   <p className="font-bold">{formatMoney(g.amount.toFixed(2), g.currency)}</p>
-                                  <Badge className={g.status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}>{g.status === 'paid' ? 'Paid' : 'Unpaid'}</Badge>
+                                  <Badge className={g.status === 'paid' ? 'bg-success-soft text-primary' : 'bg-danger-soft text-danger'}>{g.status === 'paid' ? 'Paid' : 'Unpaid'}</Badge>
                                 </div>
                                 {g.status === 'pending' && (
-                                  <button onClick={(e) => { e.stopPropagation(); setMarkPaidPopup({ userId: u.user_id, gameId: g.game_id, userName: u.name, gameTitle: g.game_title }); }} className="bg-green-600 text-white text-xs px-2 py-1 rounded hover:bg-green-700 whitespace-nowrap">Mark as Paid</button>
+                                  <button onClick={(e) => { e.stopPropagation(); setMarkPaidPopup({ userId: u.user_id, gameId: g.game_id, userName: u.name, gameTitle: g.game_title }); }} className="bg-primary text-on-primary text-xs px-2 py-1 rounded hover:bg-primary/90 whitespace-nowrap">Mark as Paid</button>
                                 )}
                               </div>
                             </div>
@@ -387,23 +383,23 @@ export default function AdminSummary({ onBack }: Props) {
 
       {/* Mark as Paid Popup */}
       {markPaidPopup && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl w-full max-w-sm p-6 space-y-4">
+        <div className="fixed inset-0 bg-scrim/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-surface rounded-xl w-full max-w-sm p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg flex items-center gap-2"><CheckCircle size={20} className="text-green-600" /> Mark as Paid</h3>
-              <button onClick={() => { setMarkPaidPopup(null); setMarkPaidComment(''); }}><X size={20} className="text-gray-400" /></button>
+              <h3 className="font-bold text-lg flex items-center gap-2"><CheckCircle size={20} className="text-primary" /> Mark as Paid</h3>
+              <button onClick={() => { setMarkPaidPopup(null); setMarkPaidComment(''); }}><X size={20} className="text-muted" /></button>
             </div>
-            <div className="text-sm text-gray-600">
+            <div className="text-sm text-muted">
               <p><strong>User:</strong> {markPaidPopup.userName}</p>
               <p><strong>Game:</strong> {markPaidPopup.gameTitle}</p>
             </div>
             <div>
-              <label className="text-sm font-medium text-gray-700 block mb-1">Comment</label>
+              <label className="text-sm font-medium text-text block mb-1">Comment</label>
               <textarea value={markPaidComment} onChange={e => setMarkPaidComment(e.target.value)} placeholder="e.g. Paid to Sri on 22-Mar-26 on Gpay" className="w-full border rounded-md p-2 text-sm h-20 resize-none" />
             </div>
             <div className="flex gap-3">
-              <button onClick={() => { setMarkPaidPopup(null); setMarkPaidComment(''); }} className="flex-1 border rounded-lg py-2 text-sm hover:bg-gray-50">Cancel</button>
-              <button onClick={handleMarkPaid} disabled={markingPaid} className="flex-1 bg-green-600 text-white rounded-lg py-2 text-sm hover:bg-green-700 disabled:opacity-50">{markingPaid ? 'Saving...' : 'Confirm Payment'}</button>
+              <button onClick={() => { setMarkPaidPopup(null); setMarkPaidComment(''); }} className="flex-1 border rounded-lg py-2 text-sm hover:bg-bg">Cancel</button>
+              <button onClick={handleMarkPaid} disabled={markingPaid} className="flex-1 bg-primary text-on-primary rounded-lg py-2 text-sm hover:bg-primary/90 disabled:opacity-50">{markingPaid ? 'Saving...' : 'Confirm Payment'}</button>
             </div>
           </div>
         </div>

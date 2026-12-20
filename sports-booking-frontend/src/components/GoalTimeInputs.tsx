@@ -36,15 +36,15 @@ export default function GoalTimeInputs({ count, values, onChange, win, label = '
         const v = values[i] || '';
         const bad = !inGoalWindow(v, win);
         return (
-          <label key={i} className={`flex items-center gap-1 text-[11px] ${tone === 'red' ? 'text-red-600' : 'text-purple-700'}`}>
+          <label key={i} className={`flex items-center gap-1 text-[11px] ${tone === 'red' ? 'text-danger' : 'text-primary'}`}>
             {label} {i + 1}
             <input type="time" step={60} min={win.min} max={win.max} value={v}
               onChange={e => { const next = [...values]; next[i] = e.target.value; onChange(next.slice(0, count)); }}
-              className={`border rounded px-1 py-0.5 text-xs ${bad ? 'border-red-500 bg-red-50' : 'border-gray-300'}`} />
+              className={`border rounded px-1 py-0.5 text-xs ${bad ? 'border-danger bg-danger-soft' : 'border-border'}`} />
           </label>
         );
       })}
-      <span className="w-full text-[10px] text-gray-500">
+      <span className="w-full text-[10px] text-muted">
         Time scored, between {formatGoalTime(win.min)} and {formatGoalTime(win.max)}
       </span>
     </div>

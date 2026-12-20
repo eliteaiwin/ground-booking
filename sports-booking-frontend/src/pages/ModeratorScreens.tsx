@@ -118,8 +118,8 @@ export default function ModeratorScreens({ onBack }: Props) {
     : grounds;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-teal-600 text-white">
+    <div className="min-h-screen bg-bg">
+      <header className="bg-hero text-on-hero">
         <div className="max-w-lg mx-auto px-4 py-3">
           <button onClick={onBack} className="flex items-center gap-1 text-sm mb-2 hover:underline">
             <ArrowLeft size={16} /> Back
@@ -128,21 +128,21 @@ export default function ModeratorScreens({ onBack }: Props) {
         </div>
       </header>
       <div className="max-w-lg mx-auto px-4 py-4 space-y-4">
-        {success && <div className="bg-green-50 text-green-600 p-3 rounded-md text-sm">{success}</div>}
-        {error && <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm">{error}</div>}
+        {success && <div className="bg-success-soft text-primary p-3 rounded-md text-sm">{success}</div>}
+        {error && <div className="bg-danger-soft text-danger p-3 rounded-md text-sm">{error}</div>}
 
         <div className="flex gap-2">
           <Button
             variant={activeTab === 'locations' ? 'default' : 'outline'}
             onClick={() => setActiveTab('locations')}
-            className={activeTab === 'locations' ? 'bg-teal-600 hover:bg-teal-700' : ''}
+            className={activeTab === 'locations' ? 'bg-primary hover:bg-primary/90' : ''}
           >
             <MapPin size={16} className="mr-1" /> Locations
           </Button>
           <Button
             variant={activeTab === 'grounds' ? 'default' : 'outline'}
             onClick={() => setActiveTab('grounds')}
-            className={activeTab === 'grounds' ? 'bg-teal-600 hover:bg-teal-700' : ''}
+            className={activeTab === 'grounds' ? 'bg-primary hover:bg-primary/90' : ''}
           >
             <Building size={16} className="mr-1" /> Grounds
           </Button>
@@ -158,7 +158,7 @@ export default function ModeratorScreens({ onBack }: Props) {
                   <Input placeholder="e.g. Mumbai" value={newLocationName} onChange={e => setNewLocationName(e.target.value)} />
                 </div>
                 <Button onClick={handleAddLocation} disabled={loading || !newLocationName.trim()}
-                  className="w-full bg-teal-600 hover:bg-teal-700">
+                  className="w-full bg-primary hover:bg-primary/90">
                   {loading ? 'Adding...' : 'Add Location'}
                 </Button>
               </CardContent>
@@ -168,14 +168,14 @@ export default function ModeratorScreens({ onBack }: Props) {
               <CardHeader><CardTitle className="text-base">Existing Locations ({locations.length})</CardTitle></CardHeader>
               <CardContent>
                 {locations.length === 0 ? (
-                  <p className="text-sm text-gray-400">No locations added yet</p>
+                  <p className="text-sm text-muted">No locations added yet</p>
                 ) : (
                   <div className="space-y-2">
                     {locations.map(loc => (
-                      <div key={loc.id} className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg">
-                        <MapPin size={14} className="text-teal-600" />
+                      <div key={loc.id} className="flex items-center gap-2 p-2 bg-bg rounded-lg">
+                        <MapPin size={14} className="text-primary" />
                         <span className="text-sm font-medium flex-1">{loc.name}</span>
-                        <span className="text-xs text-gray-400">{new Date(loc.created_at).toLocaleDateString()}</span>
+                        <span className="text-xs text-muted">{new Date(loc.created_at).toLocaleDateString()}</span>
                       </div>
                     ))}
                   </div>
@@ -206,7 +206,7 @@ export default function ModeratorScreens({ onBack }: Props) {
                   <Input placeholder="e.g. Whitefield United" value={newGroundName} onChange={e => setNewGroundName(e.target.value)} />
                 </div>
                 <Button onClick={handleAddGround} disabled={loading || !newGroundName.trim() || !selectedLocation}
-                  className="w-full bg-teal-600 hover:bg-teal-700">
+                  className="w-full bg-primary hover:bg-primary/90">
                   {loading ? 'Adding...' : 'Add Ground'}
                 </Button>
               </CardContent>
@@ -229,16 +229,16 @@ export default function ModeratorScreens({ onBack }: Props) {
               </CardHeader>
               <CardContent>
                 {filteredGrounds.length === 0 ? (
-                  <p className="text-sm text-gray-400">No grounds added yet</p>
+                  <p className="text-sm text-muted">No grounds added yet</p>
                 ) : (
                   <div className="space-y-2">
                     {filteredGrounds.map(g => (
-                      <div key={g.id} className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg">
-                        <Building size={14} className="text-teal-600" />
+                      <div key={g.id} className="flex items-center gap-2 p-2 bg-bg rounded-lg">
+                        <Building size={14} className="text-primary" />
                         {renamingGroundId === g.id ? (
                           <div className="flex-1 flex gap-2">
                             <Input className="h-8 text-sm" value={renameGroundName} onChange={e => setRenameGroundName(e.target.value)} />
-                            <Button size="sm" className="h-8 bg-teal-600 hover:bg-teal-700" onClick={() => handleRenameGround(g.id)} disabled={loading}>Save</Button>
+                            <Button size="sm" className="h-8 bg-primary hover:bg-primary/90" onClick={() => handleRenameGround(g.id)} disabled={loading}>Save</Button>
                             <Button size="sm" variant="outline" className="h-8" onClick={() => setRenamingGroundId(null)}>Cancel</Button>
                           </div>
                         ) : (
@@ -247,11 +247,11 @@ export default function ModeratorScreens({ onBack }: Props) {
                               <span className="text-sm font-medium">{g.display_name}</span>
                             </div>
                             {g.is_approved ? (
-                              <Badge className="bg-green-100 text-green-700 text-xs">Approved</Badge>
+                              <Badge className="bg-success-soft text-primary text-xs">Approved</Badge>
                             ) : (
-                              <Badge variant="outline" className="text-orange-600 text-xs">Pending</Badge>
+                              <Badge variant="outline" className="text-warning text-xs">Pending</Badge>
                             )}
-                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-gray-400 hover:text-teal-600"
+                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-muted hover:text-primary"
                               onClick={() => { setRenamingGroundId(g.id); setRenameGroundName(g.name); }}>
                               <Edit2 size={14} />
                             </Button>

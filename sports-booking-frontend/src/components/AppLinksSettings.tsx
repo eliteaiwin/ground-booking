@@ -23,7 +23,7 @@ export default function AppLinksSettings() {
     <Card data-testid="app-links">
       <CardHeader className="pb-2"><CardTitle className="text-base">App store links</CardTitle></CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-xs text-gray-500">Used by invite links and QR codes. People opening an invite on a phone browser get a button to install the app. Leave blank until the apps are live.</p>
+        <p className="text-xs text-muted">Used by invite links and QR codes. People opening an invite on a phone browser get a button to install the app. Leave blank until the apps are live.</p>
         <div className="space-y-1">
           <label className="text-sm font-medium">Google Play link</label>
           <Input value={play} onChange={e => setPlay(e.target.value)} placeholder="https://play.google.com/store/apps/details?id=com.elitedev.turfbooking" />
@@ -33,7 +33,7 @@ export default function AppLinksSettings() {
           <Input value={apple} onChange={e => setApple(e.target.value)} placeholder="https://apps.apple.com/app/id..." />
         </div>
         <Button onClick={save} className="w-full">Save</Button>
-        {msg && <p className="text-xs text-gray-600">{msg}</p>}
+        {msg && <p className="text-xs text-muted">{msg}</p>}
       </CardContent>
     </Card>
   );

@@ -41,14 +41,14 @@ function AmenityRows({ items, values, onChange }: {
         return (
           <div key={a.key} className="flex items-center gap-2">
             <span className="w-6 text-center">{a.emoji}</span>
-            <span className="flex-1 text-sm text-gray-700 truncate">{a.label}</span>
+            <span className="flex-1 text-sm text-text truncate">{a.label}</span>
             {value && PRICED_STATUSES.includes(value.status) && (
               <Input className="h-8 w-20 text-xs" placeholder="Price" value={value.price}
                 onChange={e => onChange({ ...values, [a.key]: { ...value, price: e.target.value } })} />
             )}
             <select
               aria-label={a.label}
-              className="h-8 rounded-md border border-input bg-white px-1 text-xs w-28"
+              className="h-8 rounded-md border border-border bg-surface px-1 text-xs w-28"
               value={value?.status || ''}
               onChange={e => setStatus(a.key, e.target.value)}
             >
@@ -68,7 +68,7 @@ function SportDetailEditor({ sport, detail, onChange }: { sport: string; detail:
   const setPitch = (i: number, patch: Partial<SportDetail['pitches'][number]>) =>
     set('pitches', detail.pitches.map((p, idx) => idx === i ? { ...p, ...patch } : p));
   return (
-    <div className="space-y-3 border rounded-lg p-3 bg-gray-50">
+    <div className="space-y-3 border rounded-lg p-3 bg-bg">
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
           <Label className="text-xs">Timing</Label>
@@ -81,7 +81,7 @@ function SportDetailEditor({ sport, detail, onChange }: { sport: string; detail:
         {cfg.surfaces.length > 0 && (
           <div className="space-y-1">
             <Label className="text-xs">{cfg.surfaceLabel}</Label>
-            <select aria-label={cfg.surfaceLabel} className="h-9 w-full rounded-md border border-input bg-white px-2 text-sm"
+            <select aria-label={cfg.surfaceLabel} className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
               value={detail.surface} onChange={e => set('surface', e.target.value)}>
               <option value="">—</option>
               {cfg.surfaces.map(o => <option key={o} value={o}>{o}</option>)}
@@ -95,19 +95,19 @@ function SportDetailEditor({ sport, detail, onChange }: { sport: string; detail:
       </div>
 
       <div>
-        <p className="text-xs font-medium text-gray-500 mb-1">Equipment & services</p>
+        <p className="text-xs font-medium text-muted mb-1">Equipment & services</p>
         <AmenityRows items={cfg.items} values={detail.items} onChange={items => set('items', items)} />
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-medium text-gray-500">{cfg.pitchLabel} <span className="font-normal">(moderators pick one when creating a game)</span></p>
+        <p className="text-xs font-medium text-muted">{cfg.pitchLabel} <span className="font-normal">(moderators pick one when creating a game)</span></p>
         {detail.pitches.map((p, i) => (
           <div key={i} className="flex items-center gap-2">
             <Input className="h-8 text-sm flex-1" placeholder="Format, e.g. 5-a-side" value={p.format} onChange={e => setPitch(i, { format: e.target.value })} />
-            <span className="text-xs text-gray-500">×</span>
+            <span className="text-xs text-muted">×</span>
             <Input className="h-8 w-16 text-sm" type="number" min={1} max={20} value={p.count}
               onChange={e => setPitch(i, { count: Math.max(1, parseInt(e.target.value) || 1) })} />
-            <button type="button" aria-label="Remove" className="p-1 text-gray-400 hover:text-red-600"
+            <button type="button" aria-label="Remove" className="p-1 text-muted hover:text-danger"
               onClick={() => set('pitches', detail.pitches.filter((_, idx) => idx !== i))}><X size={14} /></button>
           </div>
         ))}
@@ -122,12 +122,12 @@ function SportDetailEditor({ sport, detail, onChange }: { sport: string; detail:
           )}
         </div>
         {detail.pitches.length > 1 && (
-          <p className="text-[11px] text-gray-500">All formats share the same space: e.g. while one 5-a-side pitch is booked, 9-a-side (whole ground) can't be booked.</p>
+          <p className="text-[11px] text-muted">All formats share the same space: e.g. while one 5-a-side pitch is booked, 9-a-side (whole ground) can't be booked.</p>
         )}
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-medium text-gray-500">Contact for {sportLabel(sport)} (optional)</p>
+        <p className="text-xs font-medium text-muted">Contact for {sportLabel(sport)} (optional)</p>
         <div className="grid grid-cols-2 gap-2">
           <Input placeholder="Name" value={detail.contact_name} onChange={e => set('contact_name', e.target.value)} />
           <Input placeholder="Phone" inputMode="tel" value={detail.contact_phone} onChange={e => set('contact_phone', cleanPhoneInput(e.target.value))} />
@@ -215,18 +215,18 @@ export default function GroundDetailsForm({ initial, submitLabel, saving, onSubm
       onSubmit={e => { e.preventDefault(); submit(); }}
     >
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-1"><MapPin size={14} /> Location</h3>
+        <h3 className="text-sm font-semibold text-text flex items-center gap-1"><MapPin size={14} /> Location</h3>
         <Button type="button" variant="outline" className="w-full" onClick={useMyLocation} disabled={locating}>
-          <LocateFixed size={16} className="mr-2 text-blue-600" />
+          <LocateFixed size={16} className="mr-2 text-primary" />
           {locating ? 'Getting location...' : hasPin ? 'Move pin to my current location' : 'Save my current location as pin'}
         </Button>
-        {locationError && <p className="text-xs text-red-600">{locationError}</p>}
+        {locationError && <p className="text-xs text-danger">{locationError}</p>}
         {hasPin && (
           <div className="rounded-lg overflow-hidden border">
             <iframe title="Ground location" src={mapEmbedUrl(values.latitude!, values.longitude!)} className="w-full h-40 border-0" loading="lazy" />
-            <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-500 bg-gray-50">
+            <div className="flex items-center justify-between px-2 py-1 text-xs text-muted bg-bg">
               <span>{values.latitude}, {values.longitude}</span>
-              <a className="text-blue-600 flex items-center gap-1" target="_blank" rel="noreferrer"
+              <a className="text-primary flex items-center gap-1" target="_blank" rel="noreferrer"
                 href={`https://www.google.com/maps/search/?api=1&query=${values.latitude},${values.longitude}`}>
                 Open in Google Maps <ExternalLink size={10} />
               </a>
@@ -236,10 +236,10 @@ export default function GroundDetailsForm({ initial, submitLabel, saving, onSubm
         <div className="space-y-1">
           <Label className="text-xs">Or paste a Google Maps link</Label>
           <Input placeholder="https://maps.app.goo.gl/..." value={values.maps_url} onChange={e => handleMapsUrl(e.target.value)} data-testid="maps-url" />
-          {mapsStatus === 'reading' && <p className="text-xs text-gray-500">Reading location from the link...</p>}
-          {mapsStatus === 'found' && <p className="text-xs text-green-700" data-testid="maps-found">Location found and shown on the map above. Tap Save details to keep it.</p>}
+          {mapsStatus === 'reading' && <p className="text-xs text-muted">Reading location from the link...</p>}
+          {mapsStatus === 'found' && <p className="text-xs text-primary" data-testid="maps-found">Location found and shown on the map above. Tap Save details to keep it.</p>}
           {mapsStatus === 'failed' && (
-            <p className="text-xs text-red-600" data-testid="maps-failed">
+            <p className="text-xs text-danger" data-testid="maps-failed">
               Couldn't find a location in this link. In Google Maps open the ground, tap Share → Copy link, and paste that link (maps.app.goo.gl/...). Or use the pin button above.
             </p>
           )}
@@ -247,58 +247,58 @@ export default function GroundDetailsForm({ initial, submitLabel, saving, onSubm
         <div className="space-y-1">
           <div className="flex items-center justify-between">
             <Label className="text-xs">Country</Label>
-            <span className="text-xs font-semibold text-green-700" data-testid="ground-currency">
+            <span className="text-xs font-semibold text-primary" data-testid="ground-currency">
               Currency: {currencyForCountry(values.country_code || '91')}
             </span>
           </div>
-          <select className="w-full border rounded-md h-9 px-2 text-sm bg-white" data-testid="ground-country"
+          <select className="w-full border rounded-md h-9 px-2 text-sm bg-surface" data-testid="ground-country"
             value={values.country_code || '91'} onChange={e => set('country_code', e.target.value)}>
             {COUNTRY_CODES.map(c => <option key={c.code} value={c.code}>{c.name} (+{c.code})</option>)}
           </select>
-          <p className="text-[11px] text-gray-500 mb-2">Games on this ground are charged in this currency. Phone numbers from this country show without a country code.</p>
+          <p className="text-[11px] text-muted mb-2">Games on this ground are charged in this currency. Phone numbers from this country show without a country code.</p>
           <Label className="text-xs">Address</Label>
           <Textarea rows={2} placeholder="Street, area, city" value={values.address} onChange={e => set('address', e.target.value)} />
         </div>
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-gray-700">Owner contact</h3>
+        <h3 className="text-sm font-semibold text-text">Owner contact</h3>
         <Input placeholder="Owner name" value={values.owner_name} onChange={e => set('owner_name', e.target.value)} />
         <Input placeholder="Owner phone" inputMode="tel" value={values.owner_phone} onChange={e => set('owner_phone', cleanPhoneInput(e.target.value))} />
         <Input placeholder="Owner email" type="email" value={values.owner_email} onChange={e => set('owner_email', e.target.value)} />
-        <label className="flex items-center gap-2 text-sm text-gray-700">
+        <label className="flex items-center gap-2 text-sm text-text">
           <input type="checkbox" checked={values.contact_public} onChange={e => set('contact_public', e.target.checked)} />
           Show owner contact to all players
         </label>
-        <label className="flex items-center gap-2 text-sm text-gray-700">
+        <label className="flex items-center gap-2 text-sm text-text">
           <input type="checkbox" checked={values.open_join} onChange={e => set('open_join', e.target.checked)} data-testid="open-join" />
           Anyone can join this ground (no approval needed)
         </label>
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-gray-700">Venue</h3>
+        <h3 className="text-sm font-semibold text-text">Venue</h3>
         <Input placeholder="Opening hours, e.g. 6 AM - 11 PM" value={values.opening_hours} onChange={e => set('opening_hours', e.target.value)} />
         <Textarea rows={2} placeholder="About the venue" value={values.description} onChange={e => set('description', e.target.value)} />
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-gray-700">Sports played here</h3>
+        <h3 className="text-sm font-semibold text-text">Sports played here</h3>
         <div className="flex flex-wrap gap-2">
           {visibleSports.map(sp => (
             <button type="button" key={sp.key} onClick={() => toggleSport(sp.key)}
-              className={`px-3 py-1 rounded-full border text-sm ${values.sports.includes(sp.key) ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-700'}`}>
+              className={`px-3 py-1 rounded-full border text-sm ${values.sports.includes(sp.key) ? 'bg-primary text-on-primary border-primary' : 'bg-surface text-text'}`}>
               {sp.emoji} {sp.label}
             </button>
           ))}
         </div>
         {shownSports.length > 0 && (
           <div className="space-y-2 pt-1">
-            <p className="text-xs text-gray-500">Details for each sport — timing, cost, equipment and contact:</p>
+            <p className="text-xs text-muted">Details for each sport — timing, cost, equipment and contact:</p>
             <div className="flex gap-1 overflow-x-auto border-b">
               {shownSports.map(sport => (
                 <button type="button" key={sport} onClick={() => setActiveSport(sport)}
-                  className={`shrink-0 px-3 py-1.5 text-sm border-b-2 -mb-px ${activeSport === sport ? 'border-green-600 text-green-700 font-medium' : 'border-transparent text-gray-500'}`}>
+                  className={`shrink-0 px-3 py-1.5 text-sm border-b-2 -mb-px ${activeSport === sport ? 'border-primary text-primary font-medium' : 'border-transparent text-muted'}`}>
                   {ALL_SPORTS.find(x => x.key === sport)?.emoji} {sportLabel(sport)}
                 </button>
               ))}
@@ -312,7 +312,7 @@ export default function GroundDetailsForm({ initial, submitLabel, saving, onSubm
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-gray-700">Facilities</h3>
+        <h3 className="text-sm font-semibold text-text">Facilities</h3>
         <AmenityRows items={AMENITIES} values={values.amenities} onChange={a => set('amenities', a)} />
         <div className="space-y-1">
           <Label className="text-xs">Anything else?</Label>
@@ -320,7 +320,7 @@ export default function GroundDetailsForm({ initial, submitLabel, saving, onSubm
         </div>
       </section>
 
-      <Button type="submit" className="w-full bg-green-600 hover:bg-green-700" disabled={saving}>
+      <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={saving}>
         {saving ? 'Saving...' : submitLabel}
       </Button>
     </form>

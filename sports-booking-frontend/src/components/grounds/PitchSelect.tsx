@@ -30,7 +30,7 @@ export default function PitchSelect({ layouts, value, onChange, allowNumber = tr
           ])}
         </SelectContent>
       </Select>
-      <p className="text-xs text-gray-500">Pitches sit side by side (A is leftmost); a bigger format can't be booked over a smaller pitch that is already taken.</p>
+      <p className="text-xs text-muted">Pitches sit side by side (A is leftmost); a bigger format can't be booked over a smaller pitch that is already taken.</p>
     </div>
   );
 }
@@ -40,6 +40,6 @@ export function SidePlayersHint({ format, maxPlayers }: { format?: string | null
   if (!r) return null;
   const warning = sideRangeWarning(format, maxPlayers);
   return warning
-    ? <p className="text-xs text-amber-700" data-testid="side-players-warning">{warning} You can still create it.</p>
-    : <p className="text-xs text-gray-400" data-testid="side-players-hint">{format}: {r.min}–{r.max} players suggested</p>;
+    ? <p className="text-xs text-warning" data-testid="side-players-warning">{warning} You can still create it.</p>
+    : <p className="text-xs text-muted" data-testid="side-players-hint">{format}: {r.min}–{r.max} players suggested</p>;
 }

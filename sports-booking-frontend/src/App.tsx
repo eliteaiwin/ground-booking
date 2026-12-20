@@ -173,7 +173,7 @@ function AppContent() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-bg">
         <div className="animate-pulse"><BrandMark /></div>
         <p className="text-sm text-muted">Loading...</p>
       </div>
@@ -206,17 +206,17 @@ function AppContent() {
   if (isAddingAccount) {
     return (
       <div className="relative">
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto relative">
+        <div className="fixed inset-0 bg-scrim/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-surface rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto relative">
             <button
               onClick={() => setIsAddingAccount(false)}
-              className="absolute top-3 right-3 z-10 p-1 rounded-full hover:bg-gray-100 text-gray-500"
+              className="absolute top-3 right-3 z-10 p-1 rounded-full hover:bg-surface-2 text-muted"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
-            <div className="p-4 border-b bg-blue-50 rounded-t-2xl">
-              <h3 className="text-lg font-bold text-blue-800">Add Another Account</h3>
-              <p className="text-sm text-blue-600">Log in with a different account to switch between users</p>
+            <div className="p-4 border-b bg-success-soft rounded-t-2xl">
+              <h3 className="text-lg font-bold text-primary">Add Another Account</h3>
+              <p className="text-sm text-primary">Log in with a different account to switch between users</p>
             </div>
             <LoginPage onSwitchToRegister={() => {}} isAddUserMode />
           </div>
