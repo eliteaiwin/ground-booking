@@ -2194,7 +2194,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
 
         <MarkPaidDialog gameId={proofGameOpen ? game.id : null}
           amount={formatMoney(myPaidSoFar > 0 ? dueAmount(myPendingAmount) : perPerson.toFixed(0), currency)}
-          payee={game.payee?.name} onClose={() => setProofGameOpen(false)}
+          payee={game.receiver?.nick_name || game.payee?.name} onClose={() => setProofGameOpen(false)}
           onDone={() => handleAction('pay', async () => {})} />
         <ProofViewer url={proofUrl} note={proofNote} onClose={() => { if (proofUrl) URL.revokeObjectURL(proofUrl); setProofUrl(''); setProofNote(''); }} />
 

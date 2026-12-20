@@ -615,8 +615,9 @@ async def payment_history(
     rows = await (await db.execute(
         f"""SELECT p.game_id, p.amount, COALESCE(p.paid_amount, 0) AS paid_amount, p.paid_at, p.paid_via,
                    g.title, g.series_name, g.ground_name, g.game_date, g.game_time, g.duration_minutes, g.status AS game_status,
-                   g.payment_collection, u.name AS payee_name
+                   g.payment_collection, COALESCE(pr.nick_name, u.name) AS payee_name
             FROM payments p JOIN games g ON g.id = p.game_id LEFT JOIN users u ON u.id = g.payee_user_id
+            LEFT JOIN payment_receivers pr ON pr.id = g.receiver_id
             WHERE {where} ORDER BY g.game_date DESC, g.game_time DESC""",
         params
     )).fetchall()
