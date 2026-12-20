@@ -13,6 +13,7 @@ export interface CardGame {
   game_time: string;
   max_players: number;
   cost_per_person: number;
+  per_person_amount?: number;
   currency?: string;
   payment_timing: string;
   status: string;
@@ -108,7 +109,7 @@ export function GameCard({ game, userId, currency, onOpen, corner, archived }: P
           <div className="flex flex-col gap-1.5">
             <div className="flex justify-between gap-2 text-xs text-muted">
               <span data-testid="game-spots">{st.spots}</span>
-              {game.status !== 'cancelled' && <span className="shrink-0 font-semibold text-text">{formatMoney(game.cost_per_person, game.currency || currency)} / player</span>}
+              {game.status !== 'cancelled' && <span className="shrink-0 font-semibold text-text">{formatMoney(game.per_person_amount ?? Math.ceil(game.cost_per_person - 0.001), game.currency || currency)} / player</span>}
             </div>
             <div className="h-1.5 rounded-full bg-surface-2"><div className={`h-1.5 rounded-full ${BAR[st.tone]}`} style={{ width: `${st.pct}%` }} /></div>
           </div>

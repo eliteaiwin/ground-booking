@@ -737,7 +737,7 @@ export default function ProfilePage({ onBack }: Props) {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="prof-upi">UPI ID</Label>
-                <Input id="prof-upi" data-testid="profile-upi" value={upiId} placeholder="e.g. 98xxxxxx45@okhdfcbank" onChange={(e) => setUpiId(e.target.value)} />
+                <Input id="prof-upi" data-testid="profile-upi" value={upiId} placeholder="e.g. name@upi" onChange={(e) => setUpiId(e.target.value)} />
               </div>
               {payMsg && <p className="text-xs text-primary">{payMsg}</p>}
               {payErr && <p className="text-xs text-danger">{payErr}</p>}

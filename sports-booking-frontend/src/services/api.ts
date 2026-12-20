@@ -183,6 +183,12 @@ const uploadHeaders = (): Record<string, string> => {
 /** Absolute URL for a backend path such as an uploaded file. */
 export const backendUrl = (path: string) => `${API_URL}${path}`;
 
+export type QuitOutcome = {
+  action: 'remove' | 'remove_and_pay' | 'choose' | 'blocked';
+  must_pay: boolean; needs_choice: boolean; late: boolean; reason: string; allowed: boolean; has_penalty: boolean;
+  quit_penalty_hours: number; hours_until_game: number | null; freed_places: number; waiting_cover: number;
+};
+
 export const api = {
   register: (data: {
     first_name: string; last_name: string; phone: string; email?: string;
@@ -302,6 +308,7 @@ export const api = {
     payee_user_id?: number; receiver_id?: number; quit_penalty_hours?: number; payment_mode?: string;
     potd_congrats_delay_minutes?: number; note_before_players?: string; note_after_players?: string;
     pitch_format?: string; pitch_number?: number; allotment_id?: number; payment_collection?: string;
+    notify_subscribers?: boolean;
   }) => request('/api/games', { method: 'POST', body: JSON.stringify(data) }),
 
   createSeries: (data: {
@@ -328,8 +335,8 @@ export const api = {
   confirmPlayed: (id: number) =>
     request(`/api/games/${id}/confirm-played`, { method: 'POST' }),
 
-  openVoting: (id: number) =>
-    request(`/api/games/${id}/open-voting`, { method: 'POST' }),
+  openVoting: (id: number, notifySubscribers = true) =>
+    request(`/api/games/${id}/open-voting`, { method: 'POST', body: JSON.stringify({ notify_subscribers: notifySubscribers }) }),
 
   voteJoin: (id: number, position?: string, tentative?: boolean) =>
     request(`/api/games/${id}/vote`, { method: 'POST', body: JSON.stringify({ position: position || '', tentative: !!tentative }) }),
@@ -343,11 +350,12 @@ export const api = {
   confirmAvailability: (id: number) =>
     request(`/api/games/${id}/confirm-availability`, { method: 'POST' }),
 
-  quitGame: (id: number) =>
-    request(`/api/games/${id}/vote`, { method: 'DELETE' }),
+  quitGame: (id: number, charge?: boolean) =>
+    request(`/api/games/${id}/vote${charge === undefined ? '' : `?charge=${charge}`}`, { method: 'DELETE' }),
 
-  checkQuitPenalty: (gameId: number) =>
-    request(`/api/games/${gameId}/quit-penalty-check`),
+  /** Exactly what quitting (or removing playerId) would do now: action remove / remove_and_pay / choose / blocked. */
+  checkQuitPenalty: (gameId: number, playerId?: number): Promise<QuitOutcome> =>
+    request(`/api/games/${gameId}/quit-penalty-check${playerId ? `?player_id=${playerId}` : ''}`),
 
   nominatePlayer: (gameId: number, userId: number, position?: string) =>
     request(`/api/games/${gameId}/nominate`, { method: 'POST', body: JSON.stringify({ user_id: userId, position: position || '' }) }),
@@ -355,8 +363,8 @@ export const api = {
   startGame: (gameId: number) =>
     request(`/api/games/${gameId}/start`, { method: 'POST' }),
 
-  removePlayer: (gameId: number, userId: number) =>
-    request(`/api/games/${gameId}/players/${userId}`, { method: 'DELETE' }),
+  removePlayer: (gameId: number, userId: number, charge?: boolean) =>
+    request(`/api/games/${gameId}/players/${userId}${charge === undefined ? '' : `?charge=${charge}`}`, { method: 'DELETE' }),
 
   completeGame: (id: number, payload?: {
     played_user_ids?: number[];
@@ -619,7 +627,7 @@ export const api = {
   // Game search
   searchGames: (filters?: {
     date?: string; date_from?: string; date_to?: string;
-    ground?: string; location?: string; status?: string; sport?: string;
+    ground?: string; location?: string; status?: string; sport?: string; q?: string;
   }) => {
     const params = new URLSearchParams();
     if (filters?.date) params.append('date', filters.date);
@@ -629,6 +637,7 @@ export const api = {
     if (filters?.location) params.append('location', filters.location);
     if (filters?.status) params.append('status', filters.status);
     if (filters?.sport) params.append('sport', filters.sport);
+    if (filters?.q) params.append('q', filters.q);
     const qs = params.toString();
     return request(`/api/games/search/games${qs ? `?${qs}` : ''}`);
   },

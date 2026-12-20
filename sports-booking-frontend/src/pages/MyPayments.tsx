@@ -19,6 +19,12 @@ interface Payment {
   currency?: string;
   status: string;
   paid_at: string | null;
+  paid_amount?: number;
+  pending?: number;
+  game_status?: string;
+  refund_due?: boolean;
+  refund_amount?: number;
+  due_after_game?: boolean;
 }
 
 type SortKey = 'newest' | 'oldest' | 'ground' | 'weekday';
@@ -29,9 +35,20 @@ const weekdayRank = (d: string) => (weekdayOf(d) + 6) % 7;
 
 interface Props {
   onBack: () => void;
+  onOpenGame?: (gameId: number) => void;
 }
 
-export default function MyPayments({ onBack }: Props) {
+/** One label per row: Refund due / Refunded / Paid / Due after game / Pending (B13). */
+function rowState(p: Payment): { label: string; tone: 'ok' | 'due' | 'later' | 'refund' } {
+  if (p.refund_due && (p.refund_amount || 0) > 0) return { label: `Refund due ${formatMoney(Math.ceil((p.refund_amount || 0) - 0.001), p.currency)}`, tone: 'refund' };
+  if (p.game_status === 'cancelled') return { label: 'Cancelled', tone: 'later' };
+  if (p.status === 'paid') return { label: 'Paid', tone: 'ok' };
+  if (p.due_after_game) return { label: 'Due after game', tone: 'later' };
+  return { label: 'Pending', tone: 'due' };
+}
+const TONE = { ok: 'bg-success-soft text-primary', due: 'bg-danger-soft text-danger', later: 'bg-surface-2 text-muted', refund: 'bg-warning-soft text-warning' };
+
+export default function MyPayments({ onBack, onOpenGame }: Props) {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [unpaidOnly, setUnpaidOnly] = useState(false);
@@ -45,7 +62,7 @@ export default function MyPayments({ onBack }: Props) {
     const t = sumByCurrency(list, p => p.currency, p => p.amount);
     return (t.length ? t : [['₹', 0] as [string, number]]).map(([c, n]) => formatMoney(n.toFixed(2), c)).join(' · ');
   };
-  const totalPending = byCurrency(payments.filter(p => p.status === 'pending'));
+  const totalPending = byCurrency(payments.filter(p => p.status === 'pending' && p.game_status !== 'cancelled' && !p.due_after_game));
   const totalPaid = byCurrency(payments.filter(p => p.status === 'paid'));
   const byDate = (a: Payment, b: Payment) => `${a.game_date} ${a.game_time}`.localeCompare(`${b.game_date} ${b.game_time}`);
   const shown = payments.filter(p => !unpaidOnly || p.status !== 'paid').sort((a, b) => {
@@ -118,7 +135,10 @@ export default function MyPayments({ onBack }: Props) {
           </Card>
         ) : (
           shown.map(payment => (
-            <Card key={payment.id}>
+            <Card key={payment.id} data-testid="payment-row" role={onOpenGame ? 'button' : undefined} tabIndex={onOpenGame ? 0 : undefined}
+              className={onOpenGame ? 'cursor-pointer hover:border-primary/40' : undefined}
+              onClick={() => onOpenGame?.(payment.game_id)}
+              onKeyDown={e => { if (e.key === 'Enter') onOpenGame?.(payment.game_id); }}>
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
                   <SportTile sport={payment.sport_type} />
@@ -129,9 +149,7 @@ export default function MyPayments({ onBack }: Props) {
                   </div>
                   <div className="text-right">
                     <p className="font-bold">{formatMoney(payment.amount.toFixed(2), payment.currency)}</p>
-                    <Badge className={payment.status === 'paid' ? 'bg-success-soft text-primary' : 'bg-danger-soft text-danger'}>
-                      {payment.status === 'paid' ? 'Paid' : 'Pending'}
-                    </Badge>
+                    <Badge className={TONE[rowState(payment).tone]} data-testid="payment-state">{rowState(payment).label}</Badge>
                   </div>
                 </div>
                 {payment.paid_at && (

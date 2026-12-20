@@ -120,6 +120,7 @@ export default function GameSearch({ onBack, onViewGame }: Props) {
   const [searchGround, setSearchGround] = useState('');
   const [searchStatus, setSearchStatus] = useState('');
   const [searchSport, setSearchSport] = useState('');
+  const [keyword, setKeyword] = useState('');
 
   // Data state
   const [locations, setLocations] = useState<LocationItem[]>([]);
@@ -185,6 +186,7 @@ export default function GameSearch({ onBack, onViewGame }: Props) {
         location: searchLocation || undefined,
         status: searchStatus && searchStatus !== 'all' ? searchStatus : undefined,
         sport: searchSport && searchSport !== 'all' ? searchSport : undefined,
+        q: keyword.trim() || undefined,
       });
       setResults(data);
       setSearched(true);
@@ -243,6 +245,16 @@ export default function GameSearch({ onBack, onViewGame }: Props) {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs font-medium" htmlFor="game-keyword">Game name or keyword</Label>
+              <div className="relative">
+                <Search size={14} className="absolute left-2.5 top-2.5 text-muted" />
+                <Input id="game-keyword" data-testid="game-keyword" placeholder="e.g. Sunday football, game ref"
+                  value={keyword} onChange={e => setKeyword(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleSearch()} className="pl-8 h-9 text-sm" />
               </div>
             </div>
 

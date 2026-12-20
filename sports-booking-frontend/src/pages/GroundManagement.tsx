@@ -923,7 +923,7 @@ export default function GroundManagement({ onBack }: Props) {
                   <div key={r.id} className="border rounded-lg p-3 space-y-1" data-testid="turf-request">
                     <p className="font-semibold text-text">{r.name} · {formatPhone(r.phone)}</p>
                     {r.note && <p className="text-xs text-muted">{r.note}</p>}
-                    <p className="text-xs text-muted">{new Date(r.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</p>
+                    <p className="text-xs text-muted">{new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(r.created_at) ? r.created_at : r.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</p>
                     <div className="flex gap-2 pt-1">
                       <Button size="sm" className="h-7 text-xs bg-primary hover:bg-primary/90" onClick={() => decideTurfRequest(r.id, true)}><Check size={12} className="mr-1" /> Approve</Button>
                       <Button size="sm" variant="outline" className="h-7 text-xs text-danger" onClick={() => decideTurfRequest(r.id, false)}><X size={12} className="mr-1" /> Reject</Button>

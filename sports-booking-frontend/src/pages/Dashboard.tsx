@@ -400,7 +400,7 @@ export default function Dashboard({ onNavigate, view = 'home' }: Props) {
   const max = nextGame?.max_players || 0;
   const left = Math.max(0, max - n);
   const due = nextGame && nextGame.status !== 'cancelled'
-    ? `${formatMoney(nextGame.cost_per_person, nextGame.currency || currency)} ${nextGame.payment_timing === 'before' ? 'to pay now' : 'after game'}` : '';
+    ? `${formatMoney((nextGame as { per_person_amount?: number }).per_person_amount ?? Math.ceil(nextGame.cost_per_person - 0.001), nextGame.currency || currency)} ${nextGame.payment_timing === 'before' ? 'to pay now' : 'after game'}` : '';
 
   return (
     <PageBody className="flex flex-col gap-6">

@@ -2,6 +2,17 @@
 export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '1.76', date: '2026-12-21', changes: [
+    'Security: only admins, a game\'s moderators and its payment receiver can view, confirm or reject payment screenshots. Chat, files, comments and reactions are only visible to members of that slot or game',
+    'Payments: reminders, shared lists and every "Pay to" show the game\'s payment receiver (name and UPI). If a fee change means you paid more than your share, My Payments shows "Refund due" with the amount and you get a message in rupees',
+    'My Payments: tap a payment to open its game; rows show Paid, Pending, Due after game, Refund due or Cancelled, and cancelled games no longer count as owed',
+    'Late quit: leaving or being removed close to the start follows one rule, and moderators choose Charge or Waive when they remove someone late',
+    'Create Game: "Notify ground subscribers" (on by default). A game is announced only once, so unhiding it doesn\'t notify everyone again. Max players follows the pitch (9-a-side up to 24) and wrong values or past dates show an error straight away',
+    'First-time and pay-first players get Mark as paid with a screenshot as soon as they join. Hidden games open for their moderators and the players on the list',
+    'Games: search by game name or keyword. Guests show as "Name (guest of Full Name)" and the same guest name can\'t be added twice. No guests, Unjoin or Tentative once a game has started',
+    'Shared WhatsApp list: teams, (T) for tentative, a tick for paid, WL for the waiting list, open spots, the moderator\'s notes and Pay to',
+    'Chat: the message box stays at the bottom of the screen. Nudges show when they were sent and can be repeated after 3 hours',
+  ] },
   { version: '1.8.1', date: '2026-12-21', changes: [
     'Proper Light, Dark and System themes: the whole app switches together and every screen stays readable',
     'Your theme choice is saved to your account, follows your device in System mode and loads without a white flash',

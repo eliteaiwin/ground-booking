@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from .timestamps import IsoJSONResponse
 from contextlib import asynccontextmanager
 
 import asyncio
@@ -59,6 +60,7 @@ app = FastAPI(
     title="Elite Turf Booking", lifespan=lifespan,
     docs_url="/docs" if _api_docs else None, redoc_url="/redoc" if _api_docs else None,
     openapi_url="/openapi.json" if _api_docs else None,
+    default_response_class=IsoJSONResponse,
 )
 
 # Disable CORS. Do not remove this for full-stack development.

@@ -79,7 +79,7 @@ async def list_targets(search: str = Query(""), user_id: int = Depends(get_curre
                        db: aiosqlite.Connection = Depends(get_db)):
     actor = _real_user(user_id)
     scope = await _scope(db, actor)
-    q = "SELECT id FROM users WHERE deleted_at IS NULL AND id != ?"
+    q = "SELECT id FROM users WHERE deleted_at IS NULL AND COALESCE(is_guest, 0) = 0 AND id != ?"
     params: list = [actor]
     if search.strip():
         like = f"%{search.strip()}%"

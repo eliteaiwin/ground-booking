@@ -23,7 +23,7 @@ export default function ImpersonatedBy() {
           <div key={s.id} className="flex items-center justify-between rounded-lg bg-bg px-3 py-2">
             <div>
               <p className="text-sm font-medium">{s.user.name}{s.is_me && <span className="ml-1 text-xs text-primary">(You)</span>}</p>
-              <p className="text-xs text-muted">since {new Date(`${s.since.replace(' ', 'T')}Z`).toLocaleString()}</p>
+              <p className="text-xs text-muted">since {new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s.since) ? s.since : `${s.since.replace(' ', 'T')}Z`).toLocaleString()}</p>
             </div>
             {!s.is_me && (
               <Button size="sm" variant="outline" onClick={() => api.revokeImpersonation(s.id).then(load).catch((e: Error) => notify(e.message))}>Log off</Button>

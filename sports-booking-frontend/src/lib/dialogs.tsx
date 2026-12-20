@@ -10,8 +10,10 @@ type ConfirmOptions = {
   danger?: boolean;
 };
 type PromptOptions = ConfirmOptions & { defaultValue?: string; placeholder?: string };
+type ChooseOptions = ConfirmOptions & { options: { label: string; value: string; danger?: boolean }[] };
 type Modal =
   | { kind: 'confirm'; opts: ConfirmOptions; resolve: (v: boolean) => void }
+  | { kind: 'choose'; opts: ChooseOptions; resolve: (v: string | null) => void }
   | { kind: 'prompt'; opts: PromptOptions; resolve: (v: string | null) => void };
 type Toast = { id: number; text: string };
 
@@ -33,6 +35,14 @@ export function appPrompt(opts: string | PromptOptions, defaultValue?: string): 
     if (!pushModal) { resolve(null); return; }
     const o = asOpts<PromptOptions>(opts);
     pushModal({ kind: 'prompt', opts: { defaultValue, ...o }, resolve });
+  });
+}
+
+/** A dialog with several answers (e.g. Charge / Waive); resolves to the chosen value, or null on Cancel. */
+export function appChoose(opts: ChooseOptions): Promise<string | null> {
+  return new Promise(resolve => {
+    if (!pushModal) { resolve(null); return; }
+    pushModal({ kind: 'choose', opts, resolve });
   });
 }
 
@@ -72,6 +82,7 @@ export function DialogHost() {
   const close = (ok: boolean) => {
     if (!current) return;
     if (current.kind === 'confirm') current.resolve(ok);
+    else if (current.kind === 'choose') current.resolve(null);
     else current.resolve(ok ? value : null);
     setModals(q => q.slice(1));
   };
@@ -99,6 +110,20 @@ export function DialogHost() {
                 onKeyDown={e => { if (e.key === 'Enter') close(true); }} data-testid="app-dialog-input"
                 className="w-full border rounded-md px-3 py-2 text-sm" />
             )}
+            {current.kind === 'choose' ? (
+              <div className="flex flex-wrap justify-end gap-2 pt-1">
+                <Button variant="outline" size="sm" onClick={() => close(false)} data-testid="app-dialog-cancel">
+                  {o.cancelLabel || 'Cancel'}
+                </Button>
+                {current.opts.options.map(opt => (
+                  <Button key={opt.value} size="sm" data-testid={`app-dialog-choice-${opt.value}`}
+                    className={opt.danger ? 'bg-danger hover:bg-danger/90 text-on-danger' : 'bg-primary hover:bg-primary/90 text-on-danger'}
+                    onClick={() => { current.resolve(opt.value); setModals(q => q.slice(1)); }}>
+                    {opt.label}
+                  </Button>
+                ))}
+              </div>
+            ) : (
             <div className="flex justify-end gap-2 pt-1">
               <Button variant="outline" size="sm" onClick={() => close(false)} data-testid="app-dialog-cancel">
                 {o.cancelLabel || 'Cancel'}
@@ -108,6 +133,7 @@ export function DialogHost() {
                 {o.confirmLabel || 'OK'}
               </Button>
             </div>
+            )}
           </div>
         </div>
       )}

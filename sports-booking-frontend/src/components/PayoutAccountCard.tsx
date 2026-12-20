@@ -70,7 +70,7 @@ export default function PayoutAccountCard() {
         {error && <div className="bg-danger-soft text-danger p-2 rounded-md text-sm">{error}</div>}
         <div className="space-y-1">
           <Label htmlFor="payout-upi">UPI ID</Label>
-          <Input id="payout-upi" value={upiId} placeholder="e.g. 98xxxxxx45@okhdfcbank" onChange={(e) => setUpiId(e.target.value)} />
+          <Input id="payout-upi" value={upiId} placeholder="e.g. name@upi" onChange={(e) => setUpiId(e.target.value)} />
         </div>
         <div className="space-y-1">
           <Label htmlFor="payout-name">Name on bank account</Label>

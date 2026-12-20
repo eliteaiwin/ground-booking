@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { formatPhone } from '@/lib/phone';
 import { useAuth } from '../context/AuthContext';
 import CostBreakdown from '@/components/CostBreakdown';
@@ -11,8 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Search, X, UserPlus, ChevronDown, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useSports } from '../lib/sports';
-import PitchSelect, { SidePlayersHint } from '@/components/grounds/PitchSelect';
-import { defaultPitchValue, parsePitchValue, sideRange, sideRangeWarning, type PitchLayout } from '@/lib/grounds';
+import PitchSelect from '@/components/grounds/PitchSelect';
+import { defaultPitchValue, parsePitchValue, sideRange, type PitchLayout } from '@/lib/grounds';
 import { currencySymbol } from '@/lib/currency';
 import PaymentCollectionChoice from '@/components/PaymentCollectionChoice';
 import { ReceiverSelect } from '@/components/PaymentReceiver';
@@ -105,6 +105,8 @@ export default function CreateGame({ onBack, onCreated }: Props) {
   const [showPreAdd, setShowPreAdd] = useState(false);
   const [noteBefore, setNoteBefore] = useState('');
   const [noteAfter, setNoteAfter] = useState('');
+  const [notifySubscribers, setNotifySubscribers] = useState(true);
+  const maxTouched = useRef(false);
 
   const currency = currencySymbol(grounds.find(g => g.display_name === groundName)?.currency || user?.currency);
 
@@ -166,10 +168,25 @@ export default function CreateGame({ onBack, onCreated }: Props) {
   const pitchLayouts = layoutsFor(groundName, sportType);
   const pitchFormat = pitchLayouts.length > 0 ? parsePitchValue(pitch).pitch_format || '' : '';
   const sportCap = sportDefaults[sportType];
+  const pitchRange = sideRange(pitchFormat);
+  // A new pitch fills in its top of range, but never overwrites a number the moderator typed (B16).
   useEffect(() => {
     const r = sideRange(pitchFormat);
-    if (r) setMaxPlayers(String(Math.min(r.max, sportCap || 100)));
-  }, [pitchFormat, sportCap]);
+    if (r && !maxTouched.current) setMaxPlayers(String(r.max));
+  }, [pitchFormat]);
+  const maxPlayersError = (): string => {
+    const n = parseInt(maxPlayers);
+    if (pitchRange) {
+      return n >= pitchRange.min && n <= pitchRange.max ? ''
+        : `${pitchFormat} takes ${pitchRange.min}–${pitchRange.max} players`;
+    }
+    if (!(n >= 2)) return 'Enter at least 2 players';
+    if (sportCap && n > sportCap) return `Maximum for ${sportType} is ${sportCap}`;
+    return '';
+  };
+  const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const nowIstTime = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false });
+  const isPast = !!gameDate && (gameDate < todayIst || (gameDate === todayIst && !!gameTime && gameTime < nowIstTime));
 
   const chosenGround = groundName === '__other__' ? customGround : groundName;
   const startMinute = gameTime ? toMinutes(gameTime) : -1;
@@ -222,8 +239,10 @@ export default function CreateGame({ onBack, onCreated }: Props) {
     if (titleType === 'other' && !title.trim()) errs.push(['title', 'Enter a game title']);
     if (!(groundName === '__other__' ? customGround : groundName).trim()) errs.push(['ground', 'Select a ground']);
     if (!gameDate) errs.push(['date', 'Pick the game date']);
+    else if (isPast) errs.push(['date', "The game date and time can't be in the past"]);
     if (!gameTime) errs.push(['time', 'Pick the start time']);
-    if (!(parseInt(maxPlayers) >= 2)) errs.push(['maxPlayers', 'Enter at least 2 players']);
+    const maxErr = maxPlayersError();
+    if (maxErr) errs.push(['maxPlayers', maxErr]);
     if (groundCost.trim() === '' || !(parseFloat(groundCost) >= 0)) errs.push(['groundCost', 'Enter the ground fee (0 if free)']);
     return errs;
   };
@@ -236,7 +255,19 @@ export default function CreateGame({ onBack, onCreated }: Props) {
       return Object.fromEntries(Object.entries(prev).filter(([k]) => still[k]));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, titleType, groundName, customGround, gameDate, gameTime, maxPlayers, groundCost]);
+  }, [title, titleType, groundName, customGround, gameDate, gameTime, maxPlayers, groundCost, pitchFormat]);
+
+  // Past dates and out-of-range player counts show their error straight away (B4, B17).
+  useEffect(() => {
+    setFieldErrors(prev => {
+      const next = { ...prev };
+      if (isPast) next.date = "The game date and time can't be in the past"; else if (next.date && gameDate) delete next.date;
+      const maxErr = maxPlayers === '' ? '' : maxPlayersError();
+      if (maxErr) next.maxPlayers = maxErr; else delete next.maxPlayers;
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPast, gameDate, maxPlayers, pitchFormat, sportCap]);
 
   const fieldError = (key: string) => fieldErrors[key]
     ? <p className="text-xs text-danger" data-testid={`err-${key}`}>{fieldErrors[key]}</p> : null;
@@ -251,8 +282,6 @@ export default function CreateGame({ onBack, onCreated }: Props) {
       el?.focus({ preventScroll: true });
       return;
     }
-    const sideWarning = sideRangeWarning(pitchFormat, parseInt(maxPlayers) || 0);
-    if (sideWarning && !await appConfirm(`${sideWarning}\n\nCreate it anyway?`)) return;
     setError('');
     setLoading(true);
     const finalGround = groundName === '__other__' ? customGround : groundName;
@@ -282,6 +311,7 @@ export default function CreateGame({ onBack, onCreated }: Props) {
         receiver_id: Number(receiverId) || undefined,
         note_before_players: noteBefore || undefined,
         note_after_players: noteAfter || undefined,
+        notify_subscribers: notifySubscribers,
         ...(pitchLayouts.length > 0 ? parsePitchValue(pitch) : {}),
         ...(matchingAllotment ? { allotment_id: matchingAllotment.id } : {}),
       });
@@ -416,16 +446,16 @@ export default function CreateGame({ onBack, onCreated }: Props) {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="maxPlayers">Max Players</Label>
-                  <Input id="maxPlayers" type="number" min="2" max={sportDefaults[sportType] || 100} value={maxPlayers} onChange={(e) => {
-                    const val = parseInt(e.target.value);
-                    const cap = sportDefaults[sportType] || 100;
-                    setMaxPlayers(Number.isNaN(val) ? '' : String(Math.min(Math.max(val, 0), cap)));
+                  <Input id="maxPlayers" type="number" inputMode="numeric" min={pitchRange?.min ?? 2} max={pitchRange?.max ?? (sportCap || 100)} value={maxPlayers} onChange={(e) => {
+                    maxTouched.current = true;
+                    setMaxPlayers(e.target.value.replace(/\D/g, ''));
                   }} required aria-invalid={!!fieldErrors.maxPlayers} />
                   {fieldError('maxPlayers')}
-                  {sportDefaults[sportType] && (
-                    <p className="text-xs text-muted">Maximum for {sportType}: {sportDefaults[sportType]}</p>
-                  )}
-                  <SidePlayersHint format={pitchFormat} maxPlayers={parseInt(maxPlayers) || 0} />
+                  {pitchRange ? (
+                    <p className="text-xs text-muted" data-testid="side-players-hint">{pitchFormat}: {pitchRange.min}–{pitchRange.max} players</p>
+                  ) : sportCap ? (
+                    <p className="text-xs text-muted">Maximum for {sportType}: {sportCap}</p>
+                  ) : null}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="groundCost">Ground Fee ({currency})</Label>
@@ -543,6 +573,11 @@ export default function CreateGame({ onBack, onCreated }: Props) {
                   </div>
                 )}
               </div>
+              <label className="flex items-center gap-2 text-sm text-text" data-testid="notify-subscribers">
+                <input type="checkbox" className="h-4 w-4 accent-primary" checked={notifySubscribers}
+                  onChange={e => setNotifySubscribers(e.target.checked)} />
+                Notify ground subscribers when the game opens
+              </label>
               <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={loading}>
                 {loading ? 'Creating...' : 'Create Game'}
               </Button>

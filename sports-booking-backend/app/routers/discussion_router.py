@@ -221,6 +221,55 @@ async def _require_admin(db: aiosqlite.Connection, user_id: int):
         raise HTTPException(status_code=403, detail="Admin access required")
 
 
+async def _in_game_chat(db: aiosqlite.Connection, user_id: int, game_id: Optional[int]) -> bool:
+    """A game's chat: admins, its moderators, people on its list (or their guests' host) and members of its slot chat."""
+    if not game_id or not await (await db.execute("SELECT 1 FROM games WHERE id = ?", (game_id,))).fetchone():
+        return False
+    if await _is_admin(db, user_id) or await can_moderate_game(user_id, game_id, db):
+        return True
+    if await (await db.execute(
+        """SELECT 1 FROM game_players gp JOIN users u ON u.id = gp.user_id
+           WHERE gp.game_id = ? AND (gp.user_id = ? OR u.guest_of = ?) LIMIT 1""", (game_id, user_id, user_id))).fetchone():
+        return True
+    room = await _room_of_game(db, game_id)
+    return bool(room) and room in await _chat_rooms(db, user_id)
+
+
+async def _require_game_chat(db: aiosqlite.Connection, user_id: int, game_id: Optional[int]):
+    if not game_id or not await (await db.execute("SELECT 1 FROM games WHERE id = ?", (game_id,))).fetchone():
+        raise HTTPException(status_code=422, detail="Choose a valid game, or a ground and slot, to chat in")
+    if not await _in_game_chat(db, user_id, game_id):
+        raise HTTPException(status_code=403, detail="You are not in this game's chat")
+
+
+async def _require_room(db: aiosqlite.Connection, user_id: int, ground_id: Optional[int], slot: Optional[str]) -> tuple:
+    """A ground + weekly slot chat the user is a member of: 422 if it doesn't exist, 403 if not a member."""
+    if ground_id is None or not slot:
+        raise HTTPException(status_code=422, detail="ground_id and slot are required")
+    if (ground_id, slot) in await _chat_rooms(db, user_id):
+        return (ground_id, slot)
+    exists = await (await db.execute(
+        f"""SELECT 1 FROM games g JOIN grounds gr ON {GROUND_JOIN.format(g='g')}
+            WHERE gr.id = ? AND {SLOT_SQL.format(g='g')} = ? LIMIT 1""", (ground_id, slot))).fetchone()
+    if not exists:
+        raise HTTPException(status_code=422, detail="That ground and slot chat doesn't exist")
+    raise HTTPException(status_code=403, detail="You are not in this game slot's chat")
+
+
+async def _can_see(db: aiosqlite.Connection, user_id: int, ground_id, slot, game_id) -> bool:
+    """Whether the user may read something stored in a slot chat or a game chat."""
+    if ground_id is not None and slot:
+        return (ground_id, slot) in await _chat_rooms(db, user_id)
+    if game_id:
+        return await _in_game_chat(db, user_id, game_id)
+    return await _is_admin(db, user_id)
+
+
+async def _require_media_access(db: aiosqlite.Connection, user_id: int, media):
+    if not await _can_see(db, user_id, media["ground_id"], media["chat_slot"], media["game_id"]):
+        raise HTTPException(status_code=403, detail="You are not in this chat")
+
+
 async def _save_upload(file: UploadFile, media_type: str) -> tuple[str, int]:
     max_size, size_label = MEDIA_MAX[media_type]
     chunks = []
@@ -370,6 +419,7 @@ async def list_messages(
             (ground_id, *slots, min(limit, 200), offset)
         )
     elif game_id is not None:
+        await _require_game_chat(db, user_id, game_id)
         cursor = await db.execute(
             """SELECT dm.*, u.name as user_name, u.phone as user_phone
                FROM discussion_messages dm JOIN users u ON dm.user_id = u.id
@@ -378,12 +428,17 @@ async def list_messages(
             (game_id, limit, offset)
         )
     else:
+        # No chat named: only messages from the slot chats the user is a member of.
+        rooms = list(await _chat_rooms(db, user_id))
+        if not rooms:
+            return []
+        cond = " OR ".join("(dm.ground_id = ? AND dm.chat_slot = ?)" for _ in rooms)
         cursor = await db.execute(
-            """SELECT dm.*, u.name as user_name, u.phone as user_phone
+            f"""SELECT dm.*, u.name as user_name, u.phone as user_phone
                FROM discussion_messages dm JOIN users u ON dm.user_id = u.id
-               WHERE dm.game_id IS NULL AND dm.parent_id IS NULL
+               WHERE dm.game_id IS NULL AND dm.parent_id IS NULL AND ({cond})
                ORDER BY dm.created_at DESC LIMIT ? OFFSET ?""",
-            (limit, offset)
+            (*[v for r in rooms for v in r], min(limit, 200), offset)
         )
     messages = await cursor.fetchall()
 
@@ -429,6 +484,18 @@ async def list_messages(
     return result
 
 
+async def _check_parent(db: aiosqlite.Connection, parent_id: Optional[int], game_id: Optional[int], room: Optional[tuple]):
+    """A reply must be to a message in the same chat."""
+    if not parent_id:
+        return
+    p = await (await db.execute("SELECT game_id, ground_id, chat_slot FROM discussion_messages WHERE id = ?",
+                                (parent_id,))).fetchone()
+    same = p and ((room and p["game_id"] is None and (p["ground_id"], p["chat_slot"]) == room)
+                  or (game_id and p["game_id"] == game_id))
+    if not same:
+        raise HTTPException(status_code=422, detail="You can only reply to a message in the same chat")
+
+
 @router.post("/messages")
 async def post_message(
     req: PostMessageRequest,
@@ -438,17 +505,19 @@ async def post_message(
     """Post a discussion message. game_id=null for general discussion, or set to a game id for game-specific."""
     if not req.message.strip():
         raise HTTPException(status_code=400, detail="Message cannot be empty")
-    room = None
     if req.ground_id is not None:
-        if req.parent_id:
+        slot = req.slot
+        if not slot and req.parent_id:
             p = await (await db.execute("SELECT chat_slot FROM discussion_messages WHERE id = ? AND ground_id = ?",
                                         (req.parent_id, req.ground_id))).fetchone()
-            slot = req.slot or (p["chat_slot"] if p else None)
-        else:
-            slot = req.slot
-        room = (req.ground_id, (await _room_slots(db, user_id, req.ground_id, slot))[0])
-    else:
+            slot = p["chat_slot"] if p else None
+        room = await _require_room(db, user_id, req.ground_id, slot)
+    elif req.game_id is not None:
+        await _require_game_chat(db, user_id, req.game_id)
         room = await _room_of_game(db, req.game_id)
+    else:
+        raise HTTPException(status_code=422, detail="Choose a game, or a ground and slot, to post in")
+    await _check_parent(db, req.parent_id, None if req.ground_id is not None else req.game_id, room if req.ground_id is not None else None)
 
     cursor = await db.execute(
         "INSERT INTO discussion_messages (game_id, user_id, message, parent_id, ground_id, chat_slot) VALUES (?, ?, ?, ?, ?, ?)",
@@ -505,10 +574,14 @@ async def post_message_with_media(
     else:
         raise HTTPException(status_code=400, detail="Attach a photo, video or document (PDF, Word, Excel, PowerPoint, text)")
     if ground_id is not None:
-        room = (ground_id, (await _room_slots(db, user_id, ground_id, slot or None))[0])
+        room = await _require_room(db, user_id, ground_id, slot or None)
         game_id = None
-    else:
+    elif game_id is not None:
+        await _require_game_chat(db, user_id, game_id)
         room = await _room_of_game(db, game_id)
+    else:
+        raise HTTPException(status_code=422, detail="Choose a game, or a ground and slot, to post in")
+    await _check_parent(db, parent_id, game_id, room if ground_id is not None else None)
     if add_to_gallery and game_id is None:
         add_to_gallery = False
     gid, chat_slot = room if room else (None, None)
@@ -544,6 +617,7 @@ async def list_media(
     db: aiosqlite.Connection = Depends(get_db)
 ):
     """List all media for a game."""
+    await _require_game_chat(db, user_id, game_id)
     cursor = await db.execute(
         """SELECT dm.*, u.name as user_name
            FROM discussion_media dm JOIN users u ON dm.user_id = u.id
@@ -569,7 +643,7 @@ async def list_media(
             "user_id": m["user_id"],
             "user_name": m["user_name"],
             "media_type": m["media_type"],
-            "file_path": f"/api/discussions/media/file/{m['id']}",
+            "file_path": _media_url(m),
             "file_name": m["file_name"],
             "caption": m["caption"],
             "created_at": m["created_at"],
@@ -592,6 +666,7 @@ async def upload_media(
     """Upload a photo or video for a game discussion."""
     if media_type not in ("photo", "video"):
         raise HTTPException(status_code=400, detail="media_type must be 'photo' or 'video'")
+    await _require_game_chat(db, user_id, game_id)
 
     unique_name, size = await _save_upload(file, media_type)
 
@@ -607,7 +682,7 @@ async def upload_media(
         "id": media_id,
         "game_id": game_id,
         "media_type": media_type,
-        "file_path": f"/api/discussions/media/file/{media_id}",
+        "file_path": f"/api/discussions/media/blob/{unique_name}",
         "file_name": file.filename,
         "caption": caption,
     }
@@ -616,15 +691,14 @@ async def upload_media(
 @router.get("/media/file/{media_id}")
 async def get_media_file(
     media_id: int,
+    user_id: int = Depends(get_current_user_id),
     db: aiosqlite.Connection = Depends(get_db)
 ):
-    """Serve a media file."""
+    """Serve a media file to people in its chat."""
     from fastapi.responses import FileResponse
 
-    cursor = await db.execute("SELECT * FROM discussion_media WHERE id = ?", (media_id,))
-    media = await cursor.fetchone()
-    if not media:
-        raise HTTPException(status_code=404, detail="Media not found")
+    media = await _media_or_404(db, media_id)
+    await _require_media_access(db, user_id, media)
 
     file_path = os.path.join(UPLOAD_DIR, media["file_path"])
     if not os.path.exists(file_path):
@@ -764,6 +838,7 @@ async def list_media_comments(
     db: aiosqlite.Connection = Depends(get_db)
 ):
     """List all comments on a media item."""
+    await _require_media_access(db, user_id, await _media_or_404(db, media_id))
     cursor = await db.execute(
         """SELECT mc.*, u.name as user_name
            FROM media_comments mc JOIN users u ON mc.user_id = u.id
@@ -823,10 +898,7 @@ async def post_media_comment(
     if not req.comment.strip():
         raise HTTPException(status_code=400, detail="Comment cannot be empty")
 
-    # Verify media exists
-    cursor = await db.execute("SELECT id FROM discussion_media WHERE id = ?", (media_id,))
-    if not await cursor.fetchone():
-        raise HTTPException(status_code=404, detail="Media not found")
+    await _require_media_access(db, user_id, await _media_or_404(db, media_id))
 
     cursor = await db.execute(
         "INSERT INTO media_comments (media_id, user_id, comment, parent_id) VALUES (?, ?, ?, ?)",
@@ -854,6 +926,22 @@ async def post_media_comment(
 
 # --- Emoji Reactions ---
 
+async def _require_target_access(db: aiosqlite.Connection, user_id: int, target_type: str, target_id: int):
+    if target_type == "message":
+        row = await (await db.execute("SELECT game_id, ground_id, chat_slot FROM discussion_messages WHERE id = ?",
+                                      (target_id,))).fetchone()
+    else:
+        media_id = target_id
+        if target_type == "media_comment":
+            c = await (await db.execute("SELECT media_id FROM media_comments WHERE id = ?", (target_id,))).fetchone()
+            media_id = c["media_id"] if c else None
+        row = await (await db.execute("SELECT game_id, ground_id, chat_slot FROM discussion_media WHERE id = ?",
+                                      (media_id,))).fetchone() if media_id else None
+    if not row:
+        raise HTTPException(status_code=404, detail="Not found")
+    if not await _can_see(db, user_id, row["ground_id"], row["chat_slot"], row["game_id"]):
+        raise HTTPException(status_code=403, detail="You are not in this chat")
+
 @router.post("/reactions")
 async def toggle_reaction(
     req: EmojiReactionRequest,
@@ -863,6 +951,7 @@ async def toggle_reaction(
     """Toggle an emoji reaction on a message, media, or media comment."""
     if req.target_type not in ("message", "media", "media_comment"):
         raise HTTPException(status_code=400, detail="Invalid target_type")
+    await _require_target_access(db, user_id, req.target_type, req.target_id)
 
     # Check if reaction already exists - toggle off
     cursor = await db.execute(

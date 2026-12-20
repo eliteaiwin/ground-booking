@@ -262,7 +262,7 @@ function AppContent() {
     case 'create-series':
       return <CreateSeries onBack={goHome} />;
     case 'my-payments':
-      return <MyPayments onBack={goHome} />;
+      return <MyPayments onBack={goHome} onOpenGame={(id) => navigate('game-detail', id)} />;
     case 'admin-summary':
       return <AdminSummary onBack={goHome} />;
     case 'manage-users':

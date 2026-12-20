@@ -824,6 +824,20 @@ async def init_db():
         except Exception:
             pass
 
+    # v1.76: a game is announced to ground subscribers once (B1). Games already opened count as announced.
+    game_cols = {r[1] for r in await (await db.execute("PRAGMA table_info(games)")).fetchall()}
+    if "announced_at" not in game_cols:
+        await db.execute("ALTER TABLE games ADD COLUMN announced_at TIMESTAMP")
+        await db.execute("UPDATE games SET announced_at = COALESCE(created_at, CURRENT_TIMESTAMP) WHERE status != 'draft'")
+    if "notify_subscribers" not in game_cols:
+        await db.execute("ALTER TABLE games ADD COLUMN notify_subscribers INTEGER NOT NULL DEFAULT 1")
+    pay_cols = {r[1] for r in await (await db.execute("PRAGMA table_info(payments)")).fetchall()}
+    if "refund_amount" not in pay_cols:
+        await db.execute("ALTER TABLE payments ADD COLUMN refund_amount REAL NOT NULL DEFAULT 0")
+    gp_cols = {r[1] for r in await (await db.execute("PRAGMA table_info(game_players)")).fetchall()}
+    if "late_quit_charge" not in gp_cols:
+        await db.execute("ALTER TABLE game_players ADD COLUMN late_quit_charge INTEGER")
+
     # Migrate user_roles CHECK constraint to support new roles (existing DBs)
     try:
         await db.executescript("""

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { DAY_COLORS } from '../lib/slots';
@@ -270,11 +270,30 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
     }
   };
 
+  // The chat fills exactly the space left under any banner/top nav and above the tab bar, so the composer
+  // always stays on screen (B9).
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [boxHeight, setBoxHeight] = useState('100dvh');
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = rootRef.current;
+      if (!el) return;
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY);
+      const bar = document.querySelector<HTMLElement>('[data-testid="tabbar"]');
+      const bottom = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
+      setBoxHeight(`calc(100dvh - ${Math.round(top + bottom)}px)`);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    const t = window.setTimeout(fit, 300);
+    return () => { window.removeEventListener('resize', fit); window.clearTimeout(t); };
+  }, []);
+
   const canDeleteFile = (f: ChatFile) => f.user_id === user?.id || canModerate;
   const visual = files.filter(f => f.media_type !== 'doc');
 
   return (
-    <div className="h-[100dvh] flex flex-col bg-bg" data-testid="chat-page">
+    <div ref={rootRef} style={{ height: boxHeight }} className="flex flex-col overflow-hidden bg-bg" data-testid="chat-page">
       <header className="sticky top-0 z-10 bg-surface border-b shadow-sm" style={{ paddingTop: 'var(--sat, 0px)' }}>
         <div className="flex items-center gap-1.5 px-2 py-1.5">
           <button type="button" onClick={onBack} className="shrink-0 p-1 rounded hover:bg-surface-2" aria-label="Back"><ArrowLeft size={20} /></button>
@@ -324,7 +343,7 @@ export default function ChatPage({ onBack, gameId }: { onBack: () => void; gameI
 
       {tab === 'chat' && groundId && slot && (
         <>
-          <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2" data-testid="chat-messages">
+          <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-2" data-testid="chat-messages">
             {messages.length >= limit && (
               <button type="button" className="w-full text-xs text-primary py-1" data-testid="chat-load-earlier"
                 onClick={() => { const l = limit + 100; setLimit(l); loadMessages(l); }}>Load earlier messages</button>

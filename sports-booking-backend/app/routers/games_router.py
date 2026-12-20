@@ -1,4 +1,5 @@
 import math
+import re
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from typing import Optional, List, Dict
@@ -52,6 +53,11 @@ class CreateGameRequest(BaseModel):
     pitch_number: Optional[int] = None
     allotment_id: Optional[int] = None
     payment_collection: str = "offline"  # offline, app
+    notify_subscribers: bool = True  # announce to ground subscribers when opened for nomination
+
+
+class OpenVotingRequest(BaseModel):
+    notify_subscribers: Optional[bool] = None  # None = the game's own setting
 
 
 class EditGameRequest(BaseModel):
@@ -286,6 +292,24 @@ def online_breakdown(base: float, fees: dict) -> dict:
     }
 
 
+def side_range(pitch_format: Optional[str]) -> Optional[tuple]:
+    """"9-a-side" -> (15, 24): 80% of the 18 on the pitch up to 18 plus 3 subs per team (same as the app hint)."""
+    import re
+    m = re.search(r"(\d+)\s*-?\s*a\s*-?\s*side", pitch_format or "", re.I)
+    if not m:
+        return None
+    on_pitch = 2 * int(m.group(1))
+    return (math.ceil(on_pitch * 0.8), on_pitch + 6)
+
+
+async def max_players_cap(db: aiosqlite.Connection, sport: str, pitch_format: Optional[str]) -> int:
+    """Highest Max players allowed: the pitch format's range when there is one, else the sport preference."""
+    r = side_range(pitch_format)
+    if r:
+        return r[1]
+    return await _get_sport_max_players(db, sport) or 50
+
+
 async def _get_sport_max_players(db: aiosqlite.Connection, sport_type: str) -> int | None:
     cursor = await db.execute(
         "SELECT default_max_players FROM moderator_preferences WHERE sport_type = ?",
@@ -383,6 +407,7 @@ async def _recalc_game_cost(db: aiosqlite.Connection, game_id: int, game: Option
                     "UPDATE payments SET status = 'pending', paid_at = NULL WHERE id = ?",
                     (row["id"],)
                 )
+    await _flag_refunds(db, game_id)
     await db.commit()
 
 
@@ -390,12 +415,18 @@ async def can_moderate_game(user_id: int, game_id: int, db: aiosqlite.Connection
     row = await (await db.execute(
         "SELECT created_by, moderator_group_id FROM games WHERE id = ?", (game_id,)
     )).fetchone()
-    if not row or not row["moderator_group_id"] or row["created_by"] == user_id:
+    if not row:
+        return False
+    if row["created_by"] == user_id:
         return True
-    admin = await (await db.execute(
-        "SELECT 1 FROM user_roles WHERE user_id = ? AND role = 'admin'", (user_id,)
-    )).fetchone()
-    return admin is not None or row["moderator_group_id"] in await user_group_ids(db, user_id)
+    roles = {r["role"] for r in await (await db.execute(
+        "SELECT role FROM user_roles WHERE user_id = ?", (user_id,)
+    )).fetchall()}
+    if "admin" in roles:
+        return True
+    if "moderator" not in roles:
+        return False
+    return not row["moderator_group_id"] or row["moderator_group_id"] in await user_group_ids(db, user_id)
 
 
 async def require_game_moderator(user_id: int, game_id: int, db: aiosqlite.Connection):
@@ -694,11 +725,39 @@ async def create_notification(db: aiosqlite.Connection, user_id: int, game_id: i
     )
 
 
-async def money_text(db: aiosqlite.Connection, amount) -> str:
+async def money_text(db: aiosqlite.Connection, amount, cur: str = "") -> str:
     """Amount for messages: rounded up to a whole number unless the moderator preference shows decimals."""
     if (await get_app_setting(db, "show_decimal_amounts", "false")) == "true":
-        return f"{float(amount or 0):.2f}"
-    return str(int(math.ceil(float(amount or 0) - 0.001)))
+        text = f"{float(amount or 0):.2f}"
+    else:
+        text = str(int(math.ceil(float(amount or 0) - 0.001)))
+    if not cur:
+        return text
+    return f"{cur} {text}" if cur[-1:].isalpha() else f"{cur}{text}"
+
+
+async def game_money(db: aiosqlite.Connection, game, amount) -> str:
+    """Amount with the ground's currency, e.g. "₹300"."""
+    return await money_text(db, amount, await ground_currency(db, game["ground_name"]))
+
+
+async def pay_to(db: aiosqlite.Connection, game) -> Optional[dict]:
+    """Who players pay: the game's Payment Receiver (nick name + UPI/numbers); the ground payee only without one."""
+    rec = await public_receiver(db, game["receiver_id"]) if game["receiver_id"] else None
+    if rec:
+        return {"name": rec["nick_name"], "details": ", ".join(m["value"] for m in rec["methods"] if m.get("value"))}
+    if game["payee_user_id"]:
+        u = await (await db.execute("SELECT name, phone FROM users WHERE id = ?", (game["payee_user_id"],))).fetchone()
+        if u:
+            return {"name": u["name"], "details": u["phone"] or ""}
+    return None
+
+
+async def pay_to_text(db: aiosqlite.Connection, game) -> str:
+    t = await pay_to(db, game)
+    if not t:
+        return ""
+    return f"{t['name']} ({t['details']})" if t["details"] else t["name"]
 
 
 async def reminder_gap_hours(db: aiosqlite.Connection) -> int:
@@ -920,7 +979,8 @@ async def _first_time_on_ground(db: aiosqlite.Connection, game, uid: int) -> boo
 async def _promote_waiting(db: aiosqlite.Connection, game, gp, list_at=None, team_id=None, note: str = ""):
     game_id = game["id"]
     await db.execute(
-        "UPDATE game_players SET status = 'selected', list_at = COALESCE(?, list_at) WHERE id = ?", (list_at, gp["id"])
+        "UPDATE game_players SET status = 'selected', list_at = COALESCE(?, ?) WHERE id = ?",
+        (list_at, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), gp["id"])
     )
     if team_id:
         await db.execute("UPDATE game_players SET team_id = ? WHERE id = ?", (team_id, gp["id"]))
@@ -1348,13 +1408,15 @@ async def get_game_dict(db: aiosqlite.Connection, game_id: int) -> dict:
 async def _validate_game_fields(
     db: aiosqlite.Connection, *, sport: str, ground_name: str, max_players: Optional[int], ground_cost: Optional[float],
     duration: Optional[int], date: str, time: str, check_sport: bool = True, check_ground: bool = True,
-    check_date: bool = True, user_id: Optional[int] = None,
+    check_date: bool = True, user_id: Optional[int] = None, pitch_format: Optional[str] = None,
 ):
     """Server-side checks so the app, old app builds and direct API calls can't save broken games."""
     if max_players is not None:
-        cap = await _get_sport_max_players(db, sport) or 50
-        if not 2 <= max_players <= cap:
-            raise HTTPException(status_code=400, detail=f"Max players must be between 2 and {cap}")
+        r = side_range(pitch_format)
+        low, cap = (r[0], r[1]) if r else (2, await max_players_cap(db, sport, pitch_format))
+        if not low <= max_players <= cap:
+            where = f" for {pitch_format}" if r else ""
+            raise HTTPException(status_code=400, detail=f"Max players{where} must be between {low} and {cap}")
     if ground_cost is not None and ground_cost < 0:
         raise HTTPException(status_code=400, detail="Ground fee can't be negative")
     if duration is not None and not 0 < duration <= 720:
@@ -1387,7 +1449,7 @@ async def create_game(
     await _validate_game_fields(
         db, sport=req.sport_type, ground_name=req.ground_name, max_players=req.max_players,
         ground_cost=req.ground_cost, duration=req.duration_minutes, date=req.game_date, time=req.game_time,
-        user_id=user_id,
+        user_id=user_id, pitch_format=req.pitch_format,
     )
 
     # Prevent overlapping games on the same ground unless the existing game is cancelled
@@ -1396,13 +1458,6 @@ async def create_game(
         pitch_format=req.pitch_format, pitch_number=req.pitch_number, allotment_id=req.allotment_id,
     )
 
-    # Enforce sport max-player preference cap
-    max_cap = await _get_sport_max_players(db, req.sport_type)
-    if max_cap is not None and req.max_players > max_cap:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Max players for {req.sport_type} is capped at {max_cap}. {req.max_players} exceeds the configured maximum."
-        )
 
     # Derive payment_timing from payment_mode
     payment_timing = "before" if req.payment_mode == "prepaid" else req.payment_timing
@@ -1445,6 +1500,7 @@ async def create_game(
     game_id = cursor.lastrowid
     if receiver_id:
         await db.execute("UPDATE games SET receiver_id = ? WHERE id = ?", (receiver_id, game_id))
+    await db.execute("UPDATE games SET notify_subscribers = ? WHERE id = ?", (1 if req.notify_subscribers else 0, game_id))
     await log_event(db, game_id, "created", actor_id=user_id)
     await db.commit()
 
@@ -1572,8 +1628,14 @@ async def create_game_series(
 async def _hidden_draft_ids(db: aiosqlite.Connection, user_id: int) -> set:
     """Draft games are visible only to their creator and to Admins; nobody sees them while in User mode.
     Games a moderator hid from players are seen only by moderators, ground management and Admins."""
+    on_list = """(g.created_by = ? OR EXISTS (SELECT 1 FROM game_players gp JOIN users u ON u.id = gp.user_id
+                   WHERE gp.game_id = g.id AND (gp.user_id = ? OR u.guest_of = ?))
+                   OR g.moderator_group_id IN (SELECT group_id FROM moderator_group_members WHERE user_id = ?))"""
     if active_role.get() in ("user", "user_read_only"):
-        rows = await (await db.execute("SELECT id FROM games WHERE status = 'draft' OR hidden_from_players = 1")).fetchall()
+        # Hidden games stay open to people already on their list and to their moderators (B7).
+        rows = await (await db.execute(
+            f"SELECT g.id FROM games g WHERE g.status = 'draft' OR (g.hidden_from_players = 1 AND NOT {on_list})",
+            (user_id,) * 4)).fetchall()
         return {r["id"] for r in rows}
     roles = {r["role"] for r in await (await db.execute(
         "SELECT role FROM user_roles WHERE user_id = ?", (user_id,)
@@ -1582,8 +1644,8 @@ async def _hidden_draft_ids(db: aiosqlite.Connection, user_id: int) -> set:
         return set()
     staff = bool(roles & {"moderator", "ground_management"})
     rows = await (await db.execute(
-        """SELECT id FROM games WHERE (status = 'draft' AND (created_by IS NULL OR created_by != ?))
-           OR (hidden_from_players = 1 AND ? = 0)""", (user_id, 1 if staff else 0)
+        f"""SELECT g.id FROM games g WHERE (g.status = 'draft' AND (g.created_by IS NULL OR g.created_by != ?))
+           OR (g.hidden_from_players = 1 AND ? = 0 AND NOT {on_list})""", (user_id, 1 if staff else 0, *(user_id,) * 4)
     )).fetchall()
     return {r["id"] for r in rows}
 
@@ -1689,6 +1751,23 @@ async def list_games(
     return result
 
 
+async def _pays_in_advance(db: aiosqlite.Connection, game_id: int, uid: int) -> bool:
+    """A confirmed player who has to pay before the game: prepaid game, moderator asked, or first time on this
+    ground (B6). They get Mark as paid with a screenshot straight after joining."""
+    game = await _get_game(db, game_id)
+    if game["status"] not in ("voting_open", "in_progress"):
+        return False
+    gp = await (await db.execute(
+        """SELECT gp.status, gp.must_prepay, u.always_prepay FROM game_players gp JOIN users u ON u.id = gp.user_id
+           WHERE gp.game_id = ? AND gp.user_id = ?""", (game_id, uid))).fetchone()
+    if not gp or gp["status"] != "selected":
+        return False
+    if game["payment_timing"] == "before" or gp["must_prepay"] or gp["always_prepay"]:
+        return True
+    pay = await (await db.execute("SELECT 1 FROM payments WHERE game_id = ? AND user_id = ?", (game_id, uid))).fetchone()
+    return bool(pay) and await _first_time_on_ground(db, game, uid)
+
+
 @router.get("/{game_id:int}")
 async def get_game(
     game_id: int,
@@ -1700,6 +1779,10 @@ async def get_game(
         raise HTTPException(status_code=404, detail="Game not found")
     result = await get_game_dict(db, game_id)
     result["can_moderate"] = await can_moderate_game(user_id, game_id, db)
+    team_names = {t["id"]: t["team_name"] for t in result.get("teams") or []}
+    for p in (result.get("selected_players") or []) + (result.get("waiting_list") or []):
+        p["team_name"] = team_names.get(p.get("team_id"))
+    result["my_pay_in_advance"] = await _pays_in_advance(db, game_id, user_id)
     result["is_receiver"] = await is_game_receiver(db, user_id, game_id)
     result["ground_country_code"] = await _ground_country_code(db, result.get("ground_name") or "")
     result["ground_map_url"] = await _ground_map_url(db, result.get("ground_name") or "")
@@ -1869,8 +1952,10 @@ async def edit_game(
     # Enforce sport max-player preference cap on edit
     final_sport = req.sport_type if req.sport_type is not None else game["sport_type"]
     final_max = req.max_players if req.max_players is not None else game["max_players"]
+    pitch_for_cap = req.pitch_format if req.pitch_format is not None else game["pitch_format"]
     await _validate_game_fields(
         db, sport=final_sport, ground_name=req.ground_name or game["ground_name"], max_players=req.max_players,
+        pitch_format=pitch_for_cap,
         ground_cost=req.ground_cost, duration=req.duration_minutes,
         date=req.game_date or game["game_date"], time=req.game_time or game["game_time"], user_id=user_id,
         check_sport=req.sport_type is not None and req.sport_type != game["sport_type"],
@@ -1886,12 +1971,9 @@ async def edit_game(
                 detail=f"{confirmed} players are already confirmed. Take {confirmed - req.max_players} of them off "
                        f"the list first, then lower max players to {req.max_players}.",
             )
-    max_cap = await _get_sport_max_players(db, final_sport)
-    if max_cap is not None and final_max > max_cap:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Max players for {final_sport} is capped at {max_cap}. {final_max} exceeds the configured maximum."
-        )
+    max_cap = await max_players_cap(db, final_sport, pitch_for_cap)
+    if final_max > max_cap and (req.max_players is not None or req.pitch_format is not None or req.sport_type is not None):
+        raise HTTPException(status_code=400, detail=f"Max players must be between 2 and {max_cap}. {final_max} is too many.")
 
     if req.receiver_id is not None:
         updates.append("receiver_id = ?")
@@ -1951,8 +2033,8 @@ async def edit_game(
     old_fee = game["ground_cost"] if game["ground_cost"] is not None else game["cost_per_person"] * game["max_players"]
     if req.ground_cost is not None and abs(req.ground_cost - old_fee) > 0.001:
         updated = await _get_game(db, game_id)
-        share = await money_text(db, updated["cost_per_person"])
-        old_text, new_text = await money_text(db, old_fee), await money_text(db, req.ground_cost)
+        share = await game_money(db, updated, updated["cost_per_person"])
+        old_text, new_text = await game_money(db, updated, old_fee), await game_money(db, updated, req.ground_cost)
         for r in await (await db.execute(
             "SELECT user_id FROM game_players WHERE game_id = ? AND status = 'selected' AND user_id != ?", (game_id, user_id)
         )).fetchall():
@@ -1968,6 +2050,7 @@ async def edit_game(
 @router.post("/{game_id}/open-voting")
 async def open_voting(
     game_id: int,
+    req: Optional[OpenVotingRequest] = None,
     user_id: int = Depends(get_current_user_id),
     db: aiosqlite.Connection = Depends(get_db)
 ):
@@ -1982,8 +2065,25 @@ async def open_voting(
     if _game_has_ended(game):
         raise HTTPException(status_code=400, detail="This game's time is over")
 
-    await db.execute("UPDATE games SET status = 'voting_open' WHERE id = ?", (game_id,))
+    notify = game["notify_subscribers"] if req is None or req.notify_subscribers is None else req.notify_subscribers
+    await db.execute("UPDATE games SET status = 'voting_open', notify_subscribers = ? WHERE id = ?",
+                     (1 if notify else 0, game_id))
+    await db.commit()
+    await _announce_once(db, await _get_game(db, game_id), user_id)
+    return await get_game_dict(db, game_id)
 
+
+async def _announce_once(db: aiosqlite.Connection, game, actor_id: int):
+    """Tell the ground's subscribers a game is open, once per game (B1): not when the moderator turned
+    "Notify ground subscribers" off, not while the game is hidden, and never again after unhiding."""
+    if game["status"] != "voting_open" or not game["notify_subscribers"] or game["hidden_from_players"]:
+        return
+    cur = await db.execute("UPDATE games SET announced_at = CURRENT_TIMESTAMP WHERE id = ? AND announced_at IS NULL",
+                           (game["id"],))
+    if cur.rowcount == 0:
+        return
+    game_id = game["id"]
+    user_id = actor_id
     audience = await _game_audience_ids(db, game)
     for uid in audience:
         await create_notification(
@@ -2008,7 +2108,6 @@ async def open_voting(
         db, push_ids, f"Game voting started: {game_label(game)}",
         f"{game['ground_name']}, {when}. Tap to join.", "voting", game_id
     )
-    return await get_game_dict(db, game_id)
 
 
 @router.post("/{game_id}/vote")
@@ -2250,6 +2349,9 @@ async def mod_mark_tentative(
     return await get_game_dict(db, game_id)
 
 
+NUDGE_GAP_HOURS = 3
+
+
 @router.post("/{game_id}/players/{player_id}/nudge")
 async def nudge_tentative(
     game_id: int,
@@ -2264,6 +2366,18 @@ async def nudge_tentative(
         "SELECT id, tentative FROM game_players WHERE game_id = ? AND user_id = ?", (game_id, player_id))).fetchone()
     if not player or not player["tentative"]:
         raise HTTPException(status_code=400, detail="This player isn't tentative")
+    last = await (await db.execute(
+        "SELECT tentative_nudged_at FROM game_players WHERE id = ?", (player["id"],))).fetchone()
+    if last and last["tentative_nudged_at"]:
+        try:
+            ago = datetime.now(timezone.utc) - datetime.strptime(last["tentative_nudged_at"][:19].replace("T", " "),
+                                                                 "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+        except ValueError:
+            ago = timedelta(hours=NUDGE_GAP_HOURS)
+        if ago < timedelta(hours=NUDGE_GAP_HOURS):
+            mins = max(1, int(ago.total_seconds() // 60))
+            raise HTTPException(status_code=400, detail=(
+                f"Already nudged {mins} min ago. You can nudge again {NUDGE_GAP_HOURS} hours after the last nudge."))
     mod = await (await db.execute("SELECT name, display_name FROM users WHERE id = ?", (user_id,))).fetchone()
     try:
         start = datetime.strptime(f"{game['game_date']} {game['game_time']}", "%Y-%m-%d %H:%M")
@@ -2276,7 +2390,7 @@ async def nudge_tentative(
         f"{game_name(game)} {when}. Confirm now"
     )
     await db.execute("UPDATE game_players SET tentative_nudged_at = ? WHERE id = ?",
-                     (_local_now().strftime("%Y-%m-%d %H:%M:%S"), player["id"]))
+                     (datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), player["id"]))
     await log_event(db, game_id, "tentative_nudged", user_id=player_id, actor_id=user_id)
     await db.commit()
     return await get_game_dict(db, game_id)
@@ -2429,82 +2543,97 @@ async def send_low_turnout_alerts(db: aiosqlite.Connection) -> int:
 @router.delete("/{game_id}/vote")
 async def quit_game(
     game_id: int,
+    charge: Optional[bool] = None,
     user_id: int = Depends(get_current_user_id),
     db: aiosqlite.Connection = Depends(get_db)
 ):
     return await _quit_game(game_id, user_id, db, by_moderator=await _is_game_moderator(user_id, game_id, db),
-                            actor_id=user_id)
+                            actor_id=user_id, charge=charge)
+
+
+async def quit_outcome(db: aiosqlite.Connection, game, user_id: int, by_moderator: bool) -> dict:
+    """The one late-quit rule (B2/B3), used by quit-penalty-check, self-quit and moderator removal alike.
+
+    action: "remove" (free), "remove_and_pay" (taken off, still owes the share), "choose" (a moderator
+    must pick Charge or Waive) or "blocked" (with reason). Inside late_quit_hours a confirmed place is free
+    to give up only if the waiting list covers every place freed (the player's plus their confirmed guests');
+    otherwise the player can't quit themselves and a moderator chooses. Outside it, the game's quit penalty
+    window makes a self-quit pay and gives a moderator the choice."""
+    out = {"action": "remove", "must_pay": False, "needs_choice": False, "late": False, "reason": "",
+           "quit_penalty_hours": game["quit_penalty_hours"] or 0, "hours_until_game": None,
+           "freed_places": 0, "waiting_cover": 0}
+    start = _game_start(game)
+    if start:
+        out["hours_until_game"] = round((start - _local_now()).total_seconds() / 3600, 1)
+    blocked = lambda reason: {**out, "action": "blocked", "reason": reason}  # noqa: E731
+    if game["status"] not in ("draft", "voting_open", "in_progress"):
+        return blocked("Cannot quit at this stage")
+    player = await (await db.execute(
+        "SELECT * FROM game_players WHERE game_id = ? AND user_id = ?", (game["id"], user_id))).fetchone()
+    if not player:
+        return blocked("Not in this game")
+    if await _paid_player_names(db, game["id"], [user_id]):
+        return blocked("This player has already paid for this game, so their name can't be removed")
+    if player["status"] != "selected":
+        return out
+    if game["status"] == "in_progress" and not by_moderator:
+        return blocked("The game has started, so you can't quit now. Ask the moderator if you need to be taken off.")
+    if await _is_late_quit(db, game):
+        out["late"] = True
+        guest_rows = await (await db.execute(
+            """SELECT gp.status FROM game_players gp JOIN users u ON u.id = gp.user_id
+               WHERE gp.game_id = ? AND u.is_guest = 1 AND u.guest_of = ?""", (game["id"], user_id))).fetchall()
+        freed = 1 + sum(1 for g in guest_rows if g["status"] == "selected")
+        cover = (await (await db.execute(
+            """SELECT COUNT(*) AS n FROM game_players gp JOIN users u ON u.id = gp.user_id
+               WHERE gp.game_id = ? AND gp.status = 'waiting' AND gp.user_id != ?
+                 AND NOT (u.is_guest = 1 AND COALESCE(u.guest_of, 0) = ?)""", (game["id"], user_id, user_id))).fetchone())["n"]
+        out["freed_places"], out["waiting_cover"] = freed, cover
+        if cover >= freed:
+            return out
+        if guest_rows:
+            n = len(guest_rows)
+            reason = (f"You can't quit now: it's short notice, and quitting also removes your {n} guest{'s' if n > 1 else ''}. "
+                      f"That frees {freed} confirmed place{'s' if freed > 1 else ''} but only {cover} "
+                      f"{'person is' if cover == 1 else 'people are'} on the waiting list to take them, "
+                      "so you still pay for yourself and your guests.")
+        else:
+            reason = LATE_QUIT_NO_WL_DETAIL
+        if by_moderator:
+            return {**out, "action": "choose", "needs_choice": True,
+                    "reason": "It's short notice and the waiting list can't fill this place. Charge the player or waive it?"}
+        return blocked(reason)
+    hours = out["hours_until_game"]
+    if out["quit_penalty_hours"] > 0 and hours is not None and hours < out["quit_penalty_hours"]:
+        if by_moderator:
+            return {**out, "action": "choose", "needs_choice": True,
+                    "reason": f"This is inside the {out['quit_penalty_hours']}-hour quit penalty window. Charge the player or waive it?"}
+        return {**out, "action": "remove_and_pay", "must_pay": True,
+                "reason": f"You quit inside the {out['quit_penalty_hours']}-hour quit penalty window, so you still pay."}
+    return out
 
 
 async def _quit_game(game_id: int, user_id: int, db: aiosqlite.Connection, by_moderator: bool = False,
-                     actor_id: Optional[int] = None):
+                     actor_id: Optional[int] = None, charge: Optional[bool] = None):
     await _write_lock(db)
     cursor = await db.execute("SELECT * FROM games WHERE id = ?", (game_id,))
     game = await cursor.fetchone()
     if not game:
         raise HTTPException(status_code=404, detail="Game not found")
-    if game["status"] not in ("draft", "voting_open", "in_progress"):
-        raise HTTPException(status_code=400, detail="Cannot quit at this stage")
+    outcome = await quit_outcome(db, game, user_id, by_moderator)
+    if outcome["action"] == "blocked":
+        raise HTTPException(status_code=400, detail=outcome["reason"])
+    if outcome["action"] == "choose":
+        if charge is None:
+            raise HTTPException(status_code=409, detail=outcome["reason"])
+        must_pay = bool(charge)
+    else:
+        must_pay = outcome["must_pay"]
 
     cursor = await db.execute("SELECT * FROM game_players WHERE game_id = ? AND user_id = ?", (game_id, user_id))
     player = await cursor.fetchone()
-    if not player:
-        raise HTTPException(status_code=400, detail="Not in this game")
-    if await _paid_player_names(db, game_id, [user_id]):
-        raise HTTPException(status_code=400, detail="This player has already paid for this game, so their name can't be removed")
-    if game["status"] == "in_progress" and player["status"] == "selected" and not by_moderator:
-        raise HTTPException(status_code=400, detail="The game has started, so you can't quit now. Ask the moderator if you need to be taken off.")
-
     was_selected = player["status"] == "selected"
     old_team_id = player["team_id"]
-    must_pay = False
-    late = was_selected and await _is_late_quit(db, game)
-    if not by_moderator and await _is_late_quit(db, game):
-        # A host's guests leave with them, so the waiting list must cover every confirmed place they free up.
-        guest_rows = await (await db.execute(
-            """SELECT gp.status FROM game_players gp JOIN users u ON u.id = gp.user_id
-               WHERE gp.game_id = ? AND u.is_guest = 1 AND u.guest_of = ?""", (game_id, user_id))).fetchall()
-        freed = (1 if was_selected else 0) + sum(1 for g in guest_rows if g["status"] == "selected")
-        if guest_rows and freed:
-            cover = (await (await db.execute(
-                """SELECT COUNT(*) AS n FROM game_players gp JOIN users u ON u.id = gp.user_id
-                   WHERE gp.game_id = ? AND gp.status = 'waiting' AND gp.user_id != ?
-                     AND NOT (u.is_guest = 1 AND COALESCE(u.guest_of, 0) = ?)""", (game_id, user_id, user_id))).fetchone())["n"]
-            if cover < freed:
-                n = len(guest_rows)
-                raise HTTPException(status_code=400, detail=(
-                    f"You can't quit now: it's short notice, and quitting also removes your {n} guest{'s' if n > 1 else ''}. "
-                    f"That frees {freed} confirmed place{'s' if freed > 1 else ''} but only {cover} "
-                    f"{'person is' if cover == 1 else 'people are'} on the waiting list to take them, "
-                    "so you still pay for yourself and your guests."))
-    if late:
-        waiting = await (await db.execute(
-            "SELECT 1 FROM game_players WHERE game_id = ? AND status = 'waiting' LIMIT 1", (game_id,)
-        )).fetchone()
-        must_pay = waiting is None
-        if must_pay and not by_moderator:
-            raise HTTPException(status_code=400, detail=LATE_QUIT_NO_WL_DETAIL)
-
-    # Check quit penalty
-    quit_penalty_hours = 0
-    try:
-        quit_penalty_hours = game["quit_penalty_hours"] or 0
-    except Exception:
-        pass
-
-    if quit_penalty_hours > 0 and was_selected and not late:
-        # Check if within penalty window.
-        # Design: if the game is already in_progress (hours_until_game < 0),
-        # penalty still applies — quitting a live game should require payment.
-        # Only skip penalty when hours_until_game >= quit_penalty_hours (early quit).
-        try:
-            game_dt_str = f"{game['game_date']} {game['game_time']}"
-            game_dt = datetime.strptime(game_dt_str, "%Y-%m-%d %H:%M")
-            hours_until_game = (game_dt - _local_now()).total_seconds() / 3600
-            if hours_until_game < quit_penalty_hours:
-                must_pay = True
-        except Exception:
-            pass
 
     await log_join_before_leaving(db, game_id, player)
     if must_pay:
@@ -2529,8 +2658,9 @@ async def _quit_game(game_id: int, user_id: int, db: aiosqlite.Connection, by_mo
         await log_event(db, game_id, kind, user_id=user_id, actor_id=user_id, note="pays" if must_pay else "")
 
     if was_selected:
+        # The promoted player joins the end of the confirmed list (B10); join order stays as it was.
         await _fill_from_waiting(db, game_id, first_place={
-            "list_at": player["list_at"] or player["joined_at"], "team_id": old_team_id, "note": f"place:{user_id}"})
+            "list_at": None, "team_id": old_team_id, "note": f"place:{user_id}"})
 
     await _recalc_game_cost(db, game_id)
     await db.commit()
@@ -2539,7 +2669,7 @@ async def _quit_game(game_id: int, user_id: int, db: aiosqlite.Connection, by_mo
            WHERE gp.game_id = ? AND u.is_guest = 1 AND u.guest_of = ?""", (game_id, user_id))).fetchall()
     for g in guests:
         try:
-            await _quit_game(game_id, g["user_id"], db, by_moderator=True, actor_id=actor_id or user_id)
+            await _quit_game(game_id, g["user_id"], db, by_moderator=True, actor_id=actor_id or user_id, charge=must_pay)
         except HTTPException:
             pass
     if must_pay:
@@ -2551,6 +2681,7 @@ async def _quit_game(game_id: int, user_id: int, db: aiosqlite.Connection, by_mo
 async def remove_player(
     game_id: int,
     player_user_id: int,
+    charge: Optional[bool] = None,
     user_id: int = Depends(get_current_user_id),
     db: aiosqlite.Connection = Depends(get_db)
 ):
@@ -2566,7 +2697,7 @@ async def remove_player(
     is_mod = await _is_game_moderator(user_id, game_id, db)
     if not is_mod and player_user_id != user_id and row["nominated_by"] != user_id:
         await require_game_moderator(user_id, game_id, db)
-    result = await _quit_game(game_id, player_user_id, db, by_moderator=is_mod, actor_id=user_id)
+    result = await _quit_game(game_id, player_user_id, db, by_moderator=is_mod, actor_id=user_id, charge=charge)
     if player_user_id != user_id:
         remover = await (await db.execute("SELECT name FROM users WHERE id = ?", (user_id,))).fetchone()
         await create_notification(
@@ -2602,7 +2733,9 @@ async def add_guest(
     game = await _get_game(db, game_id)
     if not game:
         raise HTTPException(status_code=404, detail="Game not found")
-    if game["status"] not in ("voting_open", "in_progress") or _game_has_ended(game):
+    if game["status"] == "in_progress":
+        raise HTTPException(status_code=400, detail="The game has started, so guests can't be added now")
+    if game["status"] != "voting_open" or _game_has_ended(game):
         raise HTTPException(status_code=400, detail="Guests can only be added while the game is open")
     if await _is_readonly_user(db, host_id):
         raise HTTPException(status_code=400, detail=READONLY_JOIN_DETAIL)
@@ -2619,18 +2752,25 @@ async def add_guest(
         raise HTTPException(status_code=400, detail="Adding guests is turned off for this player")
     if len(existing) >= limit:
         raise HTTPException(status_code=400, detail=f"You can add up to {limit} guest{'s' if limit != 1 else ''}")
-    used = set()
+    guest_name = " ".join((req.name or "").split())[:40]
+    used, names = set(), set()
     for r in existing:
-        tail = (r["first_name"] or "").rsplit("+", 1)[-1].split(" ")[0]
-        if tail.isdigit():
-            used.add(int(tail))
+        label_old = r["first_name"] or ""
+        m = re.match(r"^Guest (\d+) \(guest of ", label_old) or re.search(r"\+(\d+)", label_old)
+        if m:
+            used.add(int(m.group(1)))
+        m = re.match(r"^(.*?) \(guest of ", label_old) or re.search(r"\+\d+ \((.*)\)$", label_old)
+        if m:
+            names.add(m.group(1).strip().casefold())
+    if guest_name and guest_name.casefold() in names:
+        raise HTTPException(status_code=400, detail=f"You've already added {guest_name} as a guest")
     n = next(i for i in range(1, limit + 2) if i not in used)
-    host_name = (host_row["display_name"] or "").strip() or host_row["first_name"] or host_row["name"].split(" ")[0]
-    guest_name = (req.name or "").strip()[:40]
-    label = f"{host_name} +{n}" + (f" ({guest_name})" if guest_name else "")
+    host_full = " ".join((host_row["name"] or host_row["first_name"] or "").split()) or "another player"
+    # "Nitin (guest of Ravi Kumar)": never ambiguous when two hosts share a first name (B15, G4).
+    label = f"{guest_name or f'Guest {n}'} (guest of {host_full})"
     cur = await db.execute(
-        "INSERT INTO users (first_name, name, phone, is_guest, guest_of) VALUES (?, ?, ?, 1, ?)",
-        (label, label, f"guest-{host_id}-{game_id}-{hashlib.sha1(os.urandom(8)).hexdigest()[:10]}", host_id))
+        "INSERT INTO users (first_name, name, display_name, phone, is_guest, guest_of) VALUES (?, ?, ?, ?, 1, ?)",
+        (label, label, label, f"guest-{host_id}-{game_id}-{hashlib.sha1(os.urandom(8)).hexdigest()[:10]}", host_id))
     guest_id = cur.lastrowid
     selected_count, waiting_count = await _list_counts(db, game_id)
     status = "selected" if selected_count < game["max_players"] and not waiting_count else "waiting"
@@ -2827,7 +2967,8 @@ async def set_player_prepay(
     if req.must_prepay or req.always:
         await create_notification(
             db, player_user_id, game_id, "payment_due",
-            f"Please pay {game['cost_per_person']:.0f} for {game_label(game)} before the game starts."
+            f"Please pay {await game_money(db, game, game['cost_per_person'])} for {game_label(game)} before the game starts."
+            + (f" Pay to {await pay_to_text(db, game)}." if await pay_to_text(db, game) else "")
         )
     await db.commit()
     return {"message": "Saved"}
@@ -2851,10 +2992,7 @@ async def _start_game(db: aiosqlite.Connection, game):
         (game_id,)
     )
     selected = await cursor.fetchall()
-    payee_info = None
-    if game["payee_user_id"]:
-        pcursor = await db.execute("SELECT name, phone FROM users WHERE id = ?", (game["payee_user_id"],))
-        payee_info = await pcursor.fetchone()
+    payee_text = await pay_to_text(db, game)
 
     for p in selected:
         await db.execute(
@@ -2862,10 +3000,10 @@ async def _start_game(db: aiosqlite.Connection, game):
             (game_id, p["user_id"], game["cost_per_person"])
         )
         pays_first = game["payment_timing"] == "before" or p["must_prepay"]
-        if pays_first and payee_info:
+        if pays_first and payee_text:
             await create_notification(
                 db, p["user_id"], game_id, "payment_due",
-                f"Payment of {await money_text(db, game['cost_per_person'])} is due for {game_label(game)}. Pay to {payee_info['name']} ({payee_info['phone']})"
+                f"Payment of {await game_money(db, game, game['cost_per_person'])} is due for {game_label(game)}. Pay to {payee_text}"
             )
 
     await db.commit()
@@ -3010,15 +3148,7 @@ async def _complete_game(db: aiosqlite.Connection, game, req: CompleteGameReques
     # Recalculate per-player cost based on the actual number of players who played.
     await _recalc_game_cost(db, game_id)
 
-    # Get payee info
-    payee_name = ""
-    payee_phone = ""
-    if game["payee_user_id"]:
-        cursor = await db.execute("SELECT name, phone FROM users WHERE id = ?", (game["payee_user_id"],))
-        payee = await cursor.fetchone()
-        if payee:
-            payee_name = payee["name"]
-            payee_phone = payee["phone"]
+    payee_text = await pay_to_text(db, game)
 
     # Refresh game to get updated cost_per_person and ground_cost
     game = await _get_game(db, game_id)
@@ -3045,8 +3175,8 @@ async def _complete_game(db: aiosqlite.Connection, game, req: CompleteGameReques
         for uid in played_user_ids:
             await create_notification(
                 db, uid, game_id, "payment_due",
-                f"Game completed! Payment of {await money_text(db, per_person_amount)} is due for {game_label(game)}."
-                + (f" Pay to {payee_name} ({payee_phone})" if payee_name else "")
+                f"Game completed! Payment of {await game_money(db, game, per_person_amount)} is due for {game_label(game)}."
+                + (f" Pay to {payee_text}" if payee_text else "")
             )
     else:
         for uid in played_user_ids:
@@ -3476,6 +3606,8 @@ async def set_game_visibility(
     await db.execute("UPDATE games SET hidden_from_players = ? WHERE id = ?", (1 if req.hidden else 0, game_id))
     await log_event(db, game_id, "hidden" if req.hidden else "unhidden", actor_id=user_id)
     await db.commit()
+    if not req.hidden:
+        await _announce_once(db, await _get_game(db, game_id), user_id)
     return await get_game_dict(db, game_id)
 
 
@@ -3512,6 +3644,20 @@ async def delete_game(
         if await (await db.execute(
                 "SELECT 1 FROM payments WHERE game_id = ? AND COALESCE(paid_amount, 0) > 0", (game_id,))).fetchone():
             raise HTTPException(status_code=400, detail="Players have already paid for this game. Hide it instead, or ask an Admin to delete it")
+
+    if game["status"] == "cancelled":
+        # B30: a cancelled game is deleted with all its payment history (cascade) once nobody is still owed
+        # a refund; otherwise it stays (archived) and the caller is told why.
+        owed = await (await db.execute(
+            """SELECT COUNT(*) AS n, COALESCE(SUM(paid_amount), 0) AS total FROM payments
+               WHERE game_id = ? AND COALESCE(paid_amount, 0) > 0""", (game_id,))).fetchone()
+        if owed["n"]:
+            raise HTTPException(status_code=409, detail=(
+                f"{owed['n']} player{'s' if owed['n'] > 1 else ''} paid {await game_money(db, game, owed['total'])} "
+                "for this game and haven't been refunded yet. Settle the refunds first; until then the game stays archived."))
+        for table in ("game_events", "payment_settlements", "payment_orders", "payment_reminders", "potd_votes_new"):
+            if await (await db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,))).fetchone():
+                await db.execute(f"DELETE FROM {table} WHERE game_id = ?", (game_id,))
 
     # Delete all related records
     await db.execute("DELETE FROM potd_votes WHERE game_id = ?", (game_id,))
@@ -3995,47 +4141,50 @@ async def delete_teams(
 @router.get("/{game_id}/quit-penalty-check")
 async def check_quit_penalty(
     game_id: int,
+    player_id: Optional[int] = None,
     user_id: int = Depends(get_current_user_id),
     db: aiosqlite.Connection = Depends(get_db)
 ):
-    """Check if quitting now would incur a penalty."""
-    cursor = await db.execute("SELECT * FROM games WHERE id = ?", (game_id,))
-    game = await cursor.fetchone()
-    if not game:
-        raise HTTPException(status_code=404, detail="Game not found")
-    me = await (await db.execute(
-        "SELECT status FROM game_players WHERE game_id = ? AND user_id = ?", (game_id, user_id)
-    )).fetchone()
-    if not me or me["status"] != "selected":
-        # Waiting-list players can always leave for free.
-        return {"has_penalty": False, "quit_penalty_hours": 0, "must_pay": False}
-
-    quit_penalty_hours = 0
-    try:
-        quit_penalty_hours = game["quit_penalty_hours"] or 0
-    except Exception:
-        pass
-
-    if quit_penalty_hours == 0:
-        return {"has_penalty": False, "quit_penalty_hours": 0, "must_pay": False}
-
-    try:
-        game_dt_str = f"{game['game_date']} {game['game_time']}"
-        game_dt = datetime.strptime(game_dt_str, "%Y-%m-%d %H:%M")
-        hours_until_game = (game_dt - _local_now()).total_seconds() / 3600
-        must_pay = hours_until_game < quit_penalty_hours
-        return {
-            "has_penalty": True,
-            "quit_penalty_hours": quit_penalty_hours,
-            "hours_until_game": round(hours_until_game, 1),
-            "must_pay": must_pay
-        }
-    except Exception:
-        return {"has_penalty": True, "quit_penalty_hours": quit_penalty_hours, "must_pay": False}
+    """Exactly what quitting (or, with player_id, removing that player) would do now: same rule as the action."""
+    game = await _get_game(db, game_id)
+    target = player_id or user_id
+    is_mod = await _is_game_moderator(user_id, game_id, db)
+    if target != user_id and not is_mod:
+        row = await (await db.execute(
+            "SELECT nominated_by FROM game_players WHERE game_id = ? AND user_id = ?", (game_id, target))).fetchone()
+        if not row or row["nominated_by"] != user_id:
+            raise HTTPException(status_code=403, detail="Only this game's moderators can check that")
+    out = await quit_outcome(db, game, target, is_mod)
+    return {**out, "has_penalty": out["action"] in ("remove_and_pay", "choose", "blocked") and out["reason"] != "",
+            "allowed": out["action"] != "blocked"}
 
 
 class SettleExcessRequest(BaseModel):
     user_id: int
+
+
+async def _flag_refunds(db: aiosqlite.Connection, game_id: int):
+    """After a fee or player-count change: whoever has paid more than their share is owed the difference (B5)."""
+    game = await _get_game(db, game_id)
+    if game["status"] == "cancelled":
+        return
+    rows = await (await db.execute(
+        """SELECT user_id, amount, paid_amount, refund_amount FROM payments
+           WHERE game_id = ? AND COALESCE(paid_amount, 0) > 0""", (game_id,))).fetchall()
+    for r in rows:
+        excess = round((r["paid_amount"] or 0) - r["amount"], 2)
+        if excess > 0.5:
+            if abs(excess - (r["refund_amount"] or 0)) > 0.001:
+                await db.execute("UPDATE payments SET refund_due = 1, refund_amount = ? WHERE game_id = ? AND user_id = ?",
+                                 (excess, game_id, r["user_id"]))
+                await create_notification(
+                    db, r["user_id"], game_id, "refund_due",
+                    f"The share for {game_label(game)} is now {await game_money(db, game, r['amount'])}. "
+                    f"You paid {await game_money(db, game, r['paid_amount'])}; {await game_money(db, game, excess)} will be returned."
+                )
+        elif r["refund_amount"]:
+            await db.execute("UPDATE payments SET refund_due = 0, refund_amount = 0 WHERE game_id = ? AND user_id = ?",
+                             (game_id, r["user_id"]))
 
 
 @router.post("/{game_id}/settle-excess")
@@ -4055,12 +4204,13 @@ async def settle_excess(
         raise HTTPException(status_code=400, detail="No excess payment to settle")
     excess = row["paid_amount"] - row["amount"]
     await db.execute(
-        "UPDATE payments SET paid_amount = amount WHERE game_id = ? AND user_id = ?", (game_id, req.user_id)
+        "UPDATE payments SET paid_amount = amount, refund_due = 0, refund_amount = 0 WHERE game_id = ? AND user_id = ?",
+        (game_id, req.user_id)
     )
     await log_event(db, game_id, "excess_settled", user_id=req.user_id, actor_id=user_id, amount=excess)
     await db.execute(
         "INSERT INTO notifications (user_id, game_id, type, message) VALUES (?, ?, 'payment_update', ?)",
-        (req.user_id, game_id, f"Moderator settled your excess payment of {excess:.0f} for {game_label(game)}.")
+        (req.user_id, game_id, f"Your extra {await game_money(db, game, excess)} for {game_label(game)} has been returned.")
     )
     await db.commit()
     return await get_game_dict(db, game_id)
@@ -4180,15 +4330,7 @@ async def remind_unpaid_players(
     if not unpaid:
         return {"message": "No unpaid players to remind", "reminded_count": 0}
 
-    # Get payee info
-    payee_name = ""
-    payee_phone = ""
-    if game["payee_user_id"]:
-        cursor = await db.execute("SELECT name, phone FROM users WHERE id = ?", (game["payee_user_id"],))
-        payee = await cursor.fetchone()
-        if payee:
-            payee_name = payee["name"]
-            payee_phone = payee["phone"]
+    payee_text = await pay_to_text(db, game)
 
     reminded = []
     waits = []
@@ -4197,8 +4339,8 @@ async def remind_unpaid_players(
         if wait:
             waits.append(wait)
             continue
-        msg = (f"Reminder: Payment of {await money_text(db, game['cost_per_person'])} is pending for {game_label(game)}."
-               + (f" Please pay to {payee_name} ({payee_phone})." if payee_name else ""))
+        msg = (f"Reminder: Payment of {await game_money(db, game, game['cost_per_person'])} is pending for {game_label(game)}."
+               + (f" Please pay to {payee_text}." if payee_text else ""))
         await create_notification(db, u["user_id"], game_id, "payment_reminder", msg)
         reminded.append({
             "user_id": u["user_id"],
@@ -4215,15 +4357,15 @@ async def remind_unpaid_players(
     await db.commit()
     await push_to_users(
         db, [u["user_id"] for u in reminded], f"Payment due: {game_label(game)}",
-        f"{game['cost_per_person']} is pending. Tap to see payment details.", "payment", game_id, "payment"
+        f"{await game_money(db, game, game['cost_per_person'])} is pending. Tap to see payment details.", "payment", game_id, "payment"
     )
 
     # Build WhatsApp message for moderator to share
     wa_msg = f"Payment Reminder - {game['title']}\n\n"
     wa_msg += f"Unpaid players:\n"
     for u in unpaid:
-        wa_msg += f"- {u['name']} ({u['phone']})\n"
-    wa_msg += f"\nAmount: {game['cost_per_person']}/person\nPay to: {payee_name} ({payee_phone})"
+        wa_msg += f"- {u['name']}\n"
+    wa_msg += f"\nAmount: {await game_money(db, game, game['cost_per_person'])}/person" + (f"\nPay to: {payee_text}" if payee_text else "")
 
     return {
         "message": f"Reminder sent to {len(reminded)} players"
@@ -4710,12 +4852,16 @@ async def search_games(
     location: Optional[str] = Query(None, description="Filter by location name"),
     status: Optional[str] = Query(None, description="Filter by game status"),
     sport: Optional[str] = Query(None, description="Filter by sport type"),
+    q: Optional[str] = Query(None, description="Keyword in the game title, game ref or ground"),
     user_id: int = Depends(get_current_user_id),
     db: aiosqlite.Connection = Depends(get_db)
 ):
-    """Search games by date range, ground, location, status, sport. Any user can search."""
+    """Search games by date range, ground, location, status, sport and keyword. Any user can search."""
     query = "SELECT id FROM games WHERE 1=1"
     params: list[str] = []
+    for word in (q or "").split()[:5]:
+        query += " AND (LOWER(title) LIKE LOWER(?) OR LOWER(game_code) LIKE LOWER(?) OR LOWER(ground_name) LIKE LOWER(?))"
+        params += [f"%{word}%"] * 3
 
     if date:
         query += " AND game_date = ?"
@@ -4744,7 +4890,8 @@ async def search_games(
 
     cursor = await db.execute(query, params)
     games = await cursor.fetchall()
-    hidden = await _hidden_draft_ids(db, user_id)
+    hidden = (await _hidden_group_game_ids(db, user_id) | await _hidden_draft_ids(db, user_id)
+              | await _hidden_ground_game_ids(db, user_id))
 
     result = []
     for g in games:

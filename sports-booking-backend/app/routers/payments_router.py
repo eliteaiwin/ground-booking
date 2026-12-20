@@ -61,6 +61,22 @@ async def _claim_payment_row(db: aiosqlite.Connection, game_id: int, user_id: in
     return pay
 
 
+async def game_payment_staff(db: aiosqlite.Connection, game_id: int) -> set:
+    """Who hears about a game's payments (B19): its moderators (creator + moderator group) and its Payment
+    Receiver; the ground payee only when the game has no receiver."""
+    g = await (await db.execute(
+        "SELECT created_by, moderator_group_id, receiver_id, payee_user_id FROM games WHERE id = ?", (game_id,))).fetchone()
+    if not g:
+        return set()
+    ids = {g["created_by"]}
+    if g["moderator_group_id"]:
+        ids |= {r["user_id"] for r in await (await db.execute(
+            "SELECT user_id FROM moderator_group_members WHERE group_id = ?", (g["moderator_group_id"],))).fetchall()}
+    owner = await receiver_owner(db, g["receiver_id"]) if g["receiver_id"] else None
+    ids.add(owner if g["receiver_id"] else g["payee_user_id"])
+    return ids - {None}
+
+
 async def _send_payment_claim(db: aiosqlite.Connection, game_id: int, user_id: int, pay, proof_file: Optional[str],
                               comment: str) -> dict:
     owed = max(0.0, pay["amount"] - (pay["paid_amount"] or 0))
@@ -80,7 +96,7 @@ async def _send_payment_claim(db: aiosqlite.Connection, game_id: int, user_id: i
                    + (" and sent a payment screenshot" if proof_file else "")
                    + (f". Comment: {comment}" if comment else "")
                    + ". Check it, then confirm or reject it on the game page.")
-        for mod_id in {game["created_by"], game["payee_user_id"], await receiver_owner(db, game["receiver_id"])} - {None, user_id}:
+        for mod_id in await game_payment_staff(db, game_id) - {user_id}:
             await db.execute(
                 "INSERT INTO notifications (user_id, game_id, type, message) VALUES (?, ?, 'payment_proof', ?)",
                 (mod_id, game_id, message)
@@ -188,9 +204,8 @@ async def get_payment_proof(
 ):
     if user_id != player_id:
         from .games_router import can_moderate_game
-        await require_admin_or_moderator(user_id, db)
-        if not await can_moderate_game(user_id, game_id, db):
-            raise HTTPException(status_code=403, detail="Only this game's moderators can see payment screenshots")
+        if not (await can_moderate_game(user_id, game_id, db) or await is_game_receiver(db, user_id, game_id)):
+            raise HTTPException(status_code=403, detail="Only this game's moderators or Payment Receiver can see payment screenshots")
     row = await (await db.execute(
         "SELECT proof_file FROM payments WHERE game_id = ? AND user_id = ?", (game_id, player_id)
     )).fetchone()
@@ -206,7 +221,7 @@ async def my_payments(
     db: aiosqlite.Connection = Depends(get_db)
 ):
     cursor = await db.execute(
-        """SELECT p.*, g.title, g.sport_type, g.game_date, g.game_time, g.ground_name,
+        """SELECT p.*, g.title, g.sport_type, g.game_date, g.game_time, g.ground_name, g.status AS game_status,
                   CASE WHEN p.user_id != ? THEN (SELECT name FROM users WHERE id = p.user_id) END AS guest_name
            FROM payments p JOIN games g ON p.game_id = g.id 
            WHERE p.user_id = ? OR p.user_id IN (SELECT id FROM users WHERE is_guest = 1 AND guest_of = ?)
@@ -231,8 +246,15 @@ async def my_payments(
             "status": "paid" if (p["paid_amount"] or 0) >= p["amount"] else "pending",
             "paid_at": p["paid_at"],
             "guest_name": p["guest_name"] or "",
+            "game_status": p["game_status"],
+            "refund_due": bool(p["refund_due"]) and (p["paid_amount"] or 0) > 0,
+            "refund_amount": (p["refund_amount"] or 0) if p["game_status"] != "cancelled" else (p["paid_amount"] or 0),
+            "due_after_game": p["game_status"] in ("draft", "voting_open", "in_progress")
+                              and (p["paid_amount"] or 0) < p["amount"],
         }
         for p in payments
+        # A cancelled game with nothing paid owes nothing: don't list it as paid (B13).
+        if p["game_status"] != "cancelled" or (p["paid_amount"] or 0) > 0
     ]
 
 
@@ -302,8 +324,9 @@ async def payment_summary(
            SUM(CASE WHEN p.paid_amount IS NULL OR p.paid_amount < p.amount THEN 1 ELSE 0 END) as pending_count,
            COALESCE(SUM(p.paid_amount), 0) as total_collected,
            COALESCE(SUM(CASE WHEN p.paid_amount >= p.amount THEN 0 ELSE p.amount - p.paid_amount END), 0) as total_pending
-           FROM games g LEFT JOIN payments p ON g.id = p.game_id""" + pay_filter + """
-           WHERE 1=1""" + date_filter + game_status_filter + game_id_filter + """
+           FROM games g LEFT JOIN payments p ON g.id = p.game_id
+                AND p.user_id IN (SELECT id FROM users WHERE deleted_at IS NULL)""" + pay_filter + """
+           WHERE g.status NOT IN ('cancelled', 'draft')""" + date_filter + game_status_filter + game_id_filter + """
            GROUP BY g.id ORDER BY g.game_date DESC"""
     params = date_params + game_id_params
     cursor = await db.execute(query, params)
@@ -316,7 +339,7 @@ async def payment_summary(
            FROM payments p 
            JOIN users u ON p.user_id = u.id
            JOIN games g ON p.game_id = g.id
-           WHERE 1=1""" + pay_filter + date_filter + game_status_filter + game_id_filter + """
+           WHERE g.status NOT IN ('cancelled', 'draft') AND u.deleted_at IS NULL""" + pay_filter + date_filter + game_status_filter + game_id_filter + """
            ORDER BY u.name, g.game_date DESC"""
     user_params = date_params + game_id_params
     cursor = await db.execute(user_query, user_params)
@@ -412,7 +435,9 @@ async def mark_paid_with_comment(
     db: aiosqlite.Connection = Depends(get_db)
 ):
     """Mark a user's payment as paid with a comment. Logs settlement record."""
-    await require_admin_or_moderator(user_id, db)
+    from .games_router import can_moderate_game
+    if not (await can_moderate_game(user_id, req.game_id, db) or await is_game_receiver(db, user_id, req.game_id)):
+        raise HTTPException(status_code=403, detail="Only this game's moderators or Payment Receiver can do this")
 
     cursor = await db.execute("SELECT * FROM games WHERE id = ?", (req.game_id,))
     game = await cursor.fetchone()
@@ -480,17 +505,11 @@ async def mark_paid_with_comment(
          f"Your payment for {game_label(game)} has been marked as paid by {mod_name}.{comment_text}")
     )
 
-    # Notify all moderators of this game
-    cursor = await db.execute(
-        """SELECT DISTINCT ur.user_id FROM user_roles ur
-           WHERE ur.role IN ('admin', 'moderator') AND ur.user_id != ?""",
-        (user_id,)
-    )
-    mod_rows = await cursor.fetchall()
-    for m in mod_rows:
+    # Notify this game's moderators and its Payment Receiver only
+    for mid in await game_payment_staff(db, req.game_id) - {user_id, req.user_id}:
         await db.execute(
             "INSERT INTO notifications (user_id, game_id, type, message) VALUES (?, ?, 'settlement_update', ?)",
-            (m["user_id"], req.game_id,
+            (mid, req.game_id,
              f"{mod_name} marked {target_name}'s payment for {game_label(game)} as paid.{comment_text}")
         )
 
@@ -698,7 +717,8 @@ async def settle_offline(
         what = f"due of {diff:.0f}"
     else:
         await db.execute(
-            "UPDATE payments SET paid_amount = amount WHERE game_id = ? AND user_id = ?", (req.game_id, player_id)
+            "UPDATE payments SET paid_amount = amount, refund_due = 0, refund_amount = 0 WHERE game_id = ? AND user_id = ?",
+            (req.game_id, player_id)
         )
         what = f"excess of {-diff:.0f}"
     if await is_game_receiver(db, user_id, req.game_id):
@@ -744,7 +764,7 @@ async def remind_payment(
     await db.execute(
         "INSERT INTO notifications (user_id, game_id, type, message) VALUES (?, ?, 'payment_reminder', ?)",
         (player_id, req.game_id,
-         f"Reminder: please pay {due:.0f} for {game_label(game)}.")
+         f"Reminder: please pay {_money(await ground_currency(db, game['ground_name']), due)} for {game_label(game)}.")
     )
     nick = await (await db.execute(
         """SELECT r.nick_name FROM games g JOIN payment_receivers r ON r.id = g.receiver_id

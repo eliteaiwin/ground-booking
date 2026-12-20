@@ -6,7 +6,7 @@ import { FeeBreakdownTable } from '@/components/CostBreakdown';
 import { computeFeeBreakdown, type FeeBreakdown, type FeeSettings } from '@/lib/fees';
 import { openCashfreeCheckout } from '@/lib/cashfree';
 import { statusColor, statusLabel, timeToGame } from '../lib/gameStatus';
-import { api, type GameInsights } from '../services/api';
+import { api, type GameInsights, type QuitOutcome } from '../services/api';
 import { ArchivedIcon } from '@/components/ArchivedIcon';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,7 +21,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Trophy, Users, Clock, MapPin, Phone, Star, Share2, MessageCircle, Bell, AlertTriangle, CreditCard, GripVertical, CheckCircle, Info, Banknote, Pencil, XCircle, Wallet, Trash2, Search, Plus, Copy, X, Check, Undo2, Lightbulb, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import CompleteGameDialog from './CompleteGameDialog';
 import EditCompletedGameDialog from './EditCompletedGameDialog';
-import { Player, formatPlayerDisplay } from '@/lib/player';
+import { Player, formatPlayerDisplay, shareNames } from '@/lib/player';
 import { pitchLabel } from '@/lib/grounds';
 import PlayerProfileDialog from '@/components/PlayerProfileDialog';
 import { formatMoney, shareChangeText, currencySymbol } from '@/lib/currency';
@@ -35,7 +35,7 @@ import PaymentCollectionChoice from '@/components/PaymentCollectionChoice';
 import GameLog from '@/components/GameLog';
 import GoalTimeInputs, { goalWindow, inGoalWindow, formatGoalTime } from '@/components/GoalTimeInputs';
 import { PayTo, ReceiverSelect, type PublicReceiver } from '@/components/PaymentReceiver';
-import { notify, appConfirm } from '@/lib/dialogs';
+import { notify, appConfirm, appChoose } from '@/lib/dialogs';
 
 const sportIconSmall = (type: string) => {
   if (type === 'soccer' || type === 'football') return '\u26BD';
@@ -456,10 +456,14 @@ interface Game {
   ground_map_url?: string;
   show_quit_penalty?: boolean;
   pay_first_enabled?: boolean;
+  my_pay_in_advance?: boolean;
+  notify_subscribers?: number | boolean;
+  announced_at?: string | null;
   awaiting_payment?: (Player & { due?: number })[];
   payee: { id: number; name: string; phone: string } | null;
   receiver?: PublicReceiver | null;
   is_receiver?: boolean;
+  can_moderate?: boolean;
   created_by: number;
   created_by_name: string;
   created_at?: string;
@@ -537,9 +541,12 @@ function TentativeBadge({ onRemove }: { onRemove?: () => void }) {
 }
 
 export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }: Props) {
-  const { user, isAdmin, isModerator, isGroundManagement, isReadOnly } = useAuth();
+  const { user, isAdmin: isAdminRole, isModerator: isModeratorRole, isGroundManagement, isReadOnly } = useAuth();
   useEffect(() => () => setPhoneHomeCountry(), []);
   const [game, setGame] = useState<Game | null>(null);
+  // Moderator tools follow the server's can_moderate for this game (B18): no buttons that would only get a 403.
+  const isModerator = isModeratorRole && game?.can_moderate !== false;
+  const isAdmin = isAdminRole && game?.can_moderate !== false;
   const [allUsers, setAllUsers] = useState<UserItem[]>([]);
   const [userListDenied, setUserListDenied] = useState(false);
   const [searchedUsers, setSearchedUsers] = useState<UserItem[]>([]);
@@ -583,7 +590,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
   const [teamColors, setTeamColors] = useState<string[]>(['', '']);
   const [showTeamForm, setShowTeamForm] = useState(false);
   const [dragPlayer, setDragPlayer] = useState<Player | null>(null);
-  const [quitPenaltyInfo, setQuitPenaltyInfo] = useState<{has_penalty: boolean; must_pay: boolean; hours_until_game?: number; quit_penalty_hours?: number} | null>(null);
+  const [quitPenaltyInfo, setQuitPenaltyInfo] = useState<{has_penalty: boolean; must_pay: boolean; hours_until_game?: number | null; quit_penalty_hours?: number} | null>(null);
+  const [notifyOnOpen, setNotifyOnOpen] = useState(true);
   const [showQuitConfirm, setShowQuitConfirm] = useState(false);
   const [lateQuitWarning, setLateQuitWarning] = useState<'' | 'wl' | 'declined'>('');
   const [showJoinConfirm, setShowJoinConfirm] = useState(false);
@@ -782,25 +790,25 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
   const freedPlaces = (isSelectedPlayer ? 1 : 0) + (game?.selected_players ?? []).filter(p => myGuestIds.has(p.user_id)).length;
   const guestNames = myGuests.map(g => g.name).join(', ');
 
+  // The server decides (same rule as the quit itself): free, pay, Charge/Waive for moderators, or blocked.
   const handleQuitClick = async () => {
     const confirmed = !!game?.selected_players.some(p => p.user_id === user?.id);
-    if (game?.late_quit_now && freedPlaces > 0 && !(isModerator || isAdmin)) {
-      setShowQuitConfirm(false);
-      setLateQuitWarning(otherWaiting.length >= freedPlaces && otherWaiting.length > 0 ? 'wl' : 'declined');
+    if (!game || !confirmed) { setQuitPenaltyInfo(null); setShowQuitConfirm(true); return; }
+    let info: QuitOutcome | null = null;
+    try { info = await api.checkQuitPenalty(game.id); } catch { /* fall back to the plain dialog */ }
+    if (info?.action === 'blocked') {
+      if (info.late) { setShowQuitConfirm(false); setLateQuitWarning('declined'); } else notify(info.reason);
       return;
     }
-    if (confirmed && game?.status === 'in_progress' && game?.quit_penalty_hours > 0) {
-      try {
-        const info = await api.checkQuitPenalty(game.id);
-        setQuitPenaltyInfo(info);
-        setShowQuitConfirm(true);
-      } catch {
-        setShowQuitConfirm(true);
-      }
-    } else {
-      setQuitPenaltyInfo(null);
-      setShowQuitConfirm(true);
+    if (info?.action === 'choose') {
+      const c = await appChoose({ title: 'Leave game?', message: info.reason, options: [
+        { label: 'Charge me', value: 'charge', danger: true }, { label: 'Waive', value: 'waive' }] });
+      if (c) handleAction('quit', () => api.quitGame(game.id, c === 'charge'));
+      return;
     }
+    if (info?.late) { setShowQuitConfirm(false); setLateQuitWarning('wl'); return; }
+    setQuitPenaltyInfo(info);
+    setShowQuitConfirm(true);
   };
 
   const confirmQuit = () => {
@@ -901,29 +909,60 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
     }
   };
 
-  const generateStatusMsg = () => {
-    const sportLabel = game!.sport_type.charAt(0).toUpperCase() + game!.sport_type.slice(1);
-    const icon = sportIconSmall(game!.sport_type);
-    const duration = game!.duration_minutes || 90;
-
-    let msg = `Ground: ${game!.ground_name} (${sportLabel} - ${icon})\n`;
-    msg += `Date: ${formatGameDate(game!.game_date)}\n`;
-    msg += `Start Time: ${formatTime12h(game!.game_time)} (Duration: ${duration} mins)\n`;
-    msg += `Reporting Time: ${getReportingTime(game!.game_time)}\n`;
-    msg += `Per Person Cost: ${formatMoney(perPerson.toFixed(0), currency)}\n\n`;
-
-    msg += `Confirmed:\n------------\n`;
-    game!.selected_players.forEach((p, i) => {
-      const paidMark = p.payment_confirmed === 1 ? ' \u2705' : '';
-      msg += `${i + 1}. ${formatPlayerDisplay(p.name, p.phone, undefined, p.display_name)}${p.position && p.position !== 'Anywhere' ? ` (${p.position})` : ''}${paidMark}\n`;
-    });
-
-    if (game!.waiting_list.length > 0) {
-      msg += `\nWaiting List:\n-------------\n`;
-      game!.waiting_list.forEach((p, i) => {
-        msg += `${i + 1}. ${formatPlayerDisplay(p.name, p.phone, undefined, p.display_name)}${p.position && p.position !== 'Anywhere' ? ` (${p.position})` : ''}\n`;
-      });
+  const payToText = (g: Game) => {
+    if (g.receiver) {
+      const how = g.receiver.methods.map(m => m.value).filter(Boolean).join(', ');
+      return `${g.receiver.nick_name}${how ? ` (${how})` : ''}`;
     }
+    return g.payee ? `${g.payee.name}${g.payee.phone ? ` (${formatPhone(g.payee.phone)})` : ''}` : '';
+  };
+
+  // The WhatsApp game list (G3, G4, G5): teams, (T) tentative, paid tick, WL, open spots, notes and Pay to.
+  const generateStatusMsg = () => {
+    const g = game!;
+    const sportLabel = g.sport_type.charAt(0).toUpperCase() + g.sport_type.slice(1);
+    const icon = sportIconSmall(g.sport_type);
+    const duration = g.duration_minutes || 90;
+    const names = shareNames([...g.selected_players, ...g.waiting_list]);
+    const line = (p: Player, i: number, prefix = '') =>
+      `${prefix}${i + 1}. ${names.get(p.user_id) || p.name}${p.tentative ? ' (T)' : ''}`
+      + `${p.position && p.position !== 'Anywhere' ? ` (${p.position})` : ''}${p.payment_confirmed === 1 ? ' \u2705' : ''}\n`;
+
+    let msg = g.title ? `${g.title}\n` : '';
+    msg += `Ground: ${g.ground_name} (${sportLabel} - ${icon})\n`;
+    msg += `Date: ${formatGameDate(g.game_date)}\n`;
+    msg += `Start Time: ${formatTime12h(g.game_time)} (Duration: ${duration} mins)\n`;
+    msg += `Reporting Time: ${getReportingTime(g.game_time)}\n`;
+    msg += `Per Person Cost: ${formatMoney(perPerson.toFixed(0), currency)}\n`;
+    if (g.note_before_players?.trim()) msg += `\n${g.note_before_players.trim()}\n`;
+
+    msg += `\nConfirmed (${g.selected_players.length}/${g.max_players}):\n------------\n`;
+    const teams = [...(g.teams || [])].sort((a, b) => a.team_order - b.team_order);
+    if (teams.length >= 2 && g.selected_players.some(p => p.team_id)) {
+      teams.forEach(t => {
+        const list = g.selected_players.filter(p => p.team_id === t.id);
+        msg += `\n${/^team\b/i.test(t.team_name) ? t.team_name : `Team ${t.team_name}`}${t.jersey_color ? ` (${t.jersey_color})` : ''}:\n`;
+        list.forEach((p, i) => { msg += line(p, i); });
+      });
+      const rest = g.selected_players.filter(p => !teams.some(t => t.id === p.team_id));
+      if (rest.length) {
+        msg += `\nNo team yet:\n`;
+        rest.forEach((p, i) => { msg += line(p, i); });
+      }
+    } else {
+      g.selected_players.forEach((p, i) => { msg += line(p, i); });
+    }
+    const open = Math.max(0, g.max_players - g.selected_players.length);
+    if (open > 0) msg += `\nOpen spots: ${open}\n`;
+
+    if (g.waiting_list.length > 0) {
+      msg += `\nWL:\n`;
+      g.waiting_list.forEach((p, i) => { msg += line(p, i, 'WL'); });
+    }
+    if (g.selected_players.some(p => p.tentative) || g.waiting_list.some(p => p.tentative)) msg += `\n(T) = tentative\n`;
+    const payTo = payToText(g);
+    if (payTo) msg += `\nPay to: ${payTo}\n`;
+    if (g.note_after_players?.trim()) msg += `\n${g.note_after_players.trim()}\n`;
 
     return msg + shareFooter(isPreGame ? 'Tap to join' : undefined);
   };
@@ -940,7 +979,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
     if (g.goal_scorers?.length) msg += `Scorers: ${g.goal_scorers.map(sc => `${sc.display_name || sc.name} (${sc.goals})`).join(', ')}\n`;
     if (g.status !== 'cancelled' && g.selected_players.length) {
       msg += `\nPlayed (${g.selected_players.length}):\n`;
-      g.selected_players.forEach((pl, i) => { msg += `${i + 1}. ${formatPlayerDisplay(pl.name, pl.phone, undefined, pl.display_name)}\n`; });
+      const names = shareNames(g.selected_players);
+      g.selected_players.forEach((pl, i) => { msg += `${i + 1}. ${names.get(pl.user_id) || pl.name}\n`; });
     }
     return msg + shareFooter();
   };
@@ -955,18 +995,18 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
     msg += `Per Person: ${formatMoney(per.toFixed(0), currency)}\n\n`;
     let paid = 0;
     let due = 0;
+    const names = shareNames(g.selected_players);
     g.selected_players.forEach((pl, i) => {
       const pd = byUser.get(pl.user_id);
       const pending = pd ? Math.max(0, Math.ceil(pd.pending - 0.001)) : 0;
       const isPaid = !!pd && pending === 0;
       if (isPaid) paid += 1;
       due += pending;
-      const name = formatPlayerDisplay(pl.name, pl.phone, undefined, pl.display_name);
+      const name = names.get(pl.user_id) || pl.name;
       msg += `${i + 1}. ${isPaid ? '\u2705' : '\u2B1C'} ${name} - ${isPaid ? 'Paid' : `Due ${formatMoney(pending.toFixed(0), currency)}`}\n`;
     });
     msg += `\nPaid: ${paid}/${g.selected_players.length} | Pending: ${formatMoney(due.toFixed(0), currency)}\n`;
-    if (g.receiver) msg += `\nPay to: ${g.receiver.nick_name}\n${g.receiver.methods.map(m => m.value).join('\n')}\n`;
-    else if (g.payee) msg += `\nPay to: ${g.payee.name} (${formatPhone(g.payee.phone)})\n`;
+    if (payToText(g)) msg += `\nPay to: ${payToText(g)}\n`;
     return msg + shareFooter();
   };
 
@@ -1026,6 +1066,15 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
   const removePlayer = async (p: Player) => {
     if (p.user_id === user?.id) { handleQuitClick(); return; }
     const name = p.display_name || p.name.split(' ')[0];
+    let info: QuitOutcome | null = null;
+    try { info = await api.checkQuitPenalty(game.id, p.user_id); } catch { /* plain confirm below */ }
+    if (info?.action === 'blocked') { notify(info.reason); return; }
+    if (info?.action === 'choose') {
+      const c = await appChoose({ title: `Remove ${name}?`, message: info.reason, options: [
+        { label: `Charge ${name}`, value: 'charge', danger: true }, { label: 'Waive', value: 'waive' }] });
+      if (c) handleAction('remove', () => api.removePlayer(game.id, p.user_id, c === 'charge'));
+      return;
+    }
     if (await appConfirm(`Are you sure you want to remove ${name}'s name?`)) {
       handleAction('remove', () => api.removePlayer(game.id, p.user_id));
     }
@@ -1053,13 +1102,18 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
     : game.selected_players;
 
   const canEditGame = (isModerator || isAdmin) && game.status !== 'cancelled';
+  const nudgedAgo = (at?: string | null) => {
+    if (!at) return 'Nudge';
+    const mins = Math.max(0, Math.round((Date.now() - new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(at) ? at : `${at.replace(' ', 'T')}Z`).getTime()) / 60000));
+    return mins < 60 ? `Nudged ${mins} min ago` : mins < 1440 ? `Nudged ${Math.round(mins / 60)} h ago` : 'Nudged \u2713';
+  };
   const canNudge = (p: Player) => !!p.tentative && (isModerator || isAdmin) && p.user_id !== user?.id && !gameIsOver && !isReadOnly &&
     ['draft', 'voting_open', 'in_progress'].includes(game.status);
   const nudgeButton = (p: Player) => canNudge(p) && (
     <button type="button" data-testid="nudge-tentative" disabled={actionLoading === `nudge-${p.user_id}`}
       onClick={() => handleAction(`nudge-${p.user_id}`, () => api.nudgeTentative(game.id, p.user_id))}
       className="ml-1 align-middle text-[10px] px-1.5 py-0.5 rounded border border-warning text-warning hover:bg-warning-soft">
-      {p.tentative_nudged_at ? 'Nudged \u2713' : 'Nudge'}
+      {nudgedAgo(p.tentative_nudged_at)}
     </button>
   );
   const canCloneGame = (isAdmin || isModerator) && !isReadOnly && !!onOpenGame
@@ -1221,14 +1275,17 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               {myTentative && ' (tentative)'}
             </span>
             <div className="ml-auto flex items-center gap-2">
-              {['draft', 'voting_open', 'in_progress'].includes(game.status) && !gameIsOver && !isReadOnly && (
+              {game.status === 'in_progress' && isSelectedPlayer && (
+                <span className="text-xs text-muted" data-testid="game-started-note">Game started</span>
+              )}
+              {['draft', 'voting_open'].includes(game.status) && !gameIsOver && !isReadOnly && (
                 <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-danger/40 text-danger hover:bg-danger-soft"
                   onClick={handleQuitClick} disabled={actionLoading === 'quit' || iPaid} data-testid="unjoin"
                   title={iPaid ? "You've already paid, so you can't unjoin" : undefined}>
                   {actionLoading === 'quit' ? 'Leaving...' : iPaid ? 'Paid – can’t unjoin' : 'Unjoin'}
                 </Button>
               )}
-              {(canModTent || (!myTentative && isSelectedPlayer)) && ['draft', 'voting_open', 'in_progress'].includes(game.status) && !gameIsOver && !isReadOnly && (
+              {(canModTent || (!myTentative && isSelectedPlayer)) && ['draft', 'voting_open'].includes(game.status) && !gameIsOver && !isReadOnly && (
                 <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-warning text-warning hover:bg-warning-soft"
                   disabled={actionLoading === 'mark-tent'} data-testid="mark-tentative" onClick={() => canModTent ? setModTentOpen(true) : setMarkTentOpen(true)}>
                   Mark Tentative
@@ -1245,7 +1302,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           </div>
         )}
 
-        {canModTent && !isPlayerInGame && ['draft', 'voting_open', 'in_progress'].includes(game.status) && !gameIsOver && !isReadOnly && (
+        {canModTent && !isPlayerInGame && ['draft', 'voting_open'].includes(game.status) && !gameIsOver && !isReadOnly && (
           <div className="flex justify-end" data-testid="mod-tent-line">
             <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-warning text-warning hover:bg-warning-soft"
               data-testid="mark-tentative" onClick={() => setModTentOpen(true)}>
@@ -1254,7 +1311,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           </div>
         )}
 
-        {myPlayerRecord && !myPlayerRecord.is_guest && guestLimit > 0 && ['voting_open', 'in_progress'].includes(game.status) && !gameIsOver && !isReadOnly && (
+        {myPlayerRecord && !myPlayerRecord.is_guest && guestLimit > 0 && game.status === 'voting_open' && !gameIsOver && !isReadOnly && (
           <div className="space-y-1.5" data-testid="guests-line">
             <div className="flex items-center justify-between gap-2 text-sm">
               <span className="text-text">
@@ -1571,8 +1628,13 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               <div className="bg-success-soft border border-primary/30 text-primary p-3 rounded-md text-sm">
                 Game saved as a draft. Tap <span className="font-semibold">Open for Nomination</span> to let players join, or the pencil icon to change settings.
               </div>
+              <label className="flex items-center gap-2 text-sm text-text" data-testid="notify-subscribers-open">
+                <input type="checkbox" className="h-4 w-4 accent-primary" checked={notifyOnOpen}
+                  onChange={e => setNotifyOnOpen(e.target.checked)} />
+                Notify ground subscribers
+              </label>
               <Button className="w-full bg-primary hover:bg-primary/90" data-testid="open-voting"
-                onClick={() => handleAction('open-voting', () => api.openVoting(game.id))}
+                onClick={() => handleAction('open-voting', () => api.openVoting(game.id, notifyOnOpen))}
                 disabled={actionLoading === 'open-voting'}>
                 {actionLoading === 'open-voting' ? 'Opening...' : 'Open for Nomination'}
               </Button>
@@ -1687,7 +1749,15 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     )}
                     <Button className="w-full bg-primary hover:bg-primary/90"
                       disabled={actionLoading === 'edit-game'}
-                      onClick={() => {
+                      onClick={async () => {
+                        const newFee = editGroundCost !== '' ? parseFloat(editGroundCost) : game.ground_cost;
+                        const payers = (game.payment_details || []).filter(d => (d.paid_amount || 0) > 0);
+                        if (newFee !== game.ground_cost && payers.length > 0 && !await appConfirm({
+                          title: 'Players have already paid',
+                          message: `${payers.length} ${payers.length === 1 ? 'player has' : 'players have'} already paid for this game. `
+                            + 'Changing the fee changes everyone\'s share. Anyone who paid more than the new share is marked "Refund due" and told how much will be returned.',
+                          confirmLabel: 'Save anyway',
+                        })) return;
                         handleAction('edit-game', () => api.editGame(game.id, game.status === 'completed' ? {
                           payee_user_id: editPayeeUserId ? Number(editPayeeUserId) : undefined,
                           receiver_id: Number(editReceiverId) || 0,
@@ -2085,7 +2155,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
           </Dialog>
 
           {/* Payment for current user - PrePaid */}
-          {isSelectedPlayer && myPlayerRecord && myPlayerRecord.payment_confirmed !== 1 && (game.payment_timing === 'before' || myPlayerRecord.must_prepay) && (game.status === 'voting_open' || game.status === 'in_progress') && (
+          {isSelectedPlayer && myPlayerRecord && myPlayerRecord.payment_confirmed !== 1 && (game.payment_timing === 'before' || myPlayerRecord.must_prepay || game.my_pay_in_advance) && (game.status === 'voting_open' || game.status === 'in_progress') && (
             <Card className="border-warning/40 bg-warning-soft">
               <CardContent className="p-4">
                 <h4 className="font-semibold text-warning mb-1 flex items-center gap-2">
@@ -2094,7 +2164,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                 {game.payment_timing !== 'before' && (
                   <p className="text-xs text-warning mb-1">The moderator has asked you to pay before this game.</p>
                 )}
-                <p className="text-sm text-warning mb-2">Amount: <strong>{formatMoney(game.cost_per_person, currency)}</strong></p>
+                <p className="text-sm text-warning mb-2">Amount: <strong>{formatMoney(perPerson, currency)}</strong></p>
                 {game.receiver ? <p className="text-sm text-warning mb-3"><PayTo receiver={game.receiver} /></p> : game.payee && (
                   <p className="text-sm text-warning mb-3">
                     Pay to: <strong>{game.payee.name}</strong> - <a href={`tel:${game.payee.phone}`} className="underline">{formatPhone(game.payee.phone)}</a>
@@ -2416,7 +2486,8 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     const playerVotes = potdResults.find(r => r.player_id === player.user_id);
                     return (
                     <div key={player.id}>
-                      <div className="flex items-center gap-2 text-sm">
+                      <div className={`flex items-center gap-2 text-sm ${player.user_id === user?.id ? 'rounded-md bg-success-soft -mx-1 px-1' : ''}`}
+                        data-testid={player.user_id === user?.id ? 'my-row' : undefined}>
                         <button type="button" data-profile-trigger data-testid="player-avatar" aria-label={`View ${player.name}`} onClick={() => openProfile(player.user_id)}>
                       <PlayerAvatar photo={player.photo} gender={player.gender} alt={player.name} />
                     </button>
