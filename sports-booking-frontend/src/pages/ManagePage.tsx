@@ -70,7 +70,7 @@ export default function ManagePage({ onNavigate }: Props) {
       </div>
       <div className="flex gap-2.5 md:gap-4" data-testid="manage-figures">
         <Figure label="Games this week" value={weekGames} />
-        <Figure label="Pending (played games)" value={pending === null ? null : formatMoney(Math.round(pending), currency)} />
+        <Figure label="Pending (played games)" value={pending === null ? null : formatMoney(Math.round(pending).toLocaleString('en-IN'), currency)} />
         <Figure label="Users" value={users} />
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

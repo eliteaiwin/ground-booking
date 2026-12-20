@@ -83,7 +83,7 @@ function JerseyPicker({ value, taken, onChange, testId }: { value: string; taken
   );
 }
 
-const NOMINATION_COLOR = { self: 'text-green-600', moderator: 'text-blue-600', guest: 'text-purple-600' } as const;
+const NOMINATION_COLOR = { self: 'text-green-600', moderator: 'text-brand', guest: 'text-purple-600' } as const;
 
 const longDateTime = (ts?: string | null): string => {
   if (!ts) return '';
@@ -237,7 +237,7 @@ function PaymentIcon({ pd, share, confirmed, due, currency, onSettle, onViewProo
   const refund = !!pd?.refund_due && paid > 0;
   const awaiting = pd?.proof_status === 'pending' && pending > 0;
   if (awaiting) {
-    color = 'text-blue-500';
+    color = 'text-brand';
     text = `Says they paid ${rs(pending)}: awaiting confirmation by the moderator.`;
   } else if (refund) {
     color = 'text-purple-600';
@@ -1685,7 +1685,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                     )}
                     </>
                     )}
-                    <Button className="w-full bg-blue-600 hover:bg-blue-700"
+                    <Button className="w-full bg-brand hover:bg-[#0E7A3E]"
                       disabled={actionLoading === 'edit-game'}
                       onClick={() => {
                         handleAction('edit-game', () => api.editGame(game.id, game.status === 'completed' ? {
@@ -2129,14 +2129,14 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
         <ProofViewer url={proofUrl} note={proofNote} onClose={() => { if (proofUrl) URL.revokeObjectURL(proofUrl); setProofUrl(''); setProofNote(''); }} />
 
         {canCreateTeams && game.teams.length === 0 && (
-          <Card className="border-blue-200 bg-blue-50">
+          <Card className="border-[#CFE9D8] bg-[#EAF6EE]">
             <CardContent className="p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-blue-800 flex items-center gap-2">
+                <p className="text-sm font-medium text-brand-deep flex items-center gap-2">
                   <Users size={16} /> {game.selected_players.length}/{game.max_players} confirmed
                 </p>
                 {!showTeamForm && (
-                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700" data-testid="open-team-form"
+                  <Button size="sm" className="bg-brand hover:bg-[#0E7A3E]" data-testid="open-team-form"
                     onClick={() => setShowTeamForm(true)}>Create Teams</Button>
                 )}
               </div>
@@ -2169,7 +2169,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setShowTeamForm(false)}>Cancel</Button>
-                <Button className="flex-1 bg-blue-600 hover:bg-blue-700" data-testid="create-teams-submit"
+                <Button className="flex-1 bg-brand hover:bg-[#0E7A3E]" data-testid="create-teams-submit"
                   onClick={handleCreateTeams} disabled={actionLoading === 'create-teams'}>
                   {actionLoading === 'create-teams' ? 'Creating...' : 'Create Teams'}
                 </Button>
@@ -2432,7 +2432,7 @@ export default function GameDetail({ gameId, onBack, openTab = '', onOpenGame }:
                             </Button>
                           )}
                           {player.user_id === user?.id && myProofPending && player.payment_confirmed !== 1 && (
-                            <Badge variant="outline" className="ml-1 text-[10px] px-1 py-0 text-blue-700 border-blue-300" data-testid="proof-awaiting">Sent: awaiting confirmation</Badge>
+                            <Badge variant="outline" className="ml-1 text-[10px] px-1 py-0 text-brand-deep border-[#A9DDBD]" data-testid="proof-awaiting">Sent: awaiting confirmation</Badge>
                           )}
                           {game.pay_first_enabled && player.must_prepay && player.payment_confirmed !== 1 && (
                             <Badge variant="outline" className="ml-1 text-[10px] px-1 py-0 text-orange-700 border-orange-300">Pay first</Badge>
