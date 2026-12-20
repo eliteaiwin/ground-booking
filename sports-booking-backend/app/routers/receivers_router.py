@@ -81,7 +81,7 @@ def _clean_methods(methods: List[Method]) -> list:
         if kind == "upi":
             value = value.lower().replace(" ", "")
             if not UPI_RE.match(value):
-                raise HTTPException(status_code=400, detail=f"'{value}' is not a valid UPI ID (e.g. 9811536174@axisb)")
+                raise HTTPException(status_code=400, detail=f"'{value}' is not a valid UPI ID (e.g. name@upi)")
         else:
             digits = re.sub(r"\D", "", value)
             if len(digits) == 12 and digits.startswith("91"):

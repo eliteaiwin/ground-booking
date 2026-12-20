@@ -23,7 +23,7 @@ interface GroundOption { id: number; display_name: string }
 
 const KINDS: ReceiverMethodKind[] = ['upi', 'paytm', 'phonepe', 'gpay'];
 const PLACEHOLDERS: Record<ReceiverMethodKind, string> = {
-  upi: '9811536174@axisb', paytm: '9811536174', phonepe: '9811536174', gpay: '9811536174',
+  upi: 'name@upi', paytm: '98xxxxxx00', phonepe: '98xxxxxx00', gpay: '98xxxxxx00',
 };
 const blankMethod = (): ReceiverMethod => ({ kind: 'upi', value: '' });
 
