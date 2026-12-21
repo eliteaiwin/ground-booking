@@ -3645,19 +3645,20 @@ async def delete_game(
                 "SELECT 1 FROM payments WHERE game_id = ? AND COALESCE(paid_amount, 0) > 0", (game_id,))).fetchone():
             raise HTTPException(status_code=400, detail="Players have already paid for this game. Hide it instead, or ask an Admin to delete it")
 
-    if game["status"] == "cancelled":
-        # B30: a cancelled game is deleted with all its payment history (cascade) once nobody is still owed
-        # a refund; otherwise it stays (archived) and the caller is told why.
-        owed = await (await db.execute(
-            """SELECT COUNT(*) AS n, COALESCE(SUM(paid_amount), 0) AS total FROM payments
-               WHERE game_id = ? AND COALESCE(paid_amount, 0) > 0""", (game_id,))).fetchone()
-        if owed["n"]:
-            raise HTTPException(status_code=409, detail=(
-                f"{owed['n']} player{'s' if owed['n'] > 1 else ''} paid {await game_money(db, game, owed['total'])} "
-                "for this game and haven't been refunded yet. Settle the refunds first; until then the game stays archived."))
-        for table in ("game_events", "payment_settlements", "payment_orders", "payment_reminders", "potd_votes_new"):
-            if await (await db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,))).fetchone():
-                await db.execute(f"DELETE FROM {table} WHERE game_id = ?", (game_id,))
+    # B30: a game is deleted with all its payment history (cascade) once nobody has money paid on it;
+    # otherwise the delete is refused with the reason and the game stays (archived once it's over).
+    owed = await (await db.execute(
+        """SELECT COUNT(*) AS n, COALESCE(SUM(paid_amount), 0) AS total FROM payments
+           WHERE game_id = ? AND COALESCE(paid_amount, 0) > 0""", (game_id,))).fetchone()
+    if owed["n"]:
+        who = f"{owed['n']} player{'s' if owed['n'] > 1 else ''} paid {await game_money(db, game, owed['total'])} for this game"
+        raise HTTPException(status_code=409, detail=(
+            f"{who} and haven't been refunded yet. Settle the refunds first; until then the game stays archived."
+            if game["status"] == "cancelled" else
+            f"{who}. Cancel it and settle the refunds first, or hide it instead."))
+    for table in ("game_events", "payment_settlements", "payment_orders", "payment_reminders", "potd_votes_new"):
+        if await (await db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,))).fetchone():
+            await db.execute(f"DELETE FROM {table} WHERE game_id = ?", (game_id,))
 
     # Delete all related records
     await db.execute("DELETE FROM potd_votes WHERE game_id = ?", (game_id,))

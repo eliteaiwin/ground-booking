@@ -454,6 +454,23 @@ class V176(unittest.TestCase):
         res = self.client.delete(f"/api/games/{gid}", headers=self.h("admin"))
         self.assertEqual(res.status_code, 200, res.text)
 
+    def test_b30_delete_started_game_with_payment_history(self):
+        gid = self._make_game(days=0, hours=-0.5, status="in_progress", players=("player",), waiting=())
+        db = _db()
+        db.execute("INSERT INTO payment_settlements (game_id, user_id, moderator_id, comment, action_date) VALUES (?, ?, ?, 'x', '2026-12-20')",
+                   (gid, self.ids["player"], self.ids["moderator"]))
+        db.execute("UPDATE payments SET paid_amount = 50 WHERE game_id = ?", (gid,))
+        db.commit()
+        db.close()
+        res = self.client.delete(f"/api/games/{gid}", headers=self.h("admin"))
+        self.assertEqual(res.status_code, 409)
+        self.assertIn("Cancel it", res.json()["detail"])
+        db = _db()
+        db.execute("UPDATE payments SET paid_amount = 0 WHERE game_id = ?", (gid,))
+        db.commit()
+        db.close()
+        self.assertEqual(self.client.delete(f"/api/games/{gid}", headers=self.h("admin")).status_code, 200)
+
     # ---------- B11 / G7 ----------
     def test_g7_keyword_search(self):
         gid = self._make_game(days=10, players=(), waiting=())
